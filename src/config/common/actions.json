@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "note": "所有专业共用的行动。数值全部为「建议值·待标定」，等万局模拟反向标定后替换。精力刻度与 #2 方案一致：常规组合净 −2 可持续，冲刺组合净 −20。",
+  "actions": [
+    {
+      "id": "study",
+      "name": "专业课学习",
+      "energy": -12,
+      "unlockTurn": 1,
+      "effects": { "gpa": 0.1 },
+      "tags": ["学习", "课程"]
+    },
+    {
+      "id": "coding",
+      "name": "敲代码 / 做项目",
+      "energy": -15,
+      "unlockTurn": 1,
+      "effects": { "engineering": 8 },
+      "tags": ["项目", "工程"]
+    },
+    {
+      "id": "club",
+      "name": "社团与学院活动",
+      "energy": -10,
+      "money": -100,
+      "unlockTurn": 1,
+      "effects": { "social": 6 },
+      "tags": ["社交"]
+    },
+    {
+      "id": "lab",
+      "name": "申请进入实验室",
+      "energy": -18,
+      "unlockTurn": 3,
+      "unlockCondition": { "any": [{ "stat": "gpa", "op": ">=", "value": 3.4 }, { "stat": "research", "op": ">=", "value": 25 }] },
+      "check": { "stat": "research", "difficulty": 40, "onSuccess": { "research": 10 } },
+      "tags": ["科研"]
+    },
+    {
+      "id": "contest",
+      "name": "参加专业竞赛",
+      "energy": -20,
+      "money": -200,
+      "unlockTurn": 5,
+      "check": { "stat": "engineering", "difficulty": 50, "onSuccess": { "engineering": 8, "research": 4 } },
+      "tags": ["竞赛", "冲刺"]
+    },
+    {
+      "id": "intern",
+      "name": "投递简历 / 企业实习",
+      "energy": -18,
+      "unlockTurn": 9,
+      "check": { "stat": "engineering", "difficulty": 55, "onSuccess": { "engineering": 10 } },
+      "addFlags": { "intern_offer": 1 },
+      "tags": ["实习", "冲刺"]
+    },
+    {
+      "id": "kaoyan",
+      "name": "备战考研",
+      "energy": -25,
+      "unlockTurn": 11,
+      "effects": { "research": 5 },
+      "addFlags": { "track_kaoyan": 1 },
+      "tags": ["考研", "冲刺"]
+    },
+    {
+      "id": "kaogong",
+      "name": "备考公考 / 国企",
+      "energy": -15,
+      "unlockTurn": 11,
+      "effects": { "social": 4 },
+      "addFlags": { "track_kaogong": 1 },
+      "tags": ["考公"]
+    },
+    {
+      "id": "rest",
+      "name": "摸鱼休息",
+      "energy": 35,
+      "unlockTurn": 1,
+      "tags": ["恢复"]
+    },
+    {
+      "id": "parttime",
+      "name": "兼职赚钱",
+      "energy": -10,
+      "money": 800,
+      "unlockTurn": 1,
+      "tags": ["赚钱"]
+    }
+  ]
+}

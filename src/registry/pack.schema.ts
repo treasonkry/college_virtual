@@ -1,0 +1,148 @@
+import { z } from 'zod'
+
+/**
+ * 所有配置文件的结构校验 —— 唯一真相。
+ * 设计取舍：zod 只用于「工具侧」（tools/validate.ts 与 CI），**不进小程序包**。
+ * 理由：内容是编译期就打进包里的静态 JSON，构建时校验过就够；
+ * 运行时再引 zod 只会白占几十 KB 主包体积（主包只有 2MB）。
+ */
+
+const statKey = z.enum(['gpa', 'energy', 'money', 'engineering', 'research', 'social'])
+const termType = z.enum(['term', 'winter', 'summer'])
+
+/** 条件表达式，递归嵌套 */
+export const ConditionSchema: z.ZodTypeAny = z.lazy(() =>
+  z.union([
+    z.object({ all: z.array(ConditionSchema) }),
+    z.object({ any: z.array(ConditionSchema) }),
+    z.object({ not: ConditionSchema }),
+    z.object({ stat: statKey, op: z.enum(['>=', '<=', '>', '<']), value: z.number() }),
+    z.object({ flag: z.string(), min: z.number().optional() }),
+    z.object({ item: z.string() }),
+    z.object({ turn: z.tuple([z.number(), z.number()]) }),
+  ])
+)
+
+export const OptionSchema = z.object({
+  text: z.string().min(1),
+  effects: z.record(statKey, z.number()).optional(),
+  requireItem: z.string().optional(),
+  addFlags: z.record(z.string(), z.number()).optional(),
+  lineAction: z.enum(['advance', 'close']).optional(),
+  feedback: z.string().min(1),
+})
+
+export const EventSchema = z
+  .object({
+    id: z.string().min(1),
+    title: z.string().min(1),
+    description: z.string().min(1),
+    line: z.string().optional(),
+    step: z.number().int().positive().optional(),
+    gateTurn: z.number().int().min(1).max(16).optional(),
+    termType: termType.optional(),
+    turnRange: z.tuple([z.number().int(), z.number().int()]),
+    priority: z.enum(['main', 'flavor']),
+    weight: z.number().positive(),
+    repeatable: z.boolean().optional(),
+    cooldown: z.number().int().min(0).optional(),
+    excludeMajors: z.array(z.string()).optional(),
+    condition: ConditionSchema.optional(),
+    options: z.array(OptionSchema).min(2),
+  })
+  .superRefine((e, ctx) => {
+    if (e.line && !e.step) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: '声明了 line 就必须有 step', path: ['step'] })
+    }
+    if (e.turnRange[0] > e.turnRange[1]) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'turnRange 起点大于终点', path: ['turnRange'] })
+    }
+  })
+
+export const ActionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  energy: z.number(),
+  money: z.number().optional(),
+  unlockTurn: z.number().int().min(1).max(16),
+  unlockCondition: ConditionSchema.optional(),
+  effects: z.record(statKey, z.number()).optional(),
+  check: z
+    .object({
+      stat: statKey,
+      difficulty: z.number(),
+      onSuccess: z.record(statKey, z.number()).optional(),
+    })
+    .optional(),
+  addFlags: z.record(z.string(), z.number()).optional(),
+  tags: z.array(z.string()).optional(),
+})
+
+export const EndingSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  major: z.string().optional(),
+  priority: z.number(),
+  condition: ConditionSchema,
+  cardId: z.string().optional(),
+})
+
+export const MetaSchema = z.object({
+  schemaVersion: z.literal(1),
+  id: z.string().min(1),
+  name: z.string().min(1),
+  tagline: z.string().min(1),
+  description: z.string().optional(),
+  statsLabelOverride: z.record(statKey, z.string()).optional(),
+})
+
+export const CoursesSchema = z.object({
+  schemaVersion: z.literal(1),
+  rows: z.array(z.object({ turn: z.number().int().min(1).max(16), courses: z.array(z.string()) })),
+})
+
+export const GlossarySchema = z.object({
+  schemaVersion: z.literal(1),
+  map: z.record(z.string(), z.string()),
+})
+
+export const StatsFileSchema = z.object({
+  schemaVersion: z.literal(1),
+  items: z.array(
+    z.object({
+      key: statKey,
+      label: z.string(),
+      init: z.number(),
+      min: z.number(),
+      max: z.number(),
+      hint: z.string().optional(),
+    })
+  ),
+})
+
+export const MilestonesSchema = z.object({
+  schemaVersion: z.literal(1),
+  turns: z.array(
+    z.object({
+      turn: z.number().int().min(1).max(16),
+      grade: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+      term: termType,
+      label: z.string(),
+      gate: z.string().optional(),
+    })
+  ),
+})
+
+export const ActionsFileSchema = z.object({ schemaVersion: z.literal(1), actions: z.array(ActionSchema) })
+export const EventsFileSchema = z.object({ schemaVersion: z.literal(1), events: z.array(EventSchema) })
+export const EndingsFileSchema = z.object({ schemaVersion: z.literal(1), endings: z.array(EndingSchema) })
+
+/** 一个专业包的完整形态（六份 JSON 合并后） */
+export const PackSchema = z.object({
+  meta: MetaSchema,
+  courses: CoursesSchema,
+  actions: ActionsFileSchema,
+  events: EventsFileSchema,
+  endings: EndingsFileSchema,
+  glossary: GlossarySchema,
+})

@@ -37,9 +37,18 @@ desktop.ini
 *.swp
 
 # ============================================================
-# 构建产物 —— TODO: 按项目实际技术栈补齐
-# 目前项目为空白，栈未定，先留空占位。
-# 例如 Android: build/ .gradle/ local.properties
-# 例如 Node:    node_modules/ dist/
-# 例如 Python:  __pycache__/ .venv/
+# 构建产物与依赖（uni-app + Vite）
+# dist/     CLI 构建输出（npm run dev:mp-weixin 等）
+# unpackage/ HBuilderX 构建输出
 # ============================================================
+node_modules/
+dist/
+unpackage/
+coverage/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# 微信开发者工具生成
+project.private.config.json

@@ -17,45 +17,56 @@
 
 ## 1. 项目是什么
 
-<!-- TODO：三五句话讲清楚这个项目做什么、给谁用、当前处于什么阶段。
-     这一节决定了 agent 对你的需求理解准不准，值得认真写。 -->
-
-- **项目名**：college_virtual（暂定）
-- **一句话定位**：TODO
-- **当前阶段**：TODO（初始化 / 开发中 / 联调 / 收尾）
-- **主要使用者**：TODO
+- **项目名**：college_virtual（暂定名）
+- **一句话定位**：《计算机专业四年生存模拟器》——把大学四年压缩成 **16 个回合**的轻量互动模拟，
+  面向高中生，用趣味体验打破「修电脑 / 敲黑客代码 / 毕业年薪百万」的刻板印象。
+- **当前阶段**：**骨架已建、内容未填**。`src/` 结构、类型契约、配置 schema、内容校验器已落地；
+  引擎核心逻辑（condition / check / sampler / resolve / endings）与五张页面尚未实现；
+  **`package.json` 尚未生成，当前没有任何可运行命令**。
+- **主要使用者**：高中生（核心用户）+ 计算机在读大学生（传播群体）。项目同时是团队求职作品集。
+- **产品硬约束**：单局 5~8 分钟、16 回合固定、六维属性固定、结局页必须挂「专业真相科普卡」。
+  定位是「打破刻板印象」而非纯娱乐，这条决定文案口径——科普内容必须可溯源，不能编。
+- **原始设计稿**：`思思的雨.md`（v1.0）。与代码冲突时以 `docs/adr/` 为准。
 
 ## 2. 技术栈与目录
 
-<!-- TODO：栈定了之后补齐。写清「哪些目录是源码、哪些是生成物、哪些不能改」。 -->
-
 | 项 | 内容 |
 | --- | --- |
-| 语言 / 运行时 | TODO |
-| 框架 | TODO |
-| 构建工具 | TODO |
-| 数据库 | TODO |
-| 部署方式 | TODO |
+| 语言 / 运行时 | TypeScript（ESM）；Node 仅用于工具脚本 |
+| 框架 | uni-app（Vue 3 + Vite + Pinia），一套代码编译 H5 与微信小程序 |
+| 构建工具 | Vite（uni-app 封装）；脚手架用 `npx degit dcloudio/uni-preset-vue#vite-ts` 生成 |
+| 数据库 | 无。存档走 `uni.setStorageSync`，带 `schemaVersion` + 迁移函数 |
+| 部署方式 | H5 静态托管（国内 OSS/COS + CDN）；小程序需 ICP 备案 |
+| 明确不引入 | UI 组件库、Tailwind、Phaser/PixiJS、任何依赖 DOM 的库（小程序端跑不了） |
 
 ```
-# TODO：目录结构树，只列到有约定意义的层级
-college_virtual/
-├── TODO/
-└── TODO/
+src/
+├── engine/      纯 TS 规则引擎，零 DOM、零框架依赖（双端复用 + Node 内跑万局模拟）
+├── registry/    配置装配。load.ts 走 Vite glob（应用侧），load-node.ts 走 node:fs（工具侧）
+├── config/      全部游戏内容，不含代码。common/ 共享池 + majors/<id>/ 专业包
+├── stores/      Pinia：只持有 GameState + 转发动作，规则一律不写在这里
+├── platform/    存储 / 海报 / 分享的平台封装
+├── pages/       cover / packing / turn / ending / gallery 五个页面
+└── tools/       validate.ts（内容校验）、simulate.ts（万局模拟）。只有这里能用 node:fs 与 zod
 ```
+
+**装配规则**：新增专业 = 新建 `src/config/majors/<id>/` 六份 JSON，代码零改动。
+这是「可扩展」唯一的验收标准。内容字段速查见 `src/config/README.md`。
 
 ## 3. 命令
 
-<!-- 只写项目真实存在的命令，不要写猜测的。命令错了 agent 会反复失败。 -->
+**当前没有任何可运行命令**：`package.json` 尚未生成。`@dcloudio/*` 版本号不能手写（写错就装不上），
+脚手架由成员本人用 degit 模板生成，生成后再补 `pages.json` 路由与脚本。
 
 | 用途 | 命令 | 备注 |
 | --- | --- | --- |
-| 安装依赖 | TODO | |
-| 启动开发 | TODO | |
-| 运行测试 | TODO | |
-| 构建 | TODO | |
+| 生成脚手架 | `npx degit dcloudio/uni-preset-vue#vite-ts` | 由人执行 |
+| 校验内容 | `npm run validate` | 脚本待加，实际执行 `tsx src/tools/validate.ts` |
+| 启动开发 | TODO | 脚手架生成后补 |
+| 构建 | TODO | 脚手架生成后补 |
 
 **重要**：构建与编译由团队成员本人执行，**agent 不要自行运行构建命令**。
+内容改完必须 `npm run validate` 跑出 **0 错**才算完成（warn 可接受）。
 
 ## 4. 协作约定
 
@@ -68,11 +79,22 @@ college_virtual/
 
 ## 5. 禁区
 
-- **不要修改生成物**：TODO（构建输出目录、自动生成的代码、锁文件等）。
+- **三条架构边界，不得回退**（见 ADR 0002）：
+  1. **六维属性固定**（gpa / energy / money / engineering / research / social）。专业包只能改
+     叫法（`meta.statsLabelOverride`），**不能新增字段**——加了就要重做结局判定、UI 与平衡。
+  2. **16 回合结构固定**（`config/common/milestones.json`）。这是 5~8 分钟单局的成本底线。
+  3. **不做专业插件系统**。没有生命周期、没有钩子，只有「数据 + 开关」。
+- **两个工程取舍，不得回退**（见 ADR 0002）：
+  - zod 只进 `src/tools/`，**不进小程序包**。`registry/load.ts` 只做轻量形状守卫。
+  - registry 必须拆两份：**页面只能引 `load`，工具脚本只能引 `load-node`**。反过来会直接
+     编译失败（`node:fs` 进包）或跑不起来（glob 在 Node 里不可用）。
+- **不要手写 `@dcloudio/*` 版本号**，一律由 degit 模板生成。
+- **数值模型有 4 项未定**（GPA 语义 / 成长递减 / 金钱节奏 / Flag 时效，见 ADR 0003）。
+  定稿前不要写 GPA 加减逻辑，也不要拿 `simulate.ts` 的分布当标定依据。
+- **不要修改生成物**：`dist/`、`unpackage/`、`node_modules/`、锁文件。
 - **不要提交** `.workbuddy/memory/`、`CLAUDE.local.md`、`AGENTS.override.md`、`.env*`
   —— 这些已在 `.gitignore` 中，属于个人内容。
 - 不要执行破坏性 git 操作（`reset --hard`、`push --force`、`clean -fd`）。
-- TODO：补充项目特有的禁区（不能动的第三方代码、不能改的表结构、不能删的配置等）。
 
 ## 6. 决策记录
 
@@ -81,7 +103,8 @@ college_virtual/
 | 编号 | 决策 | 状态 |
 | --- | --- | --- |
 | 0001 | 项目记忆分层与多 agent 协作约定 | 已接受 |
-| TODO | TODO | |
+| 0002 | 技术栈与多专业数据架构 | 已接受 |
+| 0003 | 数值模型与状态结构 | 提议中（4 项待决） |
 
 **发起新决策前先读 `docs/adr/`**，避免推翻已经讨论过的结论；确实要推翻时，新增一条
 ADR 说明「取代 000X」，而不是修改原文件。

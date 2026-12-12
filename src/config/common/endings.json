@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "note": "所有专业共用的结局（翻车类 / 隐藏彩蛋 / 中小厂兜底）。专业专属结局放 majors/<id>/endings.json，判定优先级更高。",
+  "endings": []
+}

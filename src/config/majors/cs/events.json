@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "note": "计算机专业专属事件，与 common/events.json 合并使用。待填：建议 18 个，含 2 条剧情线（每条 3 个 step 并收口）。字段说明见 src/config/README.md。",
+  "events": []
+}

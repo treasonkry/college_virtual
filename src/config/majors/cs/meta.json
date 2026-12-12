@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "cs",
+  "name": "计算机科学与技术",
+  "tagline": "写代码只占四年里的一小部分",
+  "description": "课程横跨数学、硬件与系统软件，最大的分岔在大三：去做工程、去做科研、还是去考试。",
+  "statsLabelOverride": {
+    "engineering": "实践工程力",
+    "research": "科研学术力"
+  }
+}
