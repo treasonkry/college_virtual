@@ -1,0 +1,17 @@
+# CODEOWNERS
+#
+# 用途：把「规则类文件」的改动强制路由给负责人评审，防止 agent 或某个成员
+# 单方面改动全队共享的约定。
+#
+# 注意：这里必须写真实的 GitHub 账号（带 @）。写错或写不存在的账号时，
+# GitHub 不会报错，但这条规则会被静默忽略 —— 等于没配。
+# TODO: 把 @TODO-owner 全部替换为真实账号；多人时写成 @alice @bob
+
+# 兜底：所有改动都需要负责人之一 review
+*                       @TODO-owner
+
+# 记忆协议本体，改动必须评审
+/AGENTS.md              @TODO-owner
+/CLAUDE.md              @TODO-owner
+/docs/adr/              @TODO-owner
+/.gitignore             @TODO-owner
