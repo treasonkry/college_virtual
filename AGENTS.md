@@ -20,9 +20,10 @@
 - **项目名**：college_virtual（暂定名）
 - **一句话定位**：《计算机专业四年生存模拟器》——把大学四年压缩成 **16 个回合**的轻量互动模拟，
   面向高中生，用趣味体验打破「修电脑 / 敲黑客代码 / 毕业年薪百万」的刻板印象。
-- **当前阶段**：**骨架已建、内容未填**。`src/` 结构、类型契约、配置 schema、内容校验器已落地；
-  引擎核心逻辑（condition / check / sampler / resolve / endings）与五张页面尚未实现；
-  **`package.json` 尚未生成，当前没有任何可运行命令**。
+- **当前阶段**：**M0 + M1 已完成，下一步 M2**。脚手架与五个页面路由已生成，
+  `cover → turn → ending` 能跑通 16 回合；`condition / resolve / endings` 已实现，
+  `sampler` 只做了六步中的过滤与加权轮盘；`check.ts`、`tools/simulate.ts`、`platform/*`
+  仍是占位，`packing` / `gallery` 仍是空页。进度细节见 `docs/开发方案.md`。
 - **主要使用者**：高中生（核心用户）+ 计算机在读大学生（传播群体）。项目同时是团队求职作品集。
 - **产品硬约束**：单局 5~8 分钟、16 回合固定、六维属性固定、结局页必须挂「专业真相科普卡」。
   定位是「打破刻板印象」而非纯娱乐，这条决定文案口径——科普内容必须可溯源，不能编。
@@ -55,15 +56,17 @@ src/
 
 ## 3. 命令
 
-**当前没有任何可运行命令**：`package.json` 尚未生成。`@dcloudio/*` 版本号不能手写（写错就装不上），
-脚手架由成员本人用 degit 模板生成，生成后再补 `pages.json` 路由与脚本。
+脚手架已由 degit 模板生成，`package.json` 里的脚本如下。`@dcloudio/*` 版本号由模板生成，
+**不要手写**（见第 5 节禁区）。
 
 | 用途 | 命令 | 备注 |
 | --- | --- | --- |
-| 生成脚手架 | `npx degit dcloudio/uni-preset-vue#vite-ts` | 由人执行 |
-| 校验内容 | `npm run validate` | 脚本待加，实际执行 `tsx src/tools/validate.ts` |
-| 启动开发 | TODO | 脚手架生成后补 |
-| 构建 | TODO | 脚手架生成后补 |
+| 校验内容 | `npm run validate` | 实际执行 `tsx src/tools/validate.ts` |
+| 启动开发（H5） | `npm run dev:h5` | 浏览器预览 |
+| 启动开发（小程序） | `npm run dev:mp-weixin` | 产物在 `dist/dev/mp-weixin` |
+| 构建（H5） | `npm run build:h5` | |
+| 构建（小程序） | `npm run build:mp-weixin` | |
+| 类型检查 | `npm run type-check` | `vue-tsc --noEmit` |
 
 **重要**：构建与编译由团队成员本人执行，**agent 不要自行运行构建命令**。
 内容改完必须 `npm run validate` 跑出 **0 错**才算完成（warn 可接受）。

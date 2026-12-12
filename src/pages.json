@@ -1,0 +1,40 @@
+{
+  "pages": [
+    {
+      "path": "pages/cover/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/packing/index",
+      "style": {
+        "navigationBarTitleText": "行李打包"
+      }
+    },
+    {
+      "path": "pages/turn/index",
+      "style": {
+        "navigationBarTitleText": "回合"
+      }
+    },
+    {
+      "path": "pages/ending/index",
+      "style": {
+        "navigationBarTitleText": "毕业去向"
+      }
+    },
+    {
+      "path": "pages/gallery/index",
+      "style": {
+        "navigationBarTitleText": "结果记录"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "四年",
+    "navigationBarBackgroundColor": "#F8F8F8",
+    "backgroundColor": "#F8F8F8"
+  }
+}

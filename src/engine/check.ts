@@ -3,3 +3,5 @@
  * p = clamp(0.05, 0.95, base - difficulty + (stat - 50) * k + tierMod + flagMod)
  * 系数为建议值·待标定，靠万局模拟反向定。
  */
+
+export {}
