@@ -10,8 +10,9 @@
  */
 import type { ActionConfig, EventConfig, GameState, RuntimePack, StatKey } from './types'
 import { turnRng } from './rng'
-import { pickEvent } from './sampler'
+import { pickEvents } from './sampler'
 import { evalCond } from './condition'
+import { rollCheck } from './check'
 
 /* ------------------------------------------------------------------
  * 数值常量：全部是「建议值·待标定」，M5 由万局模拟反向定稿
@@ -145,7 +146,8 @@ export function createInitialState(seed: string, pack: RuntimePack): GameState {
 
 export interface TurnResult {
   state: GameState
-  event: EventConfig
+  /** 本回合要展示的事件：1 个，节点回合 2 个（gate 事件 + 一个 flavor 调剂） */
+  events: EventConfig[]
   lines: string[]
 }
 
@@ -159,16 +161,20 @@ export function runTurn(s: GameState, actionIds: string[], pack: RuntimePack): T
   }
 
   const next = cloneState(s)
+  // lines 只放「行动结算」文本（例如检定的成败与成功率），事件内容由 event 自己带，
+  // 调用方渲染标题时不必再从 lines 里捞第一行。
   const lines: string[] = []
 
   // 1 抽事件
-  const event = pickEvent(next, eventPool(next, pack), turnRng(s.seed, s.turn, 0))
-  lines.push(event.title)
-  if (!next.firedIds.includes(event.id)) next.firedIds.push(event.id)
+  const events = pickEvents(next, eventPool(next, pack), turnRng(s.seed, s.turn, 0))
+  for (const e of events) {
+    if (!next.firedIds.includes(e.id)) next.firedIds.push(e.id)
+  }
 
   // 2 执行行动
   const mult = energyMultiplier(next.stats.energy)
-  for (const id of actionIds) {
+  for (let i = 0; i < actionIds.length; i++) {
+    const id = actionIds[i]
     const action = pack.actions.find((a) => a.id === id)
     if (!action) throw new Error(`行动 ${id} 不存在`)
     if (action.unlockTurn > next.turn) {
@@ -182,17 +188,32 @@ export function runTurn(s: GameState, actionIds: string[], pack: RuntimePack): T
     if (typeof action.money === 'number') addStat(next, 'money', action.money, pack)
     applyEffects(next, action.effects, mult, pack)
     addFlags(next, action.addFlags)
-    // TODO(M2): check 检定。M1 只结算消耗，不给 onSuccess 收益。
-    if (action.check) lines.push(`${action.name}：检定待 M2 接入，本回合只结算消耗`)
+
+    // 需要检定的行动：成功才给 onSuccess 收益。slot = 1 + 行动下标，
+    // 保证同一回合的多次检定互不串号，且同种子可复现。
+    if (action.check) {
+      const result = rollCheck(
+        next,
+        { stat: action.check.stat, difficulty: action.check.difficulty },
+        turnRng(s.seed, s.turn, 1 + i)
+      )
+      if (result.pass) {
+        applyEffects(next, action.check.onSuccess, mult, pack)
+        addFlags(next, action.check.addFlags)
+      }
+      lines.push(`${action.name}：${result.pass ? '成功' : '没成'}（成功率 ${Math.round(result.p * 100)}%）`)
+    }
   }
 
-  // 3 主线保底计数（M2 的第 4 步要用）
-  next.turnsSinceMain = event.priority === 'main' ? 0 : next.turnsSinceMain + 1
+  // 3 主线保底计数（sampler 第 4 步读它决定是否强制主线）；本回合只要有一个主线事件就清零
+  next.turnsSinceMain = events.some((e) => e.priority === 'main') ? 0 : next.turnsSinceMain + 1
 
-  // 4 记录本回合（选项下标由 resolveOption 补）
-  next.log.push({ turn: next.turn, actions: [...actionIds], eventId: event.id })
+  // 4 记录本回合：每个事件一条日志，行动只记在第一条上，选项下标由 resolveOption 补
+  events.forEach((e, i) => {
+    next.log.push({ turn: next.turn, actions: i === 0 ? [...actionIds] : [], eventId: e.id })
+  })
 
-  return { state: next, event, lines }
+  return { state: next, events, lines }
 }
 
 /** 应用玩家在事件里选的选项。必须在 runTurn 之后、endTurn 之前调用。 */
@@ -213,17 +234,24 @@ export function resolveOption(
   addFlags(next, option.addFlags)
 
   if (event.line) {
+    const cur = next.lineStep[event.line] ?? 0
     if (option.lineAction === 'advance') {
-      next.lineStep[event.line] = Math.max(next.lineStep[event.line] ?? 0, event.step ?? 0)
+      // 已经断掉的线不再被后续幕「复活」：close 的语义是这条线到此为止
+      if (cur !== -1) next.lineStep[event.line] = Math.max(cur, event.step ?? 0)
     } else if (option.lineAction === 'close') {
       // -1 表示这条线被玩家主动关掉
       next.lineStep[event.line] = -1
     }
   }
 
-  const last = next.log[next.log.length - 1]
-  if (last && last.turn === next.turn && last.eventId === event.id) {
-    last.optionIndex = optionIndex
+  // 回填日志：本回合可能有两条日志（节点回合出两个事件），按事件 id 找未填的那条
+  for (let i = next.log.length - 1; i >= 0; i--) {
+    const entry = next.log[i]
+    if (entry.turn !== next.turn) break
+    if (entry.eventId === event.id && entry.optionIndex === undefined) {
+      entry.optionIndex = optionIndex
+      break
+    }
   }
   return next
 }
@@ -237,15 +265,16 @@ export function endTurn(s: GameState, pack: RuntimePack): GameState {
   const next = cloneState(s)
   const m = currentMilestone(next, pack)
 
-  // 1 精力恢复：吃土时减半（见 stats.json 里 money 的 hint）
+  // 1 透支计数必须在恢复之前判断：精力下限是 0，恢复后必然 ≥13，条件会恒为假
+  //   （「熬夜进医院」结局的输入，结局判定在 M3 接）
+  if (next.stats.energy <= 0) next.overtimeCount += 1
+
+  // 2 精力恢复：吃土时减半（见 stats.json 里 money 的 hint）
   addStat(next, 'energy', next.stats.money < 0 ? ENERGY_RECOVER_DEBT : ENERGY_RECOVER, pack)
 
-  // 2 固定支出：假期便宜，大三大四更贵
+  // 3 固定支出：假期便宜，大三大四更贵
   const cost = m.term !== 'term' ? TURN_COST_VACATION : m.grade >= 3 ? TURN_COST_LATE : TURN_COST_TERM
   addStat(next, 'money', -cost, pack)
-
-  // 3 透支计数：精力见底记一次（「熬夜进医院」结局的输入，判定在 M2）
-  if (next.stats.energy <= 0) next.overtimeCount += 1
 
   // 4 推进回合
   next.turn += 1
@@ -254,13 +283,12 @@ export function endTurn(s: GameState, pack: RuntimePack): GameState {
 
 /**
  * 当前可选的行动。
- * M1 先把需要检定的行动藏起来（check.ts 属 M2），避免玩家白拿 onSuccess 收益。
+ * 带 check 的行动不再隐藏：M2 起由 rollCheck 结算，失败只亏消耗，这是设计意图。
  */
 export function availableActions(s: GameState, pack: RuntimePack): ActionConfig[] {
   return pack.actions.filter((a) => {
     if (a.unlockTurn > s.turn) return false
     if (a.unlockCondition && !evalCond(a.unlockCondition, s)) return false
-    if (a.check) return false
     return true
   })
 }

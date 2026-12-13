@@ -39,6 +39,8 @@ export function evalCond(c: Condition | undefined, s: GameState): boolean {
     return (s.flags[c.flag] ?? 0) >= (c.min ?? 1)
   }
 
+  if ('overtime' in c) return s.overtimeCount >= (c.overtime.min ?? 1)
+
   if ('item' in c) return s.items.includes(c.item)
 
   if ('turn' in c) return s.turn >= c.turn[0] && s.turn <= c.turn[1]

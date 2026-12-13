@@ -11,7 +11,15 @@
       </view>
     </view>
 
-    <view class="note">毕业证海报与专业真相科普卡在 M3 / M4 接上，这里先只显示结局。</view>
+    <view v-if="card" class="card">
+      <view class="card-label">专业真相</view>
+      <view class="card-title">{{ card.title }}</view>
+      <view class="card-body">{{ card.body }}</view>
+      <view v-if="card.misconception" class="card-mis">常见误解：{{ card.misconception }}</view>
+      <view class="card-source">出处：{{ card.source }}</view>
+    </view>
+
+    <view class="note">这一届到此结束。换一个种子，你会遇到完全不同的人和事。</view>
 
     <button class="primary" @click="replay">用同一个种子再走一遍</button>
     <button class="ghost" @click="home">换一届新开局</button>
@@ -19,10 +27,18 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useGameStore } from '../../stores/game'
 import type { StatKey } from '../../engine/types'
 
 const store = useGameStore()
+
+/** 结局挂的科普卡；结局没写 cardId 或卡缺失时整块不显示 */
+const card = computed(() => {
+  const id = store.ending?.cardId
+  if (!id) return null
+  return store.pack?.cards?.[id] ?? null
+})
 
 function display(key: StatKey): string {
   const value = store.state?.stats[key]
@@ -101,6 +117,41 @@ function home() {
   line-height: 1.7;
   color: #8a8f99;
   margin-bottom: 48rpx;
+}
+.card {
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  margin-bottom: 32rpx;
+}
+.card-label {
+  font-size: 22rpx;
+  letter-spacing: 4rpx;
+  color: #8a8f99;
+}
+.card-title {
+  margin-top: 12rpx;
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1f2329;
+}
+.card-body {
+  margin-top: 16rpx;
+  font-size: 28rpx;
+  line-height: 1.75;
+  color: #5f6673;
+}
+.card-mis {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  line-height: 1.7;
+  color: #b25a00;
+}
+.card-source {
+  margin-top: 16rpx;
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: #a6abb5;
 }
 .primary {
   width: 100%;

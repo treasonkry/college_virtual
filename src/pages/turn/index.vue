@@ -39,9 +39,17 @@
     <!-- 阶段二：读事件、做选择 -->
     <view v-else-if="store.phase === 'option'">
       <view class="event">
-        <view class="event-tag">第 {{ store.state?.turn }} 回合 · {{ store.turnLabel }}</view>
+        <view class="event-tag">
+          第 {{ store.state?.turn }} 回合 · {{ store.turnLabel }}
+          <text v-if="store.eventTotal > 1"> · 本回合还有 {{ store.eventTotal }} 件事（{{ store.eventStep }}/{{ store.eventTotal }}）</text>
+        </view>
         <view class="event-title">{{ store.currentEvent?.title }}</view>
         <view class="event-desc">{{ store.currentEvent?.description }}</view>
+      </view>
+
+      <!-- 行动结算必须可见：检定成败、成功率都算玩家付出精力换来的信息 -->
+      <view v-if="store.lines.length" class="results">
+        <view v-for="(line, i) in store.lines" :key="i" class="result-line">{{ line }}</view>
       </view>
 
       <view class="list">
@@ -58,14 +66,23 @@
 
       <view v-if="feedback" class="feedback">{{ feedback }}</view>
 
-      <button class="primary" :disabled="store.chosenOption === null" @click="next">下一回合</button>
+      <button class="primary" :disabled="store.chosenOption === null" @click="next">
+        {{ store.isLastEvent ? '下一回合' : '还有一件事' }}
+      </button>
       <view v-if="store.error" class="error">{{ store.error }}</view>
+    </view>
+
+    <!-- 兜底：H5 浏览器返回到本页时局面已经结束（phase='ended'），前两个分支都不命中 -->
+    <view v-else class="ended">
+      <view class="ended-title">这一届已经走完了</view>
+      <button class="primary" @click="toEnding">看结局</button>
+      <button class="ghost" @click="toHome">换一届新开局</button>
     </view>
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useGameStore } from '../../stores/game'
 import type { ActionConfig, StatKey } from '../../engine/types'
 
@@ -110,11 +127,24 @@ function confirm() {
 }
 
 function next() {
-  store.nextTurn()
-  if (store.phase === 'ended') {
-    uni.redirectTo({ url: '/pages/ending/index' })
-  }
+  // 节点回合有两个事件：nextStep 自己判断是翻页还是推进回合
+  store.nextStep()
+  if (store.phase === 'ended') toEnding()
 }
+
+function toEnding() {
+  uni.redirectTo({ url: '/pages/ending/index' })
+}
+
+function toHome() {
+  store.reset()
+  uni.redirectTo({ url: '/pages/cover/index' })
+}
+
+// 页面被重新挂载时局面可能已经结束（H5 返回、或续玩一份走完的存档），直接送去结局页
+onMounted(() => {
+  if (store.phase === 'ended') toEnding()
+})
 </script>
 
 <style scoped>
@@ -237,6 +267,28 @@ function next() {
   padding: 20rpx 24rpx;
   margin-bottom: 24rpx;
 }
+.results {
+  background: #ffffff;
+  border-left: 6rpx solid #1f2329;
+  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+.result-line {
+  font-size: 26rpx;
+  line-height: 1.8;
+  color: #1f2329;
+}
+.ended {
+  padding-top: 160rpx;
+}
+.ended-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1f2329;
+  margin-bottom: 48rpx;
+  text-align: center;
+}
 .primary {
   width: 100%;
   height: 92rpx;
@@ -252,6 +304,19 @@ function next() {
 .primary[disabled] {
   background: #c9ced8;
   color: #ffffff;
+}
+.ghost {
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  margin-top: 16rpx;
+  border-radius: 16rpx;
+  background: transparent;
+  color: #5f6673;
+  font-size: 28rpx;
+}
+.ghost::after {
+  border: none;
 }
 .error {
   margin-top: 20rpx;

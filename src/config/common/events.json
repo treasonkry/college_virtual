@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "M1 纵切用的最小内容：1 条 2 步舍友线（第 1 回合认领 gate）+ 1 个可重复日常。M3 扩到 12 个。数值全部为建议值·待标定。",
+  "note": "共享池：舍友线 2 步（T1 / T5 都认领 gate）+ 家庭线 3 步（寒假）+ 8 个假期回合的调剂事件 + 2 个学期日常。数值全部为建议值·待标定。学期回合共 8 个且全部被 gate 认领，所以只有 gate 事件会在学期回合出现——日常事件的可达性见 docs/开发方案.md §5「gate 回合可为 2 个事件」。",
   "events": [
     {
       "id": "dorm_step1",
@@ -25,7 +25,8 @@
           "text": "先收拾自己的床铺，晚点再打招呼",
           "feedback": "你把自己的角落收拾得挺舒服。",
           "effects": { "energy": 3 },
-          "addFlags": { "roommate_quiet": 1 }
+          "addFlags": { "roommate_quiet": 1 },
+          "lineAction": "close"
         },
         {
           "text": "掏出笔记本先把开发环境装好",
@@ -38,14 +39,15 @@
     },
     {
       "id": "dorm_step2",
-      "title": "熄灯之后",
-      "description": "十一点熄灯，室友开局打游戏，键盘声和语音声一起飘过来。明天早上八点有课。",
+      "title": "宣讲会那天晚上",
+      "description": "下午的分流宣讲会说了两个小时，四六级、保研比例、就业去向全在里面。晚上熄灯，室友开了游戏，键盘声和语音声一起飘过来。明天早上八点有课。",
       "line": "dorm",
       "step": 2,
+      "gateTurn": 5,
       "termType": "term",
-      "turnRange": [5, 7],
+      "turnRange": [5, 5],
       "priority": "main",
-      "weight": 6,
+      "weight": 10,
       "options": [
         {
           "text": "一起打一局，反正就一局",
@@ -65,7 +67,8 @@
           "text": "提醒他们小声一点",
           "feedback": "他们压低了声音，气氛有点僵。",
           "effects": { "social": 2 },
-          "addFlags": { "roommate_friction": 1 }
+          "addFlags": { "roommate_friction": 1 },
+          "lineAction": "advance"
         }
       ]
     },
@@ -78,6 +81,7 @@
       "priority": "flavor",
       "weight": 4,
       "repeatable": true,
+      "cooldown": 2,
       "options": [
         {
           "text": "凑近听两耳朵",
@@ -105,6 +109,7 @@
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
+      "cooldown": 2,
       "options": [
         {
           "text": "把作业写了",
@@ -120,6 +125,294 @@
           "text": "打开电脑把项目往前推一点",
           "feedback": "顺手修掉两个攒了很久的 bug。",
           "effects": { "engineering": 4, "energy": -5 }
+        }
+      ]
+    },
+    {
+      "id": "family_step1",
+      "title": "回家第一顿",
+      "description": "腊月的家里，饭桌上多了一副碗筷。你妈把菜往你面前推，你爸问了一句：学计算机到底学什么？",
+      "line": "family",
+      "step": 1,
+      "termType": "winter",
+      "turnRange": [2, 2],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "从课程讲到以后能做什么",
+          "feedback": "说得很具体，他们听完点了点头。",
+          "effects": { "research": 2, "social": 4 },
+          "addFlags": { "family_close": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "说就是天天对着电脑",
+          "feedback": "他们没再追问，气氛松了下来。",
+          "effects": { "energy": 4 },
+          "addFlags": { "family_pressure": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "反问他们年轻时候的事",
+          "feedback": "聊到了很晚，你知道了不少旧事。",
+          "effects": { "social": 3 },
+          "addFlags": { "family_close": 1 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "family_step2",
+      "title": "过年被问前途",
+      "description": "亲戚围在客厅，话题绕到「学计算机以后是不是年薪百万」。你妈在旁边笑着没说话。",
+      "line": "family",
+      "step": 2,
+      "termType": "winter",
+      "turnRange": [6, 6],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "讲清楚不是人人高薪",
+          "feedback": "有人点头，有人没听懂，但话说清楚了。",
+          "effects": { "social": 4, "energy": -4 },
+          "addFlags": { "family_close": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "笑一笑，把话题岔开",
+          "feedback": "话题很快转到别人家的孩子身上。",
+          "effects": { "energy": 3 },
+          "addFlags": { "family_pressure": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "顺着说，让大家都高兴",
+          "feedback": "客厅里的人都笑了，你知道那不是真的。",
+          "effects": { "social": 2 },
+          "addFlags": { "family_pressure": 1 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "family_step3",
+      "title": "大四这个年",
+      "description": "寒假最后一次回家。你爸把一杯茶推过来，问：毕业以后，你自己想怎么走？",
+      "line": "family",
+      "step": 3,
+      "termType": "winter",
+      "turnRange": [14, 14],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把这几年想清楚的事说一遍",
+          "feedback": "他听完说：想清楚了就去做。",
+          "effects": { "social": 5, "energy": 3 },
+          "addFlags": { "family_close": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "说还没定，先看机会",
+          "feedback": "他沉默了一会儿，把茶喝完了。",
+          "effects": { "research": 2 },
+          "addFlags": { "family_pressure": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "问他们希望我怎样",
+          "feedback": "第一次听他们认真讲自己的想法。",
+          "effects": { "social": 3 },
+          "addFlags": { "family_close": 1 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "vac_winter_gig",
+      "title": "寒假的家教兼职",
+      "description": "楼下阿姨问你能不能给她孩子补补数学，按小时给钱，就在小区里。",
+      "termType": "winter",
+      "turnRange": [8, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 2,
+      "options": [
+        {
+          "text": "接下来，一周三次",
+          "feedback": "第一周就摸清了那孩子卡在哪。",
+          "effects": { "money": 600, "energy": -8, "social": 2 }
+        },
+        {
+          "text": "只去两次试试",
+          "feedback": "阿姨说下次还找你。",
+          "effects": { "money": 200, "energy": -3 }
+        },
+        {
+          "text": "推掉，假期想歇着",
+          "feedback": "假期安静了不少。",
+          "effects": { "energy": 6 }
+        }
+      ]
+    },
+    {
+      "id": "vac_winter_road",
+      "title": "回学校的高铁上",
+      "description": "车厢里有人在改简历，有人在打游戏，有人在看网课。三个小时，你打算怎么过？",
+      "termType": "winter",
+      "turnRange": [8, 12],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "把假期的项目收个尾",
+          "feedback": "下车前把最后一个 bug 修掉了。",
+          "effects": { "engineering": 4, "energy": -5 }
+        },
+        {
+          "text": "补一觉",
+          "feedback": "睡醒正好到站。",
+          "effects": { "energy": 8 }
+        },
+        {
+          "text": "和邻座聊起来",
+          "feedback": "聊了一路，互相加了个微信。",
+          "effects": { "social": 3 }
+        }
+      ]
+    },
+    {
+      "id": "vac_summer_gig",
+      "title": "暑假工",
+      "description": "奶茶店在招暑期工，一天一百二，站八个小时。同学说，还不如在家学点东西。",
+      "termType": "summer",
+      "turnRange": [4, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "干满一个月",
+          "feedback": "手被烫了两回，钱是真的到手了。",
+          "effects": { "money": 3000, "energy": -20, "social": 3 }
+        },
+        {
+          "text": "只干一周试试",
+          "feedback": "一周下来，站得腿有点肿。",
+          "effects": { "money": 700, "energy": -6 }
+        },
+        {
+          "text": "不去，在家自学",
+          "feedback": "把拖了很久的一门课补上了。",
+          "effects": { "research": 3, "engineering": 2 }
+        }
+      ]
+    },
+    {
+      "id": "vac_summer_project",
+      "title": "一个人的项目",
+      "description": "你想做一个真有人用的小工具：查课表、记账，或者别的什么。暑假还有两个月。",
+      "termType": "summer",
+      "turnRange": [4, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "从需求开始，完整做一遍",
+          "feedback": "上线那天有三十多个人在用。",
+          "effects": { "engineering": 8, "energy": -12 }
+        },
+        {
+          "text": "先做出能跑的版本",
+          "feedback": "能跑，但只有你自己会用。",
+          "effects": { "engineering": 4, "energy": -5 }
+        },
+        {
+          "text": "只写了份想法文档",
+          "feedback": "写得很详细，然后就放在那里了。",
+          "effects": { "research": 2 }
+        }
+      ]
+    },
+    {
+      "id": "vac_summer_trip",
+      "title": "同学约着出去玩",
+      "description": "几个人攒了个短途旅行，AA 下来八百多。你正好也没什么安排。",
+      "termType": "summer",
+      "turnRange": [4, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "一起去",
+          "feedback": "拍了很多照片，回来晒黑了。",
+          "effects": { "social": 6, "money": -800, "energy": 5 }
+        },
+        {
+          "text": "去一天就回",
+          "feedback": "露了个面，剩下的时间自己安排。",
+          "effects": { "social": 3, "money": -200 }
+        },
+        {
+          "text": "留在学校",
+          "feedback": "校园空得能听见蝉。",
+          "effects": { "engineering": 3, "energy": 4 }
+        }
+      ]
+    },
+    {
+      "id": "vac_summer_plan",
+      "title": "开学前的最后一周",
+      "description": "暑假最后一周。下学期的课表已经出来，几门硬课的教材还没买。",
+      "termType": "summer",
+      "turnRange": [4, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "先把教材过一遍",
+          "feedback": "翻完前三章，心里有点底了。",
+          "effects": { "research": 5, "energy": -6 }
+        },
+        {
+          "text": "把作息调回来",
+          "feedback": "连续几天十一点睡，人是清醒的。",
+          "effects": { "energy": 8 }
+        },
+        {
+          "text": "什么都不想，最后玩几天",
+          "feedback": "玩得很痛快，开学第一天有点懵。",
+          "effects": { "energy": 5, "money": -100 }
+        }
+      ]
+    },
+    {
+      "id": "vac_summer_idle",
+      "title": "暑假的下午",
+      "description": "蝉叫声很大，风扇转得很慢，一个下午长得没有边。",
+      "termType": "summer",
+      "turnRange": [4, 16],
+      "priority": "flavor",
+      "weight": 2,
+      "repeatable": true,
+      "cooldown": 2,
+      "options": [
+        {
+          "text": "睡过去",
+          "feedback": "醒来天已经黄了。",
+          "effects": { "energy": 8 }
+        },
+        {
+          "text": "随手写点代码",
+          "feedback": "没什么用，但手没生。",
+          "effects": { "engineering": 3 }
+        },
+        {
+          "text": "出门走走",
+          "feedback": "走了很远，脑子空了下来。",
+          "effects": { "social": 2, "energy": 2 }
         }
       ]
     }

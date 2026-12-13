@@ -30,6 +30,8 @@ export type Condition =
   | { not: Condition }
   | { stat: StatKey; op: '>=' | '<=' | '>' | '<'; value: number }
   | { flag: string; min?: number }
+  /** 透支次数（GameState.overtimeCount）。它不是 flag，条件语法必须单独支持 */
+  | { overtime: { min?: number } }
   | { item: string }
   | { turn: [number, number] }
 
@@ -82,7 +84,10 @@ export interface ActionConfig {
   check?: {
     stat: StatKey
     difficulty: number
+    /** 检定成功才结算的属性收益 */
     onSuccess?: Partial<Record<StatKey, number>>
+    /** 检定成功才写入的 flag（「拿到 offer」这类事实不能写在行动级 addFlags 上） */
+    addFlags?: Record<string, number>
   }
   addFlags?: Record<string, number>
   /** 供抽样权重与「同类事件抑制」使用的标签 */
@@ -94,6 +99,11 @@ export interface EndingConfig {
   name: string
   /** 专业专属结局填专业 id；通用结局留空 */
   major?: string
+  /**
+   * 异常状态结局（熬到住院 / 账户见底）。判定层级高于专业结局：
+   * 身体或账户先崩了，就不该再用「进大厂」这种职业结果作为结局。
+   */
+  abnormal?: boolean
   /** 判定顺序：数字大的先判；专业专属统一高于通用 */
   priority: number
   condition: Condition
@@ -107,6 +117,20 @@ export interface CourseRow {
   courses: string[]
 }
 
+/**
+ * 结局页挂的「专业真相科普卡」。
+ * 内容必须可溯源：`source` 写清文件 / 机构 / 年份；查不到出处就写「各校差异大」，不许编数据。
+ */
+export interface ScienceCard {
+  id: string
+  title: string
+  body: string
+  /** 常见误解，一句话；可不填 */
+  misconception?: string
+  /** 出处：文件 / 机构 / 年份 */
+  source: string
+}
+
 /** 装配后的运行时形态：common + 当前专业，页面只认这个 */
 export interface RuntimePack {
   major: string
@@ -117,6 +141,8 @@ export interface RuntimePack {
   endings: EndingConfig[]
   courses: CourseRow[]
   glossary: Record<string, string>
+  /** 科普卡，按 id 索引；common 与专业包合并，同 id 专业包覆盖 common */
+  cards: Record<string, ScienceCard>
 }
 
 export interface StatDef {

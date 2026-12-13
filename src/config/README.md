@@ -13,11 +13,13 @@
 | `common/items.json` | 共用道具 | 内容 |
 | `common/events.json` | 共用事件（宿舍/家庭/社交/假期） | 内容 |
 | `common/endings.json` | 共用结局（翻车/彩蛋/兜底） | 内容 |
+| `common/cards.json` | 结局页科普卡（通用） | 内容（**`source` 必须可溯源**） |
 | `majors/<id>/meta.json` | 专业名、一句话定位、属性叫法覆盖 | 内容 |
 | `majors/<id>/courses.json` | 16 行课程表，第 i 行对应第 i 回合 | 内容（**先写这个**） |
 | `majors/<id>/actions.json` | 专业专属行动 | 内容 |
 | `majors/<id>/events.json` | 专业专属事件 | 内容 |
 | `majors/<id>/endings.json` | 专业专属结局 | 内容 |
+| `majors/<id>/cards.json` | 专业专属科普卡（**可选文件**） | 内容 |
 | `majors/<id>/glossary.json` | 术语替换表 | 内容 |
 
 ## 事件字段速查
@@ -37,10 +39,42 @@
 | `options` | ✓ | 至少 2 个选项 |
 
 条件表达式（可嵌套）：`{all:[...]}` / `{any:[...]}` / `{not:{...}}` / `{stat:"gpa",op:">=",value:3.4}` /
-`{flag:"roommate_bro",min:1}` / `{item:"earplugs"}` / `{turn:[3,7]}`。
+`{flag:"roommate_bro",min:1}` / `{overtime:{min:6}}` / `{item:"earplugs"}` / `{turn:[3,7]}`。
+
+`overtime` 读的是 `GameState.overtimeCount`（精力见底的回合数），不是 flag，写结局时用它判「熬到住院」。
 
 选项里的 `lineAction`：`advance` 推进剧情线、`close` 主动关线（**玩家选了不推进的分支，线就该断**，
 不要强制推进，否则选择是假的）。
+
+## 行动字段速查
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `energy` | ✓ | 精力增减，负数消耗 |
+| `unlockTurn` | ✓ | 从第几回合起可用 |
+| `unlockCondition` |  | 条件表达式，与事件里的写法相同 |
+| `effects` |  | 必定获得的收益，不需要检定 |
+| `check` |  | 检定行动：`{stat, difficulty, onSuccess, addFlags}`，**成功才结算后两项** |
+| `addFlags` |  | 无论成败都写入的 flag（例如「投递过」） |
+
+**别把「成功了才发生」的 flag 写在行动级 `addFlags` 上** —— 那会在检定失败时也写入，
+M3 用它判结局就会把失败当成成功。
+
+## 科普卡字段速查
+
+结局页挂的「专业真相」内容。`common/cards.json` 与 `majors/<id>/cards.json` 按 `id` 合并，
+同 id 专业包覆盖 common。
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `id` | ✓ | 全局唯一，建议 `card_主题` |
+| `title` | ✓ | 一句话标题 |
+| `body` | ✓ | 2~4 句，高中生能读懂 |
+| `misconception` |  | 常见误解，一句话 |
+| `source` | ✓ | 出处：文件 / 机构 / 年份；查不到就写「各校差异大」，**不许编数据** |
+
+结局用 `cardId` 指向卡片，**每个结局都必须挂一张**（`validate` 会报错）；
+卡也必须被至少一个结局引用，否则会被提示为孤立卡。
 
 ## 新增一个专业
 
@@ -48,8 +82,9 @@
 2. 先写 `courses.json`（16 行课程表，最能体现专业差异）；
 3. 写 `actions.json` 3~5 个专属行动；
 4. 写 `events.json` 约 20 个（含 1~2 条剧情线，每条 3 步且收口）；
-5. 写 `endings.json` 3 个；
-6. 跑 `npm run validate`，**0 错才算完**。
+5. 写 `endings.json` 3 个，每个都写 `cardId`；
+6. 可选：写 `cards.json`（专业专属科普卡；不写就只用 `common/cards.json`）；
+7. 跑 `npm run validate`，**0 错才算完**。
 
 代码一行都不用改——这是可扩展性的唯一验收标准。
 
@@ -72,4 +107,4 @@ npm run validate     # 需要在 package.json 里加 "validate": "tsx src/tools/
 ```
 
 它拦的是「不报错但游戏坏了」的问题：拼错的 flag、永远抽不到的事件、走不完的剧情线、
-节点回合没人接。
+节点回合没人接、结局没挂科普卡。

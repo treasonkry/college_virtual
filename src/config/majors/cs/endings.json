@@ -1,5 +1,66 @@
 {
   "schemaVersion": 1,
-  "note": "计算机专业专属结局，与 common/endings.json 合并，判定优先级高于通用结局。待填：建议 5 个（大厂研发 / 保研直博 / 考研上岸 / 转产品 / 独立开发者）。",
-  "endings": []
+  "note": "计算机专业专属结局，判定优先于通用结局（由 judgeEnding 结构性保证，不依赖 priority 数值）。条件全部只读 flag 与属性，阈值待标定。cardId 指向本目录 cards.json 或 common/cards.json。",
+  "endings": [
+    {
+      "id": "ending_cs_research",
+      "name": "保研直博",
+      "priority": 95,
+      "condition": {
+        "all": [
+          { "stat": "gpa", "op": ">=", "value": 3.5 },
+          { "stat": "research", "op": ">=", "value": 55 }
+        ]
+      },
+      "cardId": "card_baoyan"
+    },
+    {
+      "id": "ending_cs_bigtech",
+      "name": "进大厂做研发",
+      "priority": 92,
+      "condition": {
+        "all": [
+          { "flag": "intern_offer", "min": 1 },
+          { "stat": "engineering", "op": ">=", "value": 50 }
+        ]
+      },
+      "cardId": "card_job_paths"
+    },
+    {
+      "id": "ending_cs_kaoyan",
+      "name": "考研上岸",
+      "priority": 90,
+      "condition": {
+        "all": [
+          { "flag": "track_kaoyan", "min": 3 },
+          { "stat": "research", "op": ">=", "value": 40 }
+        ]
+      },
+      "cardId": "card_kaoyan"
+    },
+    {
+      "id": "ending_cs_kaogong",
+      "name": "考公上岸",
+      "priority": 85,
+      "condition": {
+        "all": [
+          { "flag": "track_kaogong", "min": 3 },
+          { "stat": "social", "op": ">=", "value": 40 }
+        ]
+      },
+      "cardId": "card_civil_service"
+    },
+    {
+      "id": "ending_cs_indie",
+      "name": "独立开发者",
+      "priority": 80,
+      "condition": {
+        "all": [
+          { "flag": "github_project", "min": 3 },
+          { "stat": "engineering", "op": ">=", "value": 45 }
+        ]
+      },
+      "cardId": "card_indie_dev"
+    }
+  ]
 }

@@ -1,5 +1,470 @@
 {
   "schemaVersion": 1,
-  "note": "计算机专业专属事件，与 common/events.json 合并使用。待填：建议 18 个，含 2 条剧情线（每条 3 个 step 并收口）。字段说明见 src/config/README.md。",
-  "events": []
+  "note": "计算机专业专属事件：学业线 3 步（T3 / T7 / T15）与职业线 3 步（T9 / T11 / T13），六个节点全部认领 gate。阈值与收益为建议值·待标定。",
+  "events": [
+    {
+      "id": "cs_study_step1",
+      "title": "高数与程序设计期末",
+      "description": "高数卷子最后一道大题空了一半，隔天的程序设计上机题又卡在超时。宿舍里全在对着答案估分。",
+      "line": "cs_study",
+      "step": 1,
+      "gateTurn": 3,
+      "termType": "term",
+      "turnRange": [3, 3],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "按题型把错的地方整理一遍",
+          "feedback": "整理出两页纸，再遇到同类的心里有底。",
+          "effects": { "research": 5, "energy": -6 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "去找老师问评分标准",
+          "feedback": "老师说过程分给得不少，你松了口气。",
+          "effects": { "social": 3, "gpa": 0.1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "考完先不管，去打球",
+          "feedback": "出了一身汗，暂时把成绩忘了。",
+          "effects": { "energy": 8, "social": 3 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "cs_study_step2",
+      "title": "核心专业课压力测试",
+      "description": "操作系统和编译原理排在同一周，实验要求自己写一个小的调度器。作业堆到看不完。",
+      "line": "cs_study",
+      "step": 2,
+      "gateTurn": 7,
+      "termType": "term",
+      "turnRange": [7, 7],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "先把实验做完再说",
+          "feedback": "调度器跑通了，作业欠了两份。",
+          "effects": { "engineering": 7, "energy": -14 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "按重要程度排优先级",
+          "feedback": "每周清掉一半，勉强跟得上。",
+          "effects": { "research": 4, "gpa": 0.1, "energy": -5 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "找同学组队分工",
+          "feedback": "有人帮你看代码，效率高了不少。",
+          "effects": { "social": 4, "engineering": 4, "energy": -6 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "cs_study_step3",
+      "title": "毕业设计答辩",
+      "description": "答辩教室的投影仪有点偏色。你准备了十二页，评委翻到第五页就开始提问。",
+      "line": "cs_study",
+      "step": 3,
+      "gateTurn": 15,
+      "termType": "term",
+      "turnRange": [15, 15],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把设计里的取舍讲清楚",
+          "feedback": "有位老师追问了三个问题，都答上来了。",
+          "effects": { "research": 5, "social": 3 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "把系统现场跑一遍",
+          "feedback": "演示很顺利，尖锐的问题被绕过去了。",
+          "effects": { "engineering": 4, "social": 2 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "老实说哪些地方没做完",
+          "feedback": "评委提了修改意见，分数不高但过了。",
+          "effects": { "research": 3, "gpa": 0.1 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "cs_career_step1",
+      "title": "暑期实习投递",
+      "description": "大厂暑期实习的网申这周截止，要求里写着「有项目经历优先」。你的简历只有一页。",
+      "line": "cs_career",
+      "step": 1,
+      "gateTurn": 9,
+      "termType": "term",
+      "turnRange": [9, 9],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把项目写具体，投三家",
+          "feedback": "简历改了三版，投出去两家有回音。",
+          "effects": { "social": 3, "engineering": 3 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "先补一个小项目再投",
+          "feedback": "赶在截止前一晚交上去了。",
+          "effects": { "engineering": 5, "energy": -8 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "这轮先不投，时间挪去复习",
+          "feedback": "把准备实习的时间换成了刷题。",
+          "effects": { "research": 4 },
+          "addFlags": { "track_kaoyan": 1 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "cs_career_step2",
+      "title": "主攻路线锁定",
+      "description": "学院要求这学期定下毕业去向：就业、保研、考研、考公。表格交上去还能改，但要写理由。",
+      "line": "cs_career",
+      "step": 2,
+      "gateTurn": 11,
+      "termType": "term",
+      "turnRange": [11, 11],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "写就业",
+          "feedback": "表格交上去，心里大概有了数。",
+          "effects": { "engineering": 4 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "写考研 / 保研",
+          "feedback": "图书馆六楼多了个固定座位。",
+          "effects": { "research": 5 },
+          "addFlags": { "track_kaoyan": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "写考公 / 国企",
+          "feedback": "开始研究行测到底考什么。",
+          "effects": { "social": 5 },
+          "addFlags": { "track_kaogong": 1 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "cs_career_step3",
+      "title": "秋招与保研结果",
+      "description": "同一个星期里，宿舍有人拿到 offer，有人保研上岸，也有人两手空空。所有结果一起落地。",
+      "line": "cs_career",
+      "step": 3,
+      "gateTurn": 13,
+      "termType": "term",
+      "turnRange": [13, 13],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "继续投，能投的都投一遍",
+          "feedback": "面到第五家，终于有个二面。",
+          "effects": { "social": 4, "engineering": 3, "energy": -8 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "专心准备复试和考试",
+          "feedback": "专业课过了一遍，心里稳一点。",
+          "effects": { "research": 5, "energy": -6 },
+          "addFlags": { "track_kaoyan": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "先把手上的事做完再想",
+          "feedback": "课先修满，其他的慢慢来。",
+          "effects": { "gpa": 0.1, "energy": 4 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_first_repo",
+      "title": "第一个能跑起来的东西",
+      "description": "暑假在家，你照着教程写完了一个记账小工具。它只有三个页面，但确实能把数据存下来。你想把它传上去。",
+      "termType": "summer",
+      "turnRange": [4, 8],
+      "priority": "flavor",
+      "weight": 6,
+      "options": [
+        {
+          "text": "传到开源平台，写清楚怎么用",
+          "feedback": "有人点了星，还提了一个问题。",
+          "effects": { "engineering": 5, "energy": -5 }
+        },
+        {
+          "text": "先放着，等做得更好再说",
+          "feedback": "你把代码又读了一遍，改了命名。",
+          "effects": { "research": 3 }
+        },
+        {
+          "text": "给室友演示一下",
+          "feedback": "室友问能不能加个功能。",
+          "effects": { "social": 4, "engineering": 2 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_contest_summer",
+      "title": "集训队的最后一周",
+      "description": "暑假集训进入最后一周，每天一道题，队友在群里报进度。你落后了三道。",
+      "termType": "summer",
+      "turnRange": [8, 8],
+      "priority": "flavor",
+      "weight": 7,
+      "options": [
+        {
+          "text": "熬夜补完",
+          "feedback": "补完了，最后一天睡到中午。",
+          "effects": { "engineering": 6, "energy": -12 }
+        },
+        {
+          "text": "只做自己会的那类",
+          "feedback": "稳住了擅长的题型。",
+          "effects": { "research": 3, "energy": -4 }
+        },
+        {
+          "text": "和队友对一遍思路",
+          "feedback": "有个思路是别人提醒的。",
+          "effects": { "social": 4, "engineering": 3 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_intern_season",
+      "title": "大三的暑假",
+      "description": "有人在实习，有人留在学校做项目，也有人已经开始全天复习。你的暑假还没有安排。",
+      "termType": "summer",
+      "turnRange": [12, 12],
+      "priority": "flavor",
+      "weight": 7,
+      "options": [
+        {
+          "text": "去公司实习两个月",
+          "feedback": "第一次看到真实的需求文档。",
+          "effects": { "engineering": 6, "social": 3, "energy": -8 }
+        },
+        {
+          "text": "留在学校跟项目",
+          "feedback": "每周组会，进度被推着走。",
+          "effects": { "research": 5, "engineering": 2, "energy": -6 }
+        },
+        {
+          "text": "回家，按自己的节奏补基础",
+          "feedback": "睡够了，书也看了几章。",
+          "effects": { "research": 4, "energy": 6 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_lab_summer",
+      "title": "实验室的暑假",
+      "description": "老师问你暑假能不能留下来，说有个方向刚起步，需要人先把数据整理出来。",
+      "termType": "summer",
+      "turnRange": [8, 12],
+      "priority": "flavor",
+      "weight": 5,
+      "condition": {
+        "any": [
+          { "stat": "gpa", "op": ">=", "value": 3.2 },
+          { "stat": "research", "op": ">=", "value": 25 }
+        ]
+      },
+      "options": [
+        {
+          "text": "留下来",
+          "feedback": "整理了两周数据，知道论文怎么写了。",
+          "effects": { "research": 6, "energy": -10 }
+        },
+        {
+          "text": "每周去两天",
+          "feedback": "进度慢，但没耽误别的事。",
+          "effects": { "research": 3, "energy": -3 }
+        },
+        {
+          "text": "婉拒，把时间留给自己的计划",
+          "feedback": "你说了实话，老师没为难你。",
+          "effects": { "energy": 5 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_side_project",
+      "title": "一个外包单子",
+      "description": "有人在群里发了个需求：做一个报名系统，两周交付，价格写得不算高。",
+      "termType": "summer",
+      "turnRange": [8, 16],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "接了",
+          "feedback": "交付前两晚没怎么睡。",
+          "effects": { "money": 1500, "engineering": 4, "energy": -12 }
+        },
+        {
+          "text": "谈价再决定",
+          "feedback": "对方同意了，但要求加功能。",
+          "effects": { "money": 2200, "social": 3, "energy": -10 }
+        },
+        {
+          "text": "不接",
+          "feedback": "你算了下时间，觉得不值。",
+          "effects": { "energy": 4 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_last_summer",
+      "title": "毕业前的最后一个暑假",
+      "description": "宿舍楼里人少了一半。有人已经去上班，有人还在等结果。你坐在空了一半的房间里。",
+      "termType": "summer",
+      "turnRange": [16, 16],
+      "priority": "flavor",
+      "weight": 6,
+      "options": [
+        {
+          "text": "把手上的项目收个尾",
+          "feedback": "文档补全了，算是给自己一个交代。",
+          "effects": { "engineering": 4, "energy": -4 }
+        },
+        {
+          "text": "约还留校的人吃顿饭",
+          "feedback": "聊到很晚，谁都没提以后。",
+          "effects": { "social": 5, "energy": 3 }
+        },
+        {
+          "text": "提前去公司熟悉环境",
+          "feedback": "通勤路线先摸熟了。",
+          "effects": { "engineering": 3, "social": 2, "energy": -6 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_tech_meetup",
+      "title": "线下的技术分享",
+      "description": "本地有个技术社区办分享会，主题是「怎么读源码」。报名免费，但要坐一小时地铁。",
+      "termType": "summer",
+      "turnRange": [4, 16],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "去听",
+          "feedback": "认识两个同专业的人。",
+          "effects": { "engineering": 3, "social": 4, "energy": -5 }
+        },
+        {
+          "text": "线上看回放",
+          "feedback": "省了路，但没人可以问。",
+          "effects": { "engineering": 3, "energy": -2 }
+        },
+        {
+          "text": "不去",
+          "feedback": "你把时间用在了别的地方。",
+          "effects": { "energy": 4 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_self_study",
+      "title": "一门没排进课表的课",
+      "description": "培养方案里没有，但你听说做后端绕不开它。网上的公开课有四十多个小时。",
+      "termType": "summer",
+      "turnRange": [4, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "按周看完",
+          "feedback": "看完三分之一，已经能看懂报错。",
+          "effects": { "research": 4, "engineering": 3, "energy": -8 }
+        },
+        {
+          "text": "只看自己需要的部分",
+          "feedback": "够用了，剩下的以后再说。",
+          "effects": { "engineering": 3, "energy": -4 }
+        },
+        {
+          "text": "先收藏",
+          "feedback": "收藏夹又多了一条。",
+          "effects": { "energy": 3 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_winter_kaoyan",
+      "title": "寒假的自习室",
+      "description": "家里太吵，你找了个自习室。桌上一半是考试资料，一半是还没写完的课程设计。",
+      "termType": "winter",
+      "turnRange": [10, 10],
+      "priority": "flavor",
+      "weight": 6,
+      "options": [
+        {
+          "text": "上午看考试科目，下午做设计",
+          "feedback": "两头都推进了一点。",
+          "effects": { "research": 5, "engineering": 2, "energy": -10 }
+        },
+        {
+          "text": "全力准备考试",
+          "feedback": "专业课过完一轮。",
+          "effects": { "research": 6, "energy": -8 }
+        },
+        {
+          "text": "先做完设计",
+          "feedback": "设计交了，书还没翻开。",
+          "effects": { "engineering": 5, "energy": -6 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_winter_side",
+      "title": "寒假里的小工具",
+      "description": "家里让你帮忙整理一年的账单。你想到可以写个脚本，但可能要花一整天。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "写脚本，一次解决",
+          "feedback": "跑通那一刻挺爽。",
+          "effects": { "engineering": 4, "energy": -6 }
+        },
+        {
+          "text": "手动整理",
+          "feedback": "慢，但家里觉得你踏实。",
+          "effects": { "energy": -3, "social": 3 }
+        },
+        {
+          "text": "拖到最后一天",
+          "feedback": "最后还是手动弄完了。",
+          "effects": { "energy": 2 }
+        }
+      ]
+    }
+  ]
 }

@@ -1,7 +1,56 @@
 {
   "schemaVersion": 1,
-  "note": "M1 只放两个结局：一个判定型、一个兜底。condition 里的 { all: [] } 表示无条件成立（空集合恒真），专门留给兜底结局。M3 扩到 6 个通用结局。",
+  "note": "通用结局。判定顺序由 judgeEnding 保证：异常状态（abnormal）> 专业专属 > 通用，同层按 priority 降序。{ all: [] } 空集合恒真，是兜底。所有阈值均为建议值·待标定（ADR 0003 #1/#4 未定稿）。cardId 指向 cards.json，结局页据此挂科普卡。",
   "endings": [
+    {
+      "id": "ending_hospital",
+      "name": "熬到住院",
+      "abnormal": true,
+      "priority": 60,
+      "condition": { "overtime": { "min": 6 } },
+      "cardId": "card_burnout"
+    },
+    {
+      "id": "ending_broke",
+      "name": "账户见底",
+      "abnormal": true,
+      "priority": 65,
+      "condition": { "all": [{ "stat": "money", "op": "<=", "value": -8000 }] },
+      "cardId": "card_money_stress"
+    },
+    {
+      "id": "ending_roommate_close",
+      "name": "四年室友",
+      "priority": 30,
+      "condition": { "all": [{ "flag": "roommate_bro", "min": 2 }] },
+      "cardId": "card_dorm"
+    },
+    {
+      "id": "ending_roommate_far",
+      "name": "相安无事",
+      "priority": 9,
+      "condition": {
+        "any": [
+          { "flag": "roommate_friction", "min": 1 },
+          { "all": [{ "flag": "roommate_quiet", "min": 1 }, { "flag": "quiet_sleeper", "min": 1 }] }
+        ]
+      },
+      "cardId": "card_dorm"
+    },
+    {
+      "id": "ending_family_pressure",
+      "name": "家里的期待",
+      "priority": 20,
+      "condition": { "all": [{ "flag": "family_pressure", "min": 3 }] },
+      "cardId": "card_family_expectation"
+    },
+    {
+      "id": "ending_family_close",
+      "name": "被理解的那天",
+      "priority": 18,
+      "condition": { "all": [{ "flag": "family_close", "min": 3 }] },
+      "cardId": "card_family_expectation"
+    },
     {
       "id": "ending_engineer_path",
       "name": "工程方向站稳",
@@ -11,13 +60,15 @@
           { "stat": "gpa", "op": ">=", "value": 3.4 },
           { "stat": "engineering", "op": ">=", "value": 30 }
         ]
-      }
+      },
+      "cardId": "card_engineering_path"
     },
     {
       "id": "ending_grad_normal",
       "name": "顺利毕业",
       "priority": 1,
-      "condition": { "all": [] }
+      "condition": { "all": [] },
+      "cardId": "card_what_is_cs"
     }
   ]
 }

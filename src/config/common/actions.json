@@ -50,8 +50,12 @@
       "name": "投递简历 / 企业实习",
       "energy": -18,
       "unlockTurn": 9,
-      "check": { "stat": "engineering", "difficulty": 55, "onSuccess": { "engineering": 10 } },
-      "addFlags": { "intern_offer": 1 },
+      "check": {
+        "stat": "engineering",
+        "difficulty": 55,
+        "onSuccess": { "engineering": 10 },
+        "addFlags": { "intern_offer": 1 }
+      },
       "tags": ["实习", "冲刺"]
     },
     {

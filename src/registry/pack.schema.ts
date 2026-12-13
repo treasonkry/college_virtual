@@ -18,6 +18,7 @@ export const ConditionSchema: z.ZodTypeAny = z.lazy(() =>
     z.object({ not: ConditionSchema }),
     z.object({ stat: statKey, op: z.enum(['>=', '<=', '>', '<']), value: z.number() }),
     z.object({ flag: z.string(), min: z.number().optional() }),
+    z.object({ overtime: z.object({ min: z.number().optional() }) }),
     z.object({ item: z.string() }),
     z.object({ turn: z.tuple([z.number(), z.number()]) }),
   ])
@@ -72,6 +73,7 @@ export const ActionSchema = z.object({
       stat: statKey,
       difficulty: z.number(),
       onSuccess: z.record(statKey, z.number()).optional(),
+      addFlags: z.record(z.string(), z.number()).optional(),
     })
     .optional(),
   addFlags: z.record(z.string(), z.number()).optional(),
@@ -82,6 +84,7 @@ export const EndingSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   major: z.string().optional(),
+  abnormal: z.boolean().optional(),
   priority: z.number(),
   condition: ConditionSchema,
   cardId: z.string().optional(),
@@ -136,6 +139,20 @@ export const MilestonesSchema = z.object({
 export const ActionsFileSchema = z.object({ schemaVersion: z.literal(1), actions: z.array(ActionSchema) })
 export const EventsFileSchema = z.object({ schemaVersion: z.literal(1), events: z.array(EventSchema) })
 export const EndingsFileSchema = z.object({ schemaVersion: z.literal(1), endings: z.array(EndingSchema) })
+
+/**
+ * 科普卡。`source` 必填且不能为空 —— 这是「内容必须可溯源」在结构层的兜底，
+ * 卡里查不到出处的数字一律不写，改写成「各校差异大」。
+ */
+export const CardSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  body: z.string().min(1),
+  misconception: z.string().min(1).optional(),
+  source: z.string().min(1),
+})
+
+export const CardsFileSchema = z.object({ schemaVersion: z.literal(1), cards: z.array(CardSchema) })
 
 /** 一个专业包的完整形态（六份 JSON 合并后） */
 export const PackSchema = z.object({

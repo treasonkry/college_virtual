@@ -16,6 +16,7 @@
     </view>
 
     <button class="primary" @click="begin">开始这一届</button>
+    <button v-if="hasSaved" class="ghost" @click="resume">继续上一局</button>
     <view v-if="store.error" class="error">{{ store.error }}</view>
     <view class="foot">单局 5~8 分钟 · 无排行榜 · 无内购</view>
   </view>
@@ -24,15 +25,27 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useGameStore } from '../../stores/game'
+import { hasSave } from '../../platform/storage'
 
 const store = useGameStore()
 const seed = ref('')
+/** 首屏读一次即可；坏档会在 resume() 里降级 */
+const hasSaved = ref(hasSave())
 
 function begin() {
   // 种子可复现：同 seed 重放结果完全一致，引擎内禁止 Math.random
   const value = seed.value.trim() || `s${Date.now()}`
   if (store.start(value)) {
     uni.redirectTo({ url: '/pages/turn/index' })
+  }
+}
+
+function resume() {
+  if (store.resume()) {
+    uni.redirectTo({ url: '/pages/turn/index' })
+  } else {
+    // 存档读不出来就不再显示入口，让玩家开新局
+    hasSaved.value = false
   }
 }
 </script>
@@ -103,6 +116,19 @@ function begin() {
   font-size: 32rpx;
 }
 .primary::after {
+  border: none;
+}
+.ghost {
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  margin-top: 16rpx;
+  border-radius: 16rpx;
+  background: transparent;
+  color: #5f6673;
+  font-size: 28rpx;
+}
+.ghost::after {
   border: none;
 }
 .error {

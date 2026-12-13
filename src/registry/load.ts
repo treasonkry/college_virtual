@@ -1,24 +1,20 @@
 /// <reference types="vite/client" />
-import type {
-  ActionConfig,
-  CourseRow,
-  EndingConfig,
-  EventConfig,
-  Milestone,
-  RuntimePack,
-  StatDef,
-} from '../engine/types'
+import type { RuntimePack } from '../engine/types'
+import { assemblePack } from './assemble'
 
 import statsFile from '../config/common/stats.json'
 import milestonesFile from '../config/common/milestones.json'
 import commonActionsFile from '../config/common/actions.json'
 import commonEventsFile from '../config/common/events.json'
 import commonEndingsFile from '../config/common/endings.json'
+import commonCardsFile from '../config/common/cards.json'
 
 /**
  * 应用侧装配：用 Vite 的 import.meta.glob 自动扫描专业目录。
  * 新增专业 = 新建 src/config/majors/<id>/ 并放六份 JSON，这里一行都不用改。
  * 若小程序端编译时报 glob 不支持，退回手写 registry —— 但要用脚本生成，别手动维护。
+ *
+ * 合并逻辑在 assemble.ts，与工具侧 load-node.ts 共用同一份。
  */
 const modules = import.meta.glob('../config/majors/*/*.json', { eager: true }) as Record<
   string,
@@ -29,8 +25,9 @@ const modules = import.meta.glob('../config/majors/*/*.json', { eager: true }) a
 export function listMajors(): string[] {
   const ids = new Set<string>()
   for (const path of Object.keys(modules)) {
+    // 形如 '../config/majors/cs/meta.json'，按 / 切分后 id 在第 4 段（下标 3）
     const seg = path.split('/')
-    if (seg.length >= 4) ids.add(seg[2])
+    if (seg.length >= 5) ids.add(seg[3])
   }
   return [...ids].sort()
 }
@@ -49,6 +46,8 @@ export function loadPack(id: string): RuntimePack | null {
   const events = get('events')
   const endings = get('endings')
   const glossary = get('glossary')
+  // 可选：专业专属科普卡
+  const cards = get('cards')
 
   const bad =
     !meta ||
@@ -62,45 +61,24 @@ export function loadPack(id: string): RuntimePack | null {
     return null
   }
 
-  return assemble(id, {
-    meta,
-    courses: courses.rows as CourseRow[],
-    actions: actions.actions as ActionConfig[],
-    events: events.events as EventConfig[],
-    endings: endings.endings as EndingConfig[],
-    glossary: (glossary?.map ?? {}) as Record<string, string>,
-  })
-}
-
-interface RawPack {
-  meta: { statsLabelOverride?: Partial<Record<string, string>> }
-  courses: CourseRow[]
-  actions: ActionConfig[]
-  events: EventConfig[]
-  endings: EndingConfig[]
-  glossary: Record<string, string>
-}
-
-/** 专业包与共享池合并成运行时形态。页面只读 RuntimePack，不直接读 JSON。 */
-function assemble(id: string, p: RawPack): RuntimePack {
-  const stats: StatDef[] = (statsFile.items as StatDef[]).map((s) => ({
-    ...s,
-    label: p.meta.statsLabelOverride?.[s.key] ?? s.label,
-  }))
-
-  const sharedEvents = (commonEventsFile.events as EventConfig[]).filter(
-    (e) => !e.excludeMajors?.includes(id)
+  return assemblePack(
+    id,
+    {
+      stats: statsFile as any,
+      milestones: milestonesFile as any,
+      actions: commonActionsFile as any,
+      events: commonEventsFile as any,
+      endings: commonEndingsFile as any,
+      cards: commonCardsFile as any,
+    },
+    {
+      meta,
+      courses: courses.rows,
+      actions: actions.actions,
+      events: events.events,
+      endings: endings.endings,
+      glossary: glossary?.map ?? {},
+      cards: cards?.cards ?? [],
+    }
   )
-
-  return {
-    major: id,
-    stats,
-    milestones: milestonesFile.turns as Milestone[],
-    actions: [...(commonActionsFile.actions as ActionConfig[]), ...p.actions],
-    events: [...sharedEvents, ...p.events],
-    // 顺序即优先级：专业专属在前，通用在后，判定取首个匹配
-    endings: [...p.endings, ...(commonEndingsFile.endings as EndingConfig[])],
-    courses: p.courses,
-    glossary: p.glossary,
-  }
 }
