@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "共享池：舍友线 2 步（T1 认领 gate，step2 由节点回合的第二事件位承接）+ 家庭线 3 步（T2 认领 gate，其余寒假回合）+ 中立节点事件 term_briefing_t5（T5 校方宣讲，不属任何剧情线）+ 8 个假期回合的调剂事件 + 2 个学期日常。数值全部为建议值·待标定。学期回合共 8 个且全部被 gate 认领：gate 事件占第一个槽位，第二个槽位优先给正在演的剧情线下一幕，没有才落到 flavor 日常（见 sampler.pickEvents）。",
+  "note": "共享池：舍友线 2 步（T1 认领 gate，step2 由节点回合的第二事件位承接）+ 家庭线 3 步（T2 认领 gate，其余寒假回合）+ 中立节点事件 term_briefing_t5（T5 校方宣讲，不属任何剧情线）+ 8 个假期回合的调剂事件 + 8 个学期日常（daily_canteen / daily_library 可重复，其余 6 个一局一次）。数值全部为建议值·待标定。学期回合共 8 个且全部被 gate 认领：gate 事件占第一个槽位，第二个槽位优先给正在演的剧情线下一幕，没有才落到 flavor 日常（见 sampler.pickEvents）。8 个学期次槽位对应 8 个日常候选，这是重复率的主要来源，因此学期日常必须保持 ≥8 个。",
   "events": [
     {
       "id": "dorm_step1",
@@ -151,6 +151,162 @@
           "text": "打开电脑把项目往前推一点",
           "feedback": "顺手修掉两个攒了很久的 bug。",
           "effects": { "engineering": 4, "energy": -5 }
+        }
+      ]
+    },
+    {
+      "id": "daily_dorm_night",
+      "title": "熄灯之后",
+      "description": "十一点半熄灯，上铺还在刷手机，屏幕的光映在天花板上。明天早八，你还醒着。",
+      "termType": "term",
+      "turnRange": [1, 16],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "戴上耳机听会儿播客再睡",
+          "feedback": "听到一半就睡着了，早上精神还行。",
+          "effects": { "energy": 4 }
+        },
+        {
+          "text": "起来把白天的代码再看一遍",
+          "feedback": "发现一个边界没处理，改到两点。",
+          "effects": { "engineering": 4, "energy": -7 }
+        },
+        {
+          "text": "和他们聊到睡着",
+          "feedback": "聊的都是些没要紧的事，气氛不错。",
+          "effects": { "social": 4, "energy": -3 }
+        }
+      ]
+    },
+    {
+      "id": "daily_early_class",
+      "title": "早八的教室",
+      "description": "八点的课，教室里坐了三分之一。老师照常点名，念到你名字时停了半秒才划过去。",
+      "termType": "term",
+      "turnRange": [1, 16],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "认真记笔记，把上节没听懂的补上",
+          "feedback": "黑板上的推导跟上了，心里踏实了些。",
+          "effects": { "research": 3, "gpa": 0.05, "energy": -3 }
+        },
+        {
+          "text": "翻到后面自己看书",
+          "feedback": "课本讲得比老师快一章，看得懂。",
+          "effects": { "research": 2, "energy": -2 }
+        },
+        {
+          "text": "趴一会儿，反正点名过了",
+          "feedback": "睡了二十分钟，醒来黑板全满了。",
+          "effects": { "energy": 5 }
+        }
+      ]
+    },
+    {
+      "id": "daily_roommate_help",
+      "title": "室友卡住了",
+      "description": "室友的编译环境一直报同一个错，他试了一晚上，回头问你能不能看看。",
+      "termType": "term",
+      "turnRange": [1, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "坐下来一起查",
+          "feedback": "是路径里有个空格，十分钟解决。",
+          "effects": { "social": 4, "engineering": 2, "energy": -3 }
+        },
+        {
+          "text": "让他把报错贴过来，远程看",
+          "feedback": "你在他屏幕上指出了那一行。",
+          "effects": { "social": 3, "engineering": 1 }
+        },
+        {
+          "text": "说自己也在忙",
+          "feedback": "他点点头，转头去搜论坛。",
+          "effects": { "energy": 3 }
+        }
+      ]
+    },
+    {
+      "id": "daily_group_project",
+      "title": "课程分组",
+      "description": "一门课要求三人一组做期末作业，老师在讲台上说：自由组队，下课把名单交上来。",
+      "termType": "term",
+      "turnRange": [1, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "找两个靠谱的人一起",
+          "feedback": "分工当场就定下来了。",
+          "effects": { "social": 3, "engineering": 2 }
+        },
+        {
+          "text": "自己一个人做，反而快",
+          "feedback": "没人拖进度，但也没人帮你看。",
+          "effects": { "engineering": 4, "energy": -4 }
+        },
+        {
+          "text": "等别人来拉你",
+          "feedback": "最后剩的三个人凑成了一组。",
+          "effects": { "energy": 2 }
+        }
+      ]
+    },
+    {
+      "id": "daily_night_run",
+      "title": "操场夜跑",
+      "description": "操场的灯开着，跑道上稀稀拉拉几个人。你本来只想走两圈。",
+      "termType": "term",
+      "turnRange": [1, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "跑满三公里",
+          "feedback": "跑完出一身汗，脑子清了很多。",
+          "effects": { "energy": 6, "money": -20 }
+        },
+        {
+          "text": "边走边给家里打电话",
+          "feedback": "你妈问你钱够不够，你说够。",
+          "effects": { "social": 3, "energy": 2 }
+        },
+        {
+          "text": "在跑道边坐着看别人跑",
+          "feedback": "坐了一会儿，风有点凉。",
+          "effects": { "energy": 2 }
+        }
+      ]
+    },
+    {
+      "id": "daily_scholarship_notice",
+      "title": "奖学金公示",
+      "description": "楼道里的公告栏贴了公示名单，A4 纸压了两颗图钉。有人站着看完才走。",
+      "termType": "term",
+      "turnRange": [1, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "仔细看一遍评选标准",
+          "feedback": "才发现成绩只占六成，其余看别处。",
+          "effects": { "research": 3, "social": 1 }
+        },
+        {
+          "text": "在心里算了下自己差多少",
+          "feedback": "差得不多，但确实差着。",
+          "effects": { "gpa": 0.05, "energy": -2 }
+        },
+        {
+          "text": "跟同学吐槽两句就走",
+          "feedback": "吐槽完心里舒服了，日子照过。",
+          "effects": { "social": 4 }
         }
       ]
     },

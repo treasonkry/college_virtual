@@ -1,7 +1,115 @@
 {
   "schemaVersion": 1,
-  "note": "计算机专业专属事件：学业线 3 步（T3 / T7 / T15）与职业线 3 步（T9 / T11 / T13），六个节点全部认领 gate。阈值与收益为建议值·待标定。",
+  "note": "计算机专业专属事件。节点回合由 4 个中立事件承接（T7 node_week15_deadline / T11 node_track_form / T13 node_result_board / T15 node_defense_schedule），剧情线只剩 step1 认领自己的开线节点（T3 / T9）。学业线与职业线的 step2、step3 一律不带 gateTurn：它们的 turnRange 落在节点回合上，由 pickEvents 的第二槽位（线锁）承接，这样玩家 close 之后那一幕才真的不演。阈值与收益为建议值·待标定。",
   "events": [
+    {
+      "id": "node_week15_deadline",
+      "title": "核心专业课压力测试",
+      "description": "教务系统的截止日历红了一片：操作系统实验、编译原理作业、计算机网络小测，全挤在第十五周。助教在群里补了一句，实验室开放到十一点。",
+      "gateTurn": 7,
+      "termType": "term",
+      "turnRange": [7, 7],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "按截止时间倒排一遍",
+          "feedback": "排完发现有一份能提前两天交。",
+          "effects": { "research": 3, "energy": -3 }
+        },
+        {
+          "text": "先去实验室占个位置",
+          "feedback": "晚上十点，机房里还剩一半人。",
+          "effects": { "engineering": 4, "energy": -5 }
+        },
+        {
+          "text": "问助教能不能缓一天",
+          "feedback": "助教说要问任课老师，但口气不硬。",
+          "effects": { "social": 3, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "node_track_form",
+      "title": "主攻路线锁定",
+      "description": "班群里发了张表：毕业去向登记，四栏——就业、保研、考研、考公。备注写着「下周五前交，先填意向，后续可改」。",
+      "gateTurn": 11,
+      "termType": "term",
+      "turnRange": [11, 11],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把四栏的要求各查一遍",
+          "feedback": "查完发现保研和考研的准备是两套。",
+          "effects": { "research": 3, "energy": -3 }
+        },
+        {
+          "text": "问上一届的人当时怎么填",
+          "feedback": "学长说填错了也能改，别太紧张。",
+          "effects": { "social": 3, "energy": -2 }
+        },
+        {
+          "text": "先存下来，等想清楚再说",
+          "feedback": "文件躺在手机里，暂时不用面对。",
+          "effects": { "energy": 2 }
+        }
+      ]
+    },
+    {
+      "id": "node_result_board",
+      "title": "秋招与保研结果",
+      "description": "学院公告栏贴了保研名单，秋招群里一条条往上刷 offer。你路过时，公告栏前站了三个人，谁都没说话。",
+      "gateTurn": 13,
+      "termType": "term",
+      "turnRange": [13, 13],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "挤进去看名单",
+          "feedback": "从上往下数到最后一个，才收住眼。",
+          "effects": { "social": 2, "energy": -3 }
+        },
+        {
+          "text": "先回宿舍把简历再改一遍",
+          "feedback": "改到第三版，比原来具体多了。",
+          "effects": { "engineering": 3, "energy": -4 }
+        },
+        {
+          "text": "拍张照，回去再看",
+          "feedback": "照片存下来，那天晚上一直没点开。",
+          "effects": { "research": 2 }
+        }
+      ]
+    },
+    {
+      "id": "node_defense_schedule",
+      "title": "毕业设计答辩",
+      "description": "答辩安排贴在走廊：每人十五分钟，陈述八分钟、提问七分钟。你的场次是周四下午第二个。",
+      "gateTurn": 15,
+      "termType": "term",
+      "turnRange": [15, 15],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把讲稿压到八分钟",
+          "feedback": "删掉一半页，反而讲得更清楚。",
+          "effects": { "social": 3, "energy": -3 }
+        },
+        {
+          "text": "把演示环境再跑一遍",
+          "feedback": "又发现一个只在别人电脑上出的错。",
+          "effects": { "engineering": 3, "energy": -4 }
+        },
+        {
+          "text": "找同学当评委试讲一次",
+          "feedback": "被问到两个没准备的问题。",
+          "effects": { "research": 3, "social": 2, "energy": -4 }
+        }
+      ]
+    },
     {
       "id": "cs_study_step1",
       "title": "高数与程序设计期末",
@@ -36,11 +144,10 @@
     },
     {
       "id": "cs_study_step2",
-      "title": "核心专业课压力测试",
+      "title": "自己写一个调度器",
       "description": "操作系统和编译原理排在同一周，实验要求自己写一个小的调度器。作业堆到看不完。",
       "line": "cs_study",
       "step": 2,
-      "gateTurn": 7,
       "termType": "term",
       "turnRange": [7, 7],
       "priority": "main",
@@ -63,16 +170,21 @@
           "feedback": "有人帮你看代码，效率高了不少。",
           "effects": { "social": 4, "engineering": 4, "energy": -6 },
           "lineAction": "advance"
+        },
+        {
+          "text": "这学期先求过，实验能抄就抄",
+          "feedback": "分数难看但都过了，往后不打算再较劲。",
+          "effects": { "gpa": -0.1, "energy": 6 },
+          "lineAction": "close"
         }
       ]
     },
     {
       "id": "cs_study_step3",
-      "title": "毕业设计答辩",
+      "title": "十二页讲稿",
       "description": "答辩教室的投影仪有点偏色。你准备了十二页，评委翻到第五页就开始提问。",
       "line": "cs_study",
       "step": 3,
-      "gateTurn": 15,
       "termType": "term",
       "turnRange": [15, 15],
       "priority": "main",
@@ -133,11 +245,10 @@
     },
     {
       "id": "cs_career_step2",
-      "title": "主攻路线锁定",
+      "title": "那张去向表怎么写",
       "description": "学院要求这学期定下毕业去向：就业、保研、考研、考公。表格交上去还能改，但要写理由。",
       "line": "cs_career",
       "step": 2,
-      "gateTurn": 11,
       "termType": "term",
       "turnRange": [11, 11],
       "priority": "main",
@@ -162,16 +273,21 @@
           "effects": { "social": 5 },
           "addFlags": { "track_kaogong": 1 },
           "lineAction": "advance"
+        },
+        {
+          "text": "先空着，等秋招看看再说",
+          "feedback": "辅导员催了两次，你一直没交。",
+          "effects": { "energy": 3 },
+          "lineAction": "close"
         }
       ]
     },
     {
       "id": "cs_career_step3",
-      "title": "秋招与保研结果",
+      "title": "同一周里的三种结果",
       "description": "同一个星期里，宿舍有人拿到 offer，有人保研上岸，也有人两手空空。所有结果一起落地。",
       "line": "cs_career",
       "step": 3,
-      "gateTurn": 13,
       "termType": "term",
       "turnRange": [13, 13],
       "priority": "main",

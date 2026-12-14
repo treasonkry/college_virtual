@@ -20,22 +20,23 @@
 - **项目名**：college_virtual（暂定名）
 - **一句话定位**：《计算机专业四年生存模拟器》——把大学四年压缩成 **16 个回合**的轻量互动模拟，
   面向高中生，用趣味体验打破「修电脑 / 敲黑客代码 / 毕业年薪百万」的刻板印象。
-- **当前阶段**：**M2 完成、M3 内容约 80%，下一步 M4 表现层**（2026-12-14 实测核对；排期见 `docs/排期.md`）。
+- **当前阶段**：**M2 完成、M3 内容约 85%，下一步 M4 表现层**（2026-12-14 实测核对；排期见 `docs/排期.md`）。
   已可用：`cover → turn → ending` 走完 16 回合且同种子可复现；`engine/` 七个文件全部实现
-  （`sampler` 六步完整、`check.ts` 完整）；`stores/game.ts` 含存档续玩；`platform/storage.ts` 完整。
-  仍是占位：`tools/simulate.ts`、`platform/poster.ts`、`platform/share.ts`、页面 `packing` / `gallery`；
+  （`sampler` 六步完整、`check.ts` 完整）；`stores/game.ts` 含存档续玩；`platform/storage.ts` 完整；
+  `tools/simulate.ts` 8 策略万局模拟已实现。
+  仍是占位：`platform/poster.ts`、`platform/share.ts`、页面 `packing` / `gallery`；
   `src/components/` 只有 `.gitkeep`（**视觉轨道是当前最大缺口**）。
-  内容：30 事件 / 13 结局 / 11 科普卡已填（common 6 + cs 5），`items.json` 为空（导致 `requireItem`
+  内容：32 事件 / 14 结局 / 11 科普卡已填（common 6 + cs 5），`items.json` 为空（导致 `requireItem`
   与 `{item}` 条件是死代码）；`courses.json` / `glossary.json` 已装配但无任何页面读取。
-  实测：`validate` 0 错 0 提醒；**`vue-tsc --noEmit` 有 2 个错误**（`tools/validate.ts:271`，`gates` 被推断为 `Set<unknown>`）。
-- **已知缺陷**（已验证，未修；`validate` 全部查不出，与 §5 的 ADR 0003 未决项强相关）：
-  ① 类型检查红；
-  ② 保研结局只判 `gpa/research`、无 flag 门槛，实测考研流 **400/400 局**被判成「保研直博」，考研结局是死结局；
-  ③ 通用结局 `ending_roommate_close`（priority 30）压过 `ending_engineer_path`（priority 10），
-  实测工程 51.8 的局被判「四年室友」；
-  ④ 家庭线 `family_step1` 只允许 T2 且与 `cs_vac_winter_side` 抢池，实测 800 局有 **28.6%**
-  直接从 step2 开演、第 1 幕永久丢失；
-  ⑤ `close` 对 gate 线不生效（`sampler.ts:46`），而 4 条线里 3 条全由 gate 构成，玩家关线是假选择。
+  实测：`validate` **0 错 4 提醒**（4 条都是「step≥2 的线事件带 gateTurn」）；
+  `vue-tsc --noEmit` 0 错；`simulate.ts` 结局覆盖 14/14、唯一事件 20.6 / 26 槽位（重复率 20.8%）。
+- **已修**（2026-12-14）：考研结局加 `track_baoyan` 门槛、工程结局 priority 提到 35、
+  新增 `fallback` 判定层、家庭线补 `gateTurn: 2`、`dorm_step2` 去掉 gateTurn 并新增中立节点
+  `term_briefing_t5`；`validate` 同步新增 4 条规则（gateTurn 越界 / 未被 milestones 认领 /
+  假 close 报 warn / 恒真结局未标 fallback 直接 fail）。
+- **未修**（需排期）：① `cs_study_step2/3`、`cs_career_step2/3` 仍带 gateTurn，`close` 对它们无效
+  （补 4 个中立节点事件即可）；② 金钱失衡，考公流 56% 判「账户见底」（卡 ADR 0003 #4）；
+  ③ 成长属性撞上限（卡 ADR 0003 #3）；④ 单策略结局过度集中，实习流 100% 进大厂。
 - **主要使用者**：高中生（核心用户）+ 计算机在读大学生（传播群体）。项目同时是团队求职作品集。
 - **产品硬约束**：单局 5~8 分钟、16 回合固定、六维属性固定、结局页必须挂「专业真相科普卡」。
   定位是「打破刻板印象」而非纯娱乐，这条决定文案口径——科普内容必须可溯源，不能编。
@@ -65,6 +66,10 @@ src/
 
 **装配规则**：新增专业 = 新建 `src/config/majors/<id>/` 六份 JSON，代码零改动。
 这是「可扩展」唯一的验收标准。内容字段速查见 `src/config/README.md`。
+
+**角色分工**：A 工程/逻辑（`engine/` `registry/` `tools/`）、B 视觉（`pages/` `components/`）、
+策划 内容/数值（`config/`）。策划上手先读 `docs/roles/游戏策划.md`——含目录权限、禁区、
+工作循环、上任待办与 `validate` 查不出的陷阱清单。
 
 ## 3. 命令
 
