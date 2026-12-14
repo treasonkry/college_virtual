@@ -41,8 +41,10 @@ function lastFiredTurn(s: GameState, id: string): number | null {
 export function filterEvents(s: GameState, pool: EventConfig[]): EventConfig[] {
   return pool.filter((e) => {
     if (s.turn < e.turnRange[0] || s.turn > e.turnRange[1]) return false
-    // 线被玩家主动关掉就不再演后续幕（-1 见 resolveOption）；
-    // 但节点事件不受影响 —— 宣讲会照开、期末照考，它们不是某条线的私产
+    // 线被玩家主动关掉就不再演后续幕（-1 见 resolveOption）。
+    // 例外只留给节点事件本身：校方宣讲、期末考这类「这一回合必须发生的事」，
+    // 不属某条剧情线的私产，玩家关不掉。剧情线的第 2 幕起一律不带 gateTurn，
+    // 所以关线一定是真的关（历史上 dorm_step2 带 gateTurn，导致 close 是假选择）。
     if (e.line && s.lineStep[e.line] === -1 && typeof e.gateTurn !== 'number') return false
     // 非可重复事件一局只出一次
     if (!e.repeatable && s.firedIds.includes(e.id)) return false
@@ -188,13 +190,31 @@ export function pickEvent(s: GameState, pool: EventConfig[], rng: Rng): EventCon
  *
  * 为什么需要两个：学期回合共 8 个且全部被 gate 认领，若每回合只出 1 个事件，
  * 学期回合就永远只有 gate 事件，所有日常内容（`daily_canteen` / `daily_library`）
- * 变成 1200 局也抽不到的死内容。第二个位置固定放 flavor 事件，不参与线锁与闸门。
+ * 变成 1200 局也抽不到的死内容。
+ *
+ * 第二个槽位的优先级：**正在演的剧情线下一幕 → flavor 日常**。
+ * 为什么不是无条件 flavor：剧情线的第 2 幕起刻意不带 `gateTurn`（否则玩家 close 关不掉，
+ * 选择是假的），而它的 `turnRange` 又常常正好落在节点回合上（`dorm_step2` 在 T5）。
+ * 若第二槽位只认 flavor，线锁在抽满候选池里排不到，第二幕就永远演不出来。
+ * 让线锁先占位既是「玩家选了 advance 就该看到下一幕」的直接兑现，
+ * 也保证节点回合不会因为第二槽位而被日常内容刷掉。
  */
 export function pickEvents(s: GameState, pool: EventConfig[], rng: Rng): EventConfig[] {
   const primary = pickEvent(s, pool, rng)
   if (primary.gateTurn !== s.turn) return [primary]
 
-  const extra = filterEvents(s, pool).filter((e) => e.id !== primary.id && e.priority !== 'main')
+  // 剩余候选：排除已定的 gate 事件本身。filterEvents 已经处理了关线与条件
+  const extra = filterEvents(s, pool).filter((e) => e.id !== primary.id)
   if (extra.length === 0) return [primary]
-  return [primary, pickWeighted(extra, s, pool, rng)]
+
+  const nextStep = extra.find((e) => {
+    if (!e.line || typeof e.step !== 'number') return false
+    const cur = s.lineStep[e.line] ?? 0
+    return cur > 0 && e.step === cur + 1
+  })
+  if (nextStep) return [primary, nextStep]
+
+  const flavor = extra.filter((e) => e.priority !== 'main')
+  if (flavor.length === 0) return [primary]
+  return [primary, pickWeighted(flavor, s, pool, rng)]
 }

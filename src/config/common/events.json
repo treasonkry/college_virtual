@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "共享池：舍友线 2 步（T1 / T5 都认领 gate）+ 家庭线 3 步（寒假）+ 8 个假期回合的调剂事件 + 2 个学期日常。数值全部为建议值·待标定。学期回合共 8 个且全部被 gate 认领，所以只有 gate 事件会在学期回合出现——日常事件的可达性见 docs/开发方案.md §5「gate 回合可为 2 个事件」。",
+  "note": "共享池：舍友线 2 步（T1 认领 gate，step2 由节点回合的第二事件位承接）+ 家庭线 3 步（T2 认领 gate，其余寒假回合）+ 中立节点事件 term_briefing_t5（T5 校方宣讲，不属任何剧情线）+ 8 个假期回合的调剂事件 + 2 个学期日常。数值全部为建议值·待标定。学期回合共 8 个且全部被 gate 认领：gate 事件占第一个槽位，第二个槽位优先给正在演的剧情线下一幕，没有才落到 flavor 日常（见 sampler.pickEvents）。",
   "events": [
     {
       "id": "dorm_step1",
@@ -43,7 +43,6 @@
       "description": "下午的分流宣讲会说了两个小时，四六级、保研比例、就业去向全在里面。晚上熄灯，室友开了游戏，键盘声和语音声一起飘过来。明天早上八点有课。",
       "line": "dorm",
       "step": 2,
-      "gateTurn": 5,
       "termType": "term",
       "turnRange": [5, 5],
       "priority": "main",
@@ -69,6 +68,33 @@
           "effects": { "social": 2 },
           "addFlags": { "roommate_friction": 1 },
           "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "term_briefing_t5",
+      "title": "四六级与专业分流宣讲",
+      "description": "阶梯教室里坐满了人。教务老师讲了四六级的报名节点，辅导员接着念分流方向：偏理论、偏系统、还是偏应用。会后走廊里全在互相问「你报哪个」。",
+      "gateTurn": 5,
+      "termType": "term",
+      "turnRange": [5, 5],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把两个方向各查一遍培养方案",
+          "feedback": "课表一对比，差别比想象中清楚。",
+          "effects": { "research": 3, "energy": -3 }
+        },
+        {
+          "text": "先问学长哪个方向课好过",
+          "feedback": "学长讲了半天，最后说各有各的坑。",
+          "effects": { "social": 3 }
+        },
+        {
+          "text": "报个四六级，剩下的下学期再说",
+          "feedback": "名报上了，事情往前推了一步。",
+          "effects": { "gpa": 0.05, "social": 1 }
         }
       ]
     },
@@ -134,6 +160,7 @@
       "description": "腊月的家里，饭桌上多了一副碗筷。你妈把菜往你面前推，你爸问了一句：学计算机到底学什么？",
       "line": "family",
       "step": 1,
+      "gateTurn": 2,
       "termType": "winter",
       "turnRange": [2, 2],
       "priority": "main",

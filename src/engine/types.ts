@@ -104,6 +104,12 @@ export interface EndingConfig {
    * 身体或账户先崩了，就不该再用「进大厂」这种职业结果作为结局。
    */
   abnormal?: boolean
+  /**
+   * 兜底结局：条件恒真（如 `{ all: [] }`）或「保底」语义的结局必须标它。
+   * 判定层级压在所有具体结局之下 —— 否则一个只有 flag 门槛的兜底结局
+   * 会靠「专业层」结构性地抢掉工程 / 关系类结局（实测过 62/200 局）。
+   */
+  fallback?: boolean
   /** 判定顺序：数字大的先判；专业专属统一高于通用 */
   priority: number
   condition: Condition

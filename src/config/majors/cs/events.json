@@ -253,12 +253,20 @@
     {
       "id": "cs_vac_intern_season",
       "title": "大三的暑假",
-      "description": "有人在实习，有人留在学校做项目，也有人已经开始全天复习。你的暑假还没有安排。",
+      "description": "夏令营的通知、实习的 offer、复习计划，三样东西同时摆在桌上。这个暑假只能选一个方向。",
+      "gateTurn": 12,
       "termType": "summer",
       "turnRange": [12, 12],
-      "priority": "flavor",
-      "weight": 7,
+      "priority": "main",
+      "weight": 10,
+      "condition": { "stat": "gpa", "op": ">=", "value": 3.4 },
       "options": [
+        {
+          "text": "准备材料，申请夏令营",
+          "feedback": "推荐信跑了两趟办公室，总算齐了。",
+          "effects": { "research": 6, "energy": -8 },
+          "addFlags": { "track_baoyan": 1 }
+        },
         {
           "text": "去公司实习两个月",
           "feedback": "第一次看到真实的需求文档。",
@@ -268,11 +276,35 @@
           "text": "留在学校跟项目",
           "feedback": "每周组会，进度被推着走。",
           "effects": { "research": 5, "engineering": 2, "energy": -6 }
+        }
+      ]
+    },
+    {
+      "id": "cs_vac_summer_crossroads",
+      "title": "这个暑假没有安排",
+      "description": "夏令营的门槛写在前三学年的成绩上，你差了一截。宿舍里有人已经离校实习，这个暑假要自己定。",
+      "gateTurn": 12,
+      "termType": "summer",
+      "turnRange": [12, 12],
+      "priority": "main",
+      "weight": 10,
+      "condition": { "stat": "gpa", "op": "<", "value": 3.4 },
+      "options": [
+        {
+          "text": "把剩下的课重修一遍",
+          "feedback": "补考名单上没有你的名字了。",
+          "effects": { "gpa": 0.2, "energy": -10 }
         },
         {
-          "text": "回家，按自己的节奏补基础",
-          "feedback": "睡够了，书也看了几章。",
-          "effects": { "research": 4, "energy": 6 }
+          "text": "开始准备考研",
+          "feedback": "买了全套真题，从数学开始。",
+          "effects": { "research": 5 },
+          "addFlags": { "track_kaoyan": 1 }
+        },
+        {
+          "text": "投简历，先找实习",
+          "feedback": "面了三家，有一家让等消息。",
+          "effects": { "engineering": 5, "social": 2, "energy": -6 }
         }
       ]
     },

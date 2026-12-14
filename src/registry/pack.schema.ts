@@ -85,6 +85,8 @@ export const EndingSchema = z.object({
   name: z.string().min(1),
   major: z.string().optional(),
   abnormal: z.boolean().optional(),
+  /** 兜底结局：判定层级压在所有具体结局之下，恒真条件必须标它 */
+  fallback: z.boolean().optional(),
   priority: z.number(),
   condition: ConditionSchema,
   cardId: z.string().optional(),

@@ -136,7 +136,7 @@ for (const [id, p] of Object.entries(packs)) {
 // ---------- 4. 剧情线、节点闸门与空池 ----------
 console.log('[4/6] 剧情线、节点闸门与空池')
 // 第 16 回合的 gate 由结局判定承接，不需要独立事件认领（见 docs/开发方案.md §5）
-const gates = new Set(
+const gates = new Set<number>(
   (milestones?.turns ?? []).filter((t: any) => t.gate && t.turn !== 16).map((t: any) => t.turn)
 )
 for (const [id, p] of Object.entries(packs)) {
@@ -173,6 +173,32 @@ for (const [id, p] of Object.entries(packs)) {
   )
   for (const g of gates) {
     if (!claimed.has(g)) fail(`${id}: 第 ${g} 回合是节点回合，但没有事件认领 gateTurn`)
+  }
+  // 反向：事件声明了 gateTurn，但里程碑对应回合没有 gate 声明。
+  // 只查正向会漏掉这种不一致 —— 事件自称必出，里程碑表却不认，两者会静默漂移。
+  for (const e of [...(commonEvents?.events ?? []), ...p.events.events]) {
+    if (typeof (e as any).gateTurn !== 'number') continue
+    const m = (milestones?.turns ?? []).find((t: any) => t.turn === e.gateTurn)
+    if (m && !m.gate) {
+      fail(`${id}: 事件 ${e.id} 声明了 gateTurn ${e.gateTurn}，但 milestones 该回合没有 gate 声明`)
+    }
+    // gateTurn 必须落在自己的可抽回合内。否则 filterEvents 会先把它过滤掉，
+    // 「必出事件」静默变成永远不出 —— 里程碑改了、turnRange 忘了改就是这种。
+    if (e.gateTurn < e.turnRange[0] || e.gateTurn > e.turnRange[1]) {
+      fail(
+        `${id}: 事件 ${e.id} 的 gateTurn ${e.gateTurn} 不在 turnRange [${e.turnRange[0]}, ${e.turnRange[1]}] 内，永远抽不到`
+      )
+    }
+  }
+  // 剧情线的第 2 幕起不该带 gateTurn：带了就变成「关不掉的假选择」，玩家的 close 失效。
+  // 节点回合必须由中立事件承接，剧情线只在第二槽位由线锁推进（见 sampler.pickEvents）。
+  // 现阶段是 warn 而不是 fail：cs_study / cs_career 两条线还没拆，等补齐中立节点事件后改 fail。
+  for (const e of [...(commonEvents?.events ?? []), ...p.events.events]) {
+    if (typeof e.step === 'number' && e.step >= 2 && typeof (e as any).gateTurn === 'number') {
+      warn(
+        `${id}: 剧情线事件 ${e.id} 是 step${e.step}，却声明了 gateTurn ${e.gateTurn} —— 玩家 close 后这一幕照演（假选择）。应让中立节点事件承接 gateTurn`
+      )
+    }
   }
   // 可重复事件没写冷却，会连续重复出现
   for (const e of [...(commonEvents?.events ?? []), ...p.events.events]) {
@@ -261,12 +287,17 @@ for (const [id, pack] of Object.entries(runtime)) {
 
 /**
  * 剧情线 × 节点回合重叠：非 gate 的线事件若可抽到某个 gate 回合，
- * 那一幕会被节点事件抢占（现在 gate 排在抽样第一位），可能永远不出现。
+ * 那一幕会被节点事件抢占，可能永远不出现。
+ *
+ * 例外：`step >= 2` 的线事件由节点回合的**第二事件位**承接（`pickEvents` 里线锁优先），
+ * 不再和 gate 抢第一个槽位，因此不算风险 —— 它们本来就应该落在节点回合上。
+ * 只有 step1（开线那一幕）仍按普通事件参与加权轮盘，压在 gate 回合上才会被抢。
  */
 for (const [id, pack] of Object.entries(runtime)) {
   const gateTurns = [...gates]
   for (const e of pack.events) {
     if (!e.line || typeof e.step !== 'number') continue
+    if (e.step >= 2) continue
     for (const g of gateTurns) {
       if (g >= e.turnRange[0] && g <= e.turnRange[1] && e.gateTurn !== g) {
         warn(`${id}: 剧情线事件 ${e.id} 的可抽回合覆盖了节点回合 ${g}，这一幕可能被节点事件抢占`)
@@ -307,6 +338,17 @@ for (const [id, p] of Object.entries(packs)) {
   // 结局不可达：条件里的属性阈值超出 [min, max]
   const bounds = new Map((statsFile?.items ?? []).map((s: any) => [s.key, s]))
   for (const e of endings) {
+    // 条件恒真的结局必须标 fallback。不标它就会留在通用/专业层，
+    // 靠结构抢掉所有更具体的结局（实测「保研未果」吃掉 91/108 局、`ending_grad_normal` 吞掉全部考公流）。
+    if (isTriviallyTrue(e.condition) && !e.fallback) {
+      fail(
+        `${id}: 结局 ${e.id} 的条件恒真（{ all: [] }），必须标 "fallback": true，否则会抢掉所有更具体的结局`
+      )
+    }
+    // 反向提醒：标了 fallback 却不是兜底语义，容易被误判成「永远轮不到」
+    if (e.fallback && !isTriviallyTrue(e.condition) && e.priority > 50) {
+      warn(`${id}: 结局 ${e.id} 标了 fallback 但 priority ${e.priority} 偏高，确认它确实是保底语义`)
+    }
     const conds: { stat: string; op: string; value: number }[] = []
     collectStatConds(e.condition, conds)
     for (const c of conds) {
@@ -343,6 +385,15 @@ for (const [id, p] of Object.entries(packs)) {
   for (const cid of cardIds) {
     if (!referencedCards.has(cid)) warn(`${id}: 科普卡 "${cid}" 没有被任何结局引用`)
   }
+}
+
+/**
+ * 条件是否「恒真」（不需要任何状态就成立）。
+ * 只认 `{ all: [] }` 这一种写法 —— 它是配置里约定的兜底形态；
+ * `{ any: [] }` 恒假、嵌套里的空集合不做推断，避免误判。
+ */
+function isTriviallyTrue(c: any): boolean {
+  return !!c && typeof c === 'object' && Array.isArray(c.all) && c.all.length === 0
 }
 
 function collectFlags(c: any, out: Set<string>): void {
