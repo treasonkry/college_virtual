@@ -20,14 +20,26 @@
 - **项目名**：college_virtual（暂定名）
 - **一句话定位**：《计算机专业四年生存模拟器》——把大学四年压缩成 **16 个回合**的轻量互动模拟，
   面向高中生，用趣味体验打破「修电脑 / 敲黑客代码 / 毕业年薪百万」的刻板印象。
-- **当前阶段**：**M0 + M1 已完成，下一步 M2**。脚手架与五个页面路由已生成，
-  `cover → turn → ending` 能跑通 16 回合；`condition / resolve / endings` 已实现，
-  `sampler` 只做了六步中的过滤与加权轮盘；`check.ts`、`tools/simulate.ts`、`platform/*`
-  仍是占位，`packing` / `gallery` 仍是空页。进度细节见 `docs/开发方案.md`。
+- **当前阶段**：**M2 完成、M3 内容约 80%，下一步 M4 表现层**（2026-12-14 实测核对；排期见 `docs/排期.md`）。
+  已可用：`cover → turn → ending` 走完 16 回合且同种子可复现；`engine/` 七个文件全部实现
+  （`sampler` 六步完整、`check.ts` 完整）；`stores/game.ts` 含存档续玩；`platform/storage.ts` 完整。
+  仍是占位：`tools/simulate.ts`、`platform/poster.ts`、`platform/share.ts`、页面 `packing` / `gallery`；
+  `src/components/` 只有 `.gitkeep`（**视觉轨道是当前最大缺口**）。
+  内容：30 事件 / 13 结局 / 11 科普卡已填（common 6 + cs 5），`items.json` 为空（导致 `requireItem`
+  与 `{item}` 条件是死代码）；`courses.json` / `glossary.json` 已装配但无任何页面读取。
+  实测：`validate` 0 错 0 提醒；**`vue-tsc --noEmit` 有 2 个错误**（`tools/validate.ts:271`，`gates` 被推断为 `Set<unknown>`）。
+- **已知缺陷**（已验证，未修；`validate` 全部查不出，与 §5 的 ADR 0003 未决项强相关）：
+  ① 类型检查红；
+  ② 保研结局只判 `gpa/research`、无 flag 门槛，实测考研流 **400/400 局**被判成「保研直博」，考研结局是死结局；
+  ③ 通用结局 `ending_roommate_close`（priority 30）压过 `ending_engineer_path`（priority 10），
+  实测工程 51.8 的局被判「四年室友」；
+  ④ 家庭线 `family_step1` 只允许 T2 且与 `cs_vac_winter_side` 抢池，实测 800 局有 **28.6%**
+  直接从 step2 开演、第 1 幕永久丢失；
+  ⑤ `close` 对 gate 线不生效（`sampler.ts:46`），而 4 条线里 3 条全由 gate 构成，玩家关线是假选择。
 - **主要使用者**：高中生（核心用户）+ 计算机在读大学生（传播群体）。项目同时是团队求职作品集。
 - **产品硬约束**：单局 5~8 分钟、16 回合固定、六维属性固定、结局页必须挂「专业真相科普卡」。
   定位是「打破刻板印象」而非纯娱乐，这条决定文案口径——科普内容必须可溯源，不能编。
-- **原始设计稿**：`思思的雨.md`（v1.0）。与代码冲突时以 `docs/adr/` 为准。
+- **原始设计稿**：`思思的雨.md`（v1.0）。与代码冲突时以 `docs/adr/` 为准；排期以其 §7.2 为历史参考，现行版本见 `docs/排期.md`。
 
 ## 2. 技术栈与目录
 
@@ -93,7 +105,9 @@ src/
      编译失败（`node:fs` 进包）或跑不起来（glob 在 Node 里不可用）。
 - **不要手写 `@dcloudio/*` 版本号**，一律由 degit 模板生成。
 - **数值模型有 4 项未定**（GPA 语义 / 成长递减 / 金钱节奏 / Flag 时效，见 ADR 0003）。
-  定稿前不要写 GPA 加减逻辑，也不要拿 `simulate.ts` 的分布当标定依据。
+  临时实现已落地在 `resolve.ts` 的 `applyEffects()` 与文件顶部常量（量化 0.01 / 线性叠加 / 固定支出），
+  规则见 `docs/开发方案.md` §9。这四项**只准改那一个写入点**，禁止在别处再写一遍换算或递减；
+  定稿前不要拿 `simulate.ts` 的分布当标定依据。
 - **不要修改生成物**：`dist/`、`unpackage/`、`node_modules/`、锁文件。
 - **不要提交** `.workbuddy/memory/`、`CLAUDE.local.md`、`AGENTS.override.md`、`.env*`
   —— 这些已在 `.gitignore` 中，属于个人内容。
