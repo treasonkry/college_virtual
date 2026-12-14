@@ -22,14 +22,43 @@ function isRecord(v: unknown): v is Record<string, any> {
   return typeof v === 'object' && v !== null
 }
 
-/** 轻量形状守卫：只验「能不能安全续玩」，不做完整 zod 校验（zod 不进包） */
+/** 记录里的值必须全是有限数字。flags 值退化成字符串会让 `{ flag, min }` 条件静默失效 */
+function isNumberRecord(v: unknown): v is Record<string, number> {
+  return isRecord(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x))
+}
+
+/** 字符串数组：items / firedIds / log[].actions 都是 id 列表，混进数字会让 includes 永远失配 */
+function isStringArray(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((x) => typeof x === 'string')
+}
+
+/**
+ * 轻量形状守卫：只验「能不能安全续玩」，不做完整 zod 校验（zod 不进包）。
+ *
+ * 为什么要逐元素验而不是只验 `Array.isArray` / `isRecord`：
+ * 存档是玩家设备上可被改写的 JSON，类型对的容器装错类型会让游戏静默算错，
+ * 比直接崩溃更难查。两个真实踩过的例子：
+ * - `ap: 0` 能通过旧的 `typeof v.ap === 'number'`，进游戏第一次点行动就抛
+ *   「一回合最多 0 个行动，收到 1 个」。
+ * - `flags: { roommate_bro: 'x' }` 能通过 `isRecord`，`{ flag, min }` 判定恒假，结局判不出来。
+ */
 function isGameState(v: unknown): v is GameState {
   if (!isRecord(v)) return false
   if (typeof v.major !== 'string' || typeof v.seed !== 'string') return false
-  if (typeof v.turn !== 'number' || typeof v.ap !== 'number') return false
-  if (!isRecord(v.stats) || !STAT_KEYS.every((k) => typeof v.stats[k] === 'number')) return false
-  if (!isRecord(v.flags) || !isRecord(v.lineStep)) return false
-  if (!Array.isArray(v.items) || !Array.isArray(v.firedIds) || !Array.isArray(v.log)) return false
+  // 回合与行动点必须是正整数：0 / 小数 / NaN 都会让 runTurn 直接抛错或行为不可预测
+  if (!Number.isInteger(v.turn) || v.turn < 1) return false
+  if (!Number.isInteger(v.ap) || v.ap < 1) return false
+  // 六维必须齐全且都是有限数字：缺一个会让 addStat 抛「属性 x 不在 stats 定义里」
+  if (!isNumberRecord(v.stats) || !STAT_KEYS.every((k) => typeof v.stats[k] === 'number')) return false
+  if (!isNumberRecord(v.flags) || !isNumberRecord(v.lineStep)) return false
+  if (!isStringArray(v.items) || !isStringArray(v.firedIds)) return false
+  // log 只验续玩必需字段（turn + actions）：eventId / optionIndex 是可选，保持宽松
+  if (
+    !Array.isArray(v.log) ||
+    !v.log.every((l) => isRecord(l) && Number.isInteger(l.turn) && isStringArray(l.actions))
+  ) {
+    return false
+  }
   if (typeof v.turnsSinceMain !== 'number' || typeof v.overtimeCount !== 'number') return false
   return true
 }
@@ -83,5 +112,44 @@ export function clearState(): void {
     uni.removeStorageSync(SAVE_KEY)
   } catch (e) {
     console.warn('[storage] 清档失败', e)
+  }
+}
+
+/* ------------------------------------------------------------------
+ * 结局收集（结果记录）
+ * 与存档分开存：清档只该清「这一局」，不该把玩家收集到的结局一起抹掉。
+ * ------------------------------------------------------------------ */
+
+const UNLOCK_KEY = 'college_virtual:unlocked'
+
+/** 记一个已解锁的结局。重复解锁是幂等的，不产生顺序变化。 */
+export function unlockEnding(id: string): void {
+  if (!id) return
+  try {
+    const list = getUnlockedEndings()
+    if (list.includes(id)) return
+    list.push(id)
+    uni.setStorageSync(UNLOCK_KEY, list)
+  } catch (e) {
+    console.warn('[storage] 记录结局失败', e)
+  }
+}
+
+/** 已解锁的结局 id 列表。读不出来当空列表，不让收集页因此打不开。 */
+export function getUnlockedEndings(): string[] {
+  try {
+    const raw = uni.getStorageSync(UNLOCK_KEY)
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []
+  } catch (e) {
+    console.warn('[storage] 读结局记录失败，按空列表处理', e)
+    return []
+  }
+}
+
+export function clearUnlockedEndings(): void {
+  try {
+    uni.removeStorageSync(UNLOCK_KEY)
+  } catch (e) {
+    console.warn('[storage] 清空结局记录失败', e)
   }
 }

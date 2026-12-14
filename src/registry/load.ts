@@ -8,6 +8,7 @@ import commonActionsFile from '../config/common/actions.json'
 import commonEventsFile from '../config/common/events.json'
 import commonEndingsFile from '../config/common/endings.json'
 import commonCardsFile from '../config/common/cards.json'
+import commonItemsFile from '../config/common/items.json'
 
 /**
  * 应用侧装配：用 Vite 的 import.meta.glob 自动扫描专业目录。
@@ -70,6 +71,7 @@ export function loadPack(id: string): RuntimePack | null {
       events: commonEventsFile as any,
       endings: commonEndingsFile as any,
       cards: commonCardsFile as any,
+      items: commonItemsFile as any,
     },
     {
       meta,

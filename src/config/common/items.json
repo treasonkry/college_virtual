@@ -1,5 +1,78 @@
 {
   "schemaVersion": 1,
-  "note": "所有专业共用的道具（开局限选、事件获得）。内容待填：建议 12 个，限选 4 件。",
-  "items": []
+  "note": "开局行李池。玩家限选 4 件，写入 GameState.items，供 Option.requireItem 与 {item} 条件使用。内部字段名沿用 items，玩家可见文案统一叫「行李」（小程序类目措辞要求）。",
+  "items": [
+    {
+      "id": "laptop_high",
+      "name": "高性能笔记本",
+      "kind": "tool",
+      "hint": "跑得动编译和本地环境，重得像块砖。"
+    },
+    {
+      "id": "laptop_light",
+      "name": "轻薄本",
+      "kind": "tool",
+      "hint": "背一天不累，跑大项目就发热。"
+    },
+    {
+      "id": "earplugs",
+      "name": "降噪耳塞",
+      "kind": "tool",
+      "hint": "宿舍再吵，也能先睡着。"
+    },
+    {
+      "id": "ssd",
+      "name": "移动固态硬盘",
+      "kind": "tool",
+      "hint": "虚拟机和素材都能塞进去。"
+    },
+    {
+      "id": "shampoo",
+      "name": "防脱洗发水",
+      "kind": "supply",
+      "hint": "没什么用，但看着安心。"
+    },
+    {
+      "id": "noodles",
+      "name": "一箱泡面",
+      "kind": "supply",
+      "hint": "月底那几天靠它。"
+    },
+    {
+      "id": "parents_fund",
+      "name": "父母的备用金",
+      "kind": "supply",
+      "hint": "一张没说什么时候用的卡。"
+    },
+    {
+      "id": "kettle",
+      "name": "电热水壶",
+      "kind": "supply",
+      "hint": "冬天变成宿舍的公共财产。"
+    },
+    {
+      "id": "social_card",
+      "name": "社牛证",
+      "kind": "fun",
+      "hint": "自己画的，但真的敢开口。"
+    },
+    {
+      "id": "guitar",
+      "name": "吉他",
+      "kind": "fun",
+      "hint": "弹三首，室友就认识你了。"
+    },
+    {
+      "id": "exam_book",
+      "name": "行测真题",
+      "kind": "fun",
+      "hint": "大四才想起来翻开。"
+    },
+    {
+      "id": "helmet",
+      "name": "外卖头盔",
+      "kind": "fun",
+      "hint": "不知道什么时候会用上。"
+    }
+  ]
 }

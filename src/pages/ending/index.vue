@@ -4,12 +4,7 @@
     <view class="ending-name">{{ store.ending?.name ?? '没有判定出结局' }}</view>
     <view class="seed">种子 {{ store.state?.seed }}</view>
 
-    <view class="stats">
-      <view v-for="s in store.pack?.stats ?? []" :key="s.key" class="stat">
-        <text class="stat-name">{{ s.label }}</text>
-        <text class="stat-num">{{ display(s.key) }}</text>
-      </view>
-    </view>
+    <StatBar class="stat-block" :stats="store.pack?.stats ?? []" :values="store.state?.stats" />
 
     <view v-if="card" class="card">
       <view class="card-label">专业真相</view>
@@ -22,16 +17,19 @@
     <view class="note">这一届到此结束。换一个种子，你会遇到完全不同的人和事。</view>
 
     <button class="primary" @click="replay">用同一个种子再走一遍</button>
+    <button class="ghost" @click="toGallery">看看走过的路（{{ unlockedCount }} 种结局）</button>
     <button class="ghost" @click="home">换一届新开局</button>
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useGameStore } from '../../stores/game'
-import type { StatKey } from '../../engine/types'
+import StatBar from '../../components/StatBar.vue'
+import { getUnlockedEndings, unlockEnding } from '../../platform/storage'
 
 const store = useGameStore()
+const unlockedCount = ref(0)
 
 /** 结局挂的科普卡；结局没写 cardId 或卡缺失时整块不显示 */
 const card = computed(() => {
@@ -40,16 +38,34 @@ const card = computed(() => {
   return store.pack?.cards?.[id] ?? null
 })
 
-function display(key: StatKey): string {
-  const value = store.state?.stats[key]
-  if (typeof value !== 'number') return '-'
-  return key === 'money' ? `¥${Math.round(value)}` : `${Math.round(value * 10) / 10}`
+/**
+ * 进页面就把本局结局写进收集记录。
+ * 放在 onMounted 而不是判定的地方：结局页是唯一「玩家真的看到了」的时点，
+ * 中途退出或续玩时判定的结局不该算收集到。
+ */
+onMounted(() => {
+  const id = store.ending?.id
+  if (id) unlockEnding(id)
+  // 只数真实存在的结局：存储里可能残留旧版本或手工改过的脏 id，
+  // 裸数 length 会和收集墙的「已解锁 X / 总数」对不上。
+  // 从分享链接直接进本页时 store 里可能没有牌局，此时退回原始计数，不显示 0。
+  const known = new Set((store.pack?.endings ?? []).map((e) => e.id))
+  const list = getUnlockedEndings()
+  unlockedCount.value = known.size > 0 ? list.filter((x) => known.has(x)).length : list.length
+})
+
+function toGallery() {
+  uni.navigateTo({ url: '/pages/gallery/index' })
 }
 
-/** 同 seed 重放：验证确定性，引擎内没有 Math.random / Date.now */
+/**
+ * 同 seed 重放：验证确定性，引擎内没有 Math.random / Date.now。
+ * 必须带上原局的行李，否则重放结果会和这一局不同 —— 行李会影响可选分支。
+ */
 function replay() {
   const seed = store.state?.seed
-  if (seed && store.start(seed)) {
+  const items = store.state?.items ?? []
+  if (seed && store.start(seed, 'cs', [...items])) {
     uni.redirectTo({ url: '/pages/turn/index' })
   } else {
     home()
@@ -87,30 +103,9 @@ function home() {
   font-size: 24rpx;
   color: #a6abb5;
 }
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  background: #ffffff;
-  border-radius: 16rpx;
-  padding: 8rpx 0;
+/* StatBar 自带宽高与内边距，这里只补结局页需要的上下留白 */
+.stat-block {
   margin: 48rpx 0 32rpx;
-}
-.stat {
-  width: 33.33%;
-  padding: 16rpx 24rpx;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-}
-.stat-name {
-  font-size: 22rpx;
-  color: #8a8f99;
-}
-.stat-num {
-  margin-top: 6rpx;
-  font-size: 32rpx;
-  font-weight: 600;
-  color: #1f2329;
 }
 .note {
   font-size: 26rpx;

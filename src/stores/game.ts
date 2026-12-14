@@ -83,7 +83,11 @@ export const useGameStore = defineStore('game', () => {
     error.value = ''
   }
 
-  function start(seed: string, major = 'cs'): boolean {
+  /**
+   * 开新局。
+   * @param items 打包页选中的行李 id；不传即空手开局
+   */
+  function start(seed: string, major = 'cs', items: string[] = []): boolean {
     reset()
     const loaded = loadPack(major)
     if (!loaded) {
@@ -93,7 +97,7 @@ export const useGameStore = defineStore('game', () => {
     // 专业包加载成功才清档：加载失败不该连带删掉上一局存档
     clearState()
     pack.value = loaded
-    state.value = createInitialState(seed, loaded)
+    state.value = createInitialState(seed, loaded, items)
     return true
   }
 

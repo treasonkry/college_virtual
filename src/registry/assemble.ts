@@ -10,6 +10,7 @@ import type {
   CourseRow,
   EndingConfig,
   EventConfig,
+  ItemDef,
   Milestone,
   RuntimePack,
   ScienceCard,
@@ -24,6 +25,7 @@ export interface CommonRaw {
   events: { events: EventConfig[] }
   endings: { endings: EndingConfig[] }
   cards?: { cards: ScienceCard[] }
+  items?: { items: ItemDef[] }
 }
 
 /** 一个专业包解包后的形状（去掉 schemaVersion 外壳） */
@@ -66,5 +68,7 @@ export function assemblePack(id: string, common: CommonRaw, major: MajorRaw): Ru
     courses: major.courses,
     glossary: major.glossary,
     cards,
+    // 行李池是 common 专属，专业包不参与合并
+    items: common.items?.items ?? [],
   }
 }

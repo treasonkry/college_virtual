@@ -6,6 +6,7 @@ import {
   EndingsFileSchema as EFS,
   EventsFileSchema,
   GlossarySchema,
+  ItemsFileSchema,
   MetaSchema,
   MilestonesSchema,
   PackSchema,
@@ -13,7 +14,7 @@ import {
 } from '../registry/pack.schema'
 import { listMajorIds, readCommonRaw, readMajorRaw } from '../registry/load-node'
 import { assemblePack } from '../registry/assemble'
-import type { RuntimePack } from '../engine/types'
+import type { EventConfig, GameState, RuntimePack } from '../engine/types'
 import { availableActions, createInitialState, endTurn, resolveOption, runTurn } from '../engine/resolve'
 import { filterEvents } from '../engine/sampler'
 import { hashSeed, mulberry32 } from '../engine/rng'
@@ -56,6 +57,11 @@ const commonCards = soft(
   CardsFileSchema,
   (common as any).cards ?? { schemaVersion: 1, cards: [] },
   'common/cards.json'
+)
+const commonItems = soft(
+  ItemsFileSchema,
+  (common as any).items ?? { schemaVersion: 1, items: [] },
+  'common/items.json'
 )
 
 // ---------- 2. 每个专业的结构 ----------
@@ -135,9 +141,19 @@ for (const [id, p] of Object.entries(packs)) {
 
 // ---------- 4. 剧情线、节点闸门与空池 ----------
 console.log('[4/6] 剧情线、节点闸门与空池')
-// 第 16 回合的 gate 由结局判定承接，不需要独立事件认领（见 docs/开发方案.md §5）
+/**
+ * 允许「有 gate 声明但没有事件认领」的回合。
+ *
+ * T16「终局结算」由 judgeEnding 承接：那一回合不再抽事件，直接按条件判结局，
+ * 所以没有也不该有 gateTurn 认领方。这是唯一的豁免项 —— 不要因为「补个事件也行」
+ * 就把它扩成通用规则，否则真正的漏事件会被这条口子静默吞掉。
+ */
+const GATE_EXEMPT_TURNS = new Set<number>([16])
+
 const gates = new Set<number>(
-  (milestones?.turns ?? []).filter((t: any) => t.gate && t.turn !== 16).map((t: any) => t.turn)
+  (milestones?.turns ?? [])
+    .filter((t: any) => t.gate && !GATE_EXEMPT_TURNS.has(t.turn))
+    .map((t: any) => t.turn)
 )
 for (const [id, p] of Object.entries(packs)) {
   const byLine: Record<string, any[]> = {}
@@ -269,7 +285,7 @@ for (const [id, pack] of Object.entries(runtime)) {
         for (const e of result.events) {
           seen.add(e.id)
           if (e.id === 'fallback_blank') blanks++
-          st = resolveOption(st, e, Math.floor(reachRng() * e.options.length), pack)
+          st = resolveOption(st, e, pickSelectableOption(st, e, reachRng), pack)
         }
         st = endTurn(st, pack)
       }
@@ -308,6 +324,10 @@ for (const [id, pack] of Object.entries(runtime)) {
 
 // ---------- 5. Flag 引用与结局可达 ----------
 console.log('[5/6] Flag 引用与结局可达')
+/** 全专业累计用到的行李 id：跨专业判断死行李，避免每个专业重复报同一件 */
+const usedItems = new Set<string>()
+/** 行李池是 common 专属，与专业无关，循环外算一次 */
+const itemPool = new Set<string>((commonItems?.items ?? []).map((i: any) => i.id as string))
 for (const [id, p] of Object.entries(packs)) {
   const written = new Set<string>()
   const referenced = new Set<string>()
@@ -333,6 +353,26 @@ for (const [id, p] of Object.entries(packs)) {
   }
   for (const f of written) {
     if (!referenced.has(f)) warn(`${id}: flag "${f}" 只有写入、从没被读取（死线索）`)
+  }
+
+  // 行李引用：requireItem / { item } 引用了不存在的 id 时，选项永远置灰且不报错；
+  // 池子里从没被任何地方引用的行李是死内容。validate 原先只查 flag，不查行李。
+  for (const e of events) {
+    for (const o of e.options) {
+      if (!o.requireItem) continue
+      usedItems.add(o.requireItem)
+      if (!itemPool.has(o.requireItem)) {
+        fail(`${id}: 事件 ${e.id} 的选项引用了不存在的行李 "${o.requireItem}"（该选项永远置灰）`)
+      }
+    }
+  }
+  for (const c of [...events.map((e: any) => e.condition), ...actions.map((a: any) => a.unlockCondition)]) {
+    for (const iid of collectItems(c)) {
+      usedItems.add(iid)
+      if (!itemPool.has(iid)) {
+        fail(`${id}: 条件里引用了不存在的行李 "${iid}"（该条件永远不成立）`)
+      }
+    }
   }
 
   // 结局不可达：条件里的属性阈值超出 [min, max]
@@ -387,6 +427,12 @@ for (const [id, p] of Object.entries(packs)) {
   }
 }
 
+// 行李池里未被任何选项引用的报警：12 件里只有少数有专属钩子，开局的 12 选 4 就是假选择。
+// 这条 warn 是用来防止「补了道具池但没接内容」的半成品状态。
+for (const iid of itemPool) {
+  if (!usedItems.has(iid)) warn(`行李 "${iid}" 从没被任何选项或条件引用（开局选它是假选择）`)
+}
+
 /**
  * 条件是否「恒真」（不需要任何状态就成立）。
  * 只认 `{ all: [] }` 这一种写法 —— 它是配置里约定的兜底形态；
@@ -403,6 +449,28 @@ function collectFlags(c: any, out: Set<string>): void {
   if (c.not) collectFlags(c.not, out)
 }
 
+/** 递归收集 `{ item: "xxx" }` 条件里引用的行李 id */
+function collectItems(c: any, out = new Set<string>()): Set<string> {
+  if (!c || typeof c !== 'object') return out
+  if (typeof c.item === 'string') out.add(c.item)
+  for (const k of ['all', 'any']) if (Array.isArray(c[k])) c[k].forEach((x: any) => collectItems(x, out))
+  if (c.not) collectItems(c.not, out)
+  return out
+}
+
+/**
+ * 模拟时随机选一个「当前真的能选」的选项。
+ * 带 requireItem 的选项在不持有行李时会抛错，随机命中它会让校验器直接崩掉，
+ * 所以先过滤再掷骰。全都不可选时退回第 0 个（正常内容不该出现这种情况）。
+ */
+function pickSelectableOption(s: GameState, e: EventConfig, rng: () => number): number {
+  const selectable = e.options
+    .map((o, i) => ({ o, i }))
+    .filter(({ o }) => !o.requireItem || s.items.includes(o.requireItem))
+  if (selectable.length === 0) return 0
+  return selectable[Math.floor(rng() * selectable.length)].i
+}
+
 function collectStatConds(c: any, out: { stat: string; op: string; value: number }[]): void {
   if (!c || typeof c !== 'object') return
   if (typeof c.stat === 'string' && typeof c.op === 'string' && typeof c.value === 'number') {
@@ -414,6 +482,8 @@ function collectStatConds(c: any, out: { stat: string; op: string; value: number
 
 // ---------- 6. 汇总 ----------
 console.log('')
+// 把豁免项显式说出来：否则后来者看到 T16 有 gate 却没事件，会误判成漏了内容
+console.log(`说明：T${[...GATE_EXEMPT_TURNS].sort((a, b) => a - b).join(' / T')} 的 gate 由结局判定承接，不要求事件认领`)
 if (errors === 0) {
   console.log(`通过：${majors.length} 个专业，${warns} 条提醒`)
   process.exit(0)

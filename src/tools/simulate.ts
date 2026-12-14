@@ -126,6 +126,19 @@ function anyAbnormal(s: GameState, pack: RuntimePack): boolean {
   return pack.endings.some((e) => e.abnormal && evalCond(e.condition, s))
 }
 
+/**
+ * 随机选一个「当前真的能选」的选项。
+ * 带 requireItem 的选项在不持有行李时会抛错，随机命中它会让模拟直接崩掉。
+ * 模拟默认不带行李，所以这些选项在模拟里不会被选中（这不影响事件可达性统计）。
+ */
+function pickSelectableOption(s: GameState, e: { options: { requireItem?: string }[] }, rng: () => number): number {
+  const selectable = e.options
+    .map((o, i) => ({ o, i }))
+    .filter(({ o }) => !o.requireItem || s.items.includes(o.requireItem))
+  if (selectable.length === 0) return 0
+  return selectable[Math.floor(rng() * selectable.length)].i
+}
+
 function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): GameStats {
   const seed = `${strategy.name}:${gameIndex}`
   // 选项随机走独立种子：改策略不该改变同种子下的事件抽样
@@ -154,7 +167,7 @@ function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): Game
       slots += 1
       seen.add(event.id)
       if (event.id === 'fallback_blank') blanks += 1
-      const index = Math.floor(choiceRng() * event.options.length)
+      const index = pickSelectableOption(state, event, choiceRng)
       state = resolveOption(state, event, index, pack)
     }
 

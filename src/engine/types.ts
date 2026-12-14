@@ -110,7 +110,13 @@ export interface EndingConfig {
    * 会靠「专业层」结构性地抢掉工程 / 关系类结局（实测过 62/200 局）。
    */
   fallback?: boolean
-  /** 判定顺序：数字大的先判；专业专属统一高于通用 */
+  /**
+   * 判定顺序：数字大的先判；专业专属统一高于通用。
+   *
+   * **fallback 层例外地也用它**：层级（异常 > 专业 > 通用 > 兜底）先决定跨层先后，
+   * 同层内仍按 priority 降序。所以兜底结局之间要区分先后（例如「保研未果」先于
+   * 「顺利毕业」）时，靠的就是这里的 priority，不要以为标的 fallback 就失效了。
+   */
   priority: number
   condition: Condition
   /** 结局页科普卡 id（科普卡内容必须可溯源） */
@@ -121,6 +127,19 @@ export interface EndingConfig {
 export interface CourseRow {
   turn: number
   courses: string[]
+}
+
+/**
+ * 开局可携带的行李。
+ * 内部字段名沿用 `items`，但玩家可见文案一律叫「行李」（小程序类目措辞要求）。
+ */
+export interface ItemDef {
+  id: string
+  name: string
+  /** 一句话说明，显示在打包页 */
+  hint: string
+  /** 分类：工具 / 补给 / 彩蛋，用于打包页分组 */
+  kind: 'tool' | 'supply' | 'fun'
 }
 
 /**
@@ -149,6 +168,8 @@ export interface RuntimePack {
   glossary: Record<string, string>
   /** 科普卡，按 id 索引；common 与专业包合并，同 id 专业包覆盖 common */
   cards: Record<string, ScienceCard>
+  /** 开局限选用的行李池（common/items.json） */
+  items: ItemDef[]
 }
 
 export interface StatDef {

@@ -34,6 +34,14 @@
           "effects": { "engineering": 4 },
           "addFlags": { "roommate_bro": 1 },
           "lineAction": "advance"
+        },
+        {
+          "text": "把带来的电热水壶插上，招呼大家泡面",
+          "requireItem": "kettle",
+          "feedback": "一壶水下去，四个人围着桌子吃上了。",
+          "effects": { "social": 6, "energy": 3 },
+          "addFlags": { "roommate_bro": 1 },
+          "lineAction": "advance"
         }
       ]
     },
@@ -95,6 +103,12 @@
           "text": "报个四六级，剩下的下学期再说",
           "feedback": "名报上了，事情往前推了一步。",
           "effects": { "gpa": 0.05, "social": 1 }
+        },
+        {
+          "text": "掏出那张社牛证，直接去问老师",
+          "requireItem": "social_card",
+          "feedback": "老师讲了十分钟，还留了办公室时间。",
+          "effects": { "social": 4, "research": 4 }
         }
       ]
     },
@@ -123,6 +137,12 @@
           "text": "打完饭回宿舍写代码",
           "feedback": "多写了一晚上，进度超前了一点。",
           "effects": { "engineering": 3, "energy": -4 }
+        },
+        {
+          "text": "回宿舍泡一箱存着的泡面",
+          "requireItem": "noodles",
+          "feedback": "省下这顿，月底的账好看了些。",
+          "effects": { "money": 200, "energy": 2 }
         }
       ]
     },
@@ -151,6 +171,12 @@
           "text": "打开电脑把项目往前推一点",
           "feedback": "顺手修掉两个攒了很久的 bug。",
           "effects": { "engineering": 4, "energy": -5 }
+        },
+        {
+          "text": "用轻薄本把环境装好，跑通整个项目",
+          "requireItem": "laptop_light",
+          "feedback": "机器有点热，但整套流程在自己的电脑上跑通了。",
+          "effects": { "engineering": 6, "energy": -8 }
         }
       ]
     },
@@ -177,6 +203,12 @@
           "text": "和他们聊到睡着",
           "feedback": "聊的都是些没要紧的事，气氛不错。",
           "effects": { "social": 4, "energy": -3 }
+        },
+        {
+          "text": "摸出降噪耳塞，一觉到早上",
+          "requireItem": "earplugs",
+          "feedback": "什么声音都没听见，早八是这学期最清醒的一次。",
+          "effects": { "energy": 10, "gpa": 0.05 }
         }
       ]
     },
@@ -203,6 +235,12 @@
           "text": "趴一会儿，反正点名过了",
           "feedback": "睡了二十分钟，醒来黑板全满了。",
           "effects": { "energy": 5 }
+        },
+        {
+          "text": "提前起来洗个头，坐在前排",
+          "requireItem": "shampoo",
+          "feedback": "头发是干的，人也清醒，第一次把整节课听完。",
+          "effects": { "gpa": 0.05, "research": 2, "social": 2 }
         }
       ]
     },
@@ -229,6 +267,12 @@
           "text": "说自己也在忙",
           "feedback": "他点点头，转头去搜论坛。",
           "effects": { "energy": 3 }
+        },
+        {
+          "text": "用自己的机器复现一遍，直接定位",
+          "requireItem": "laptop_high",
+          "feedback": "本地跑起来就复现了，是依赖版本对不上。",
+          "effects": { "social": 5, "engineering": 3, "energy": -4 }
         }
       ]
     },
@@ -255,6 +299,12 @@
           "text": "等别人来拉你",
           "feedback": "最后剩的三个人凑成了一组。",
           "effects": { "energy": 2 }
+        },
+        {
+          "text": "把三人的资料统一放到移动硬盘里归档",
+          "requireItem": "ssd",
+          "feedback": "交付前那一晚，谁改了哪一版都查得到。",
+          "effects": { "engineering": 4, "social": 2 }
         }
       ]
     },
@@ -276,6 +326,12 @@
           "text": "边走边给家里打电话",
           "feedback": "你妈问你钱够不够，你说够。",
           "effects": { "social": 3, "energy": 2 }
+        },
+        {
+          "text": "还是在电话里说了实话，用备用金补上",
+          "requireItem": "parents_fund",
+          "feedback": "她没多问，只说了句省着点用。",
+          "effects": { "money": 1200, "social": 3 }
         },
         {
           "text": "在跑道边坐着看别人跑",
@@ -464,6 +520,12 @@
           "text": "和邻座聊起来",
           "feedback": "聊了一路，互相加了个微信。",
           "effects": { "social": 3 }
+        },
+        {
+          "text": "翻出行测真题，做了一套",
+          "requireItem": "exam_book",
+          "feedback": "三个小时做完一套，正确率比想象中高。",
+          "effects": { "research": 3, "social": 1, "energy": -4 }
         }
       ]
     },
@@ -490,6 +552,12 @@
           "text": "不去，在家自学",
           "feedback": "把拖了很久的一门课补上了。",
           "effects": { "research": 3, "engineering": 2 }
+        },
+        {
+          "text": "不站柜台，改成跑外送",
+          "requireItem": "helmet",
+          "feedback": "头盔真派上了用场。骑行一天，比站在店里自由，钱也多些。",
+          "effects": { "money": 2200, "energy": -16, "social": 2 }
         }
       ]
     },
@@ -542,6 +610,12 @@
           "text": "留在学校",
           "feedback": "校园空得能听见蝉。",
           "effects": { "engineering": 3, "energy": 4 }
+        },
+        {
+          "text": "带上吉他，夜里在操场弹几首",
+          "requireItem": "guitar",
+          "feedback": "有人跟着唱，那一晚认识了一多半的人。",
+          "effects": { "social": 7, "energy": 3 }
         }
       ]
     },

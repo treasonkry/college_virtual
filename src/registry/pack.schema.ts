@@ -156,6 +156,19 @@ export const CardSchema = z.object({
 
 export const CardsFileSchema = z.object({ schemaVersion: z.literal(1), cards: z.array(CardSchema) })
 
+/**
+ * 开局限选用的行李。内部字段名沿用 items，玩家可见文案统一叫「行李」。
+ * `kind` 只用于打包页分组，引擎不读它。
+ */
+export const ItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  hint: z.string().min(1),
+  kind: z.enum(['tool', 'supply', 'fun']),
+})
+
+export const ItemsFileSchema = z.object({ schemaVersion: z.literal(1), items: z.array(ItemSchema) })
+
 /** 一个专业包的完整形态（六份 JSON 合并后） */
 export const PackSchema = z.object({
   meta: MetaSchema,

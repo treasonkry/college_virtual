@@ -17,6 +17,7 @@
 
     <button class="primary" @click="begin">开始这一届</button>
     <button v-if="hasSaved" class="ghost" @click="resume">继续上一局</button>
+    <button class="ghost" @click="toGallery">结果记录</button>
     <view v-if="store.error" class="error">{{ store.error }}</view>
     <view class="foot">单局 5~8 分钟 · 无排行榜 · 无内购</view>
   </view>
@@ -35,9 +36,8 @@ const hasSaved = ref(hasSave())
 function begin() {
   // 种子可复现：同 seed 重放结果完全一致，引擎内禁止 Math.random
   const value = seed.value.trim() || `s${Date.now()}`
-  if (store.start(value)) {
-    uni.redirectTo({ url: '/pages/turn/index' })
-  }
+  // 先过打包页：让玩家用同一次 seed 挑行李，再真正开局
+  uni.navigateTo({ url: `/pages/packing/index?seed=${encodeURIComponent(value)}` })
 }
 
 function resume() {
@@ -47,6 +47,10 @@ function resume() {
     // 存档读不出来就不再显示入口，让玩家开新局
     hasSaved.value = false
   }
+}
+
+function toGallery() {
+  uni.navigateTo({ url: '/pages/gallery/index' })
 }
 </script>
 

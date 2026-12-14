@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "计算机专业专属结局，判定优先于通用结局（由 judgeEnding 结构性保证：异常 > 专业专属 > 通用 > 兜底 fallback，不依赖 priority 数值）。fallback 标在「有 flag 但没拿到具体结果」的保底结局上，否则它会靠专业层结构抢掉所有通用结局。条件全部只读 flag 与属性，阈值待标定。cardId 指向本目录 cards.json 或 common/cards.json。",
+  "note": "计算机专业专属结局，判定优先于通用结局（由 judgeEnding 结构性保证：异常 > 专业专属 > 通用 > 兜底 fallback，不依赖 priority 数值）。fallback 标在「有 flag 但没拿到具体结果」的保底结局上，否则它会靠专业层结构抢掉所有通用结局；但 fallback 标了不等于 priority 失效 —— 兜底结局之间（本文件的「保研未果」与 common 的「顺利毕业」）仍靠 priority 区分先后。条件全部只读 flag 与属性，阈值待标定。cardId 指向本目录 cards.json 或 common/cards.json。",
   "endings": [
     {
       "id": "ending_cs_research",

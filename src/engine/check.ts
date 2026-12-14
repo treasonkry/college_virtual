@@ -7,6 +7,8 @@
  *
  * 系数全部为「建议值·待标定」，M5 由万局模拟反向定稿。
  * extra 是留给 flagMod 的通道：不在这里发明「flag → 加成」的映射，由调用方决定传什么。
+ *
+ * 读不到合法属性值时抛错（见 statValue）：NaN 会一路流到玩家看到的「成功率 NaN%」。
  */
 import type { GameState, StatKey } from './types'
 import type { Rng } from './rng'
@@ -40,10 +42,31 @@ export function energyTierMod(energy: number): number {
   return -0.1
 }
 
+/**
+ * 读一个属性值，并保证它是有效数字。
+ *
+ * 为什么必须抛错而不是让 NaN 流下去：`s.stats['bogus']` 是 `undefined`，
+ * `(undefined - 50) * SLOPE` 得 NaN，clamp 比较全为 false，最终 `resolve.ts`
+ * 会把「成功率 NaN%」直接拼进玩家看到的文案。这与 `condition.ts`
+ * 「未知条件必须抛错，不能静默返回 false」是同一条约定：配置或存档错了，
+ * 要在第一次跑到时立刻炸出来，而不是让游戏带着坏数据继续跑。
+ */
+function statValue(s: GameState, key: StatKey): number {
+  const v = s.stats[key]
+  if (typeof v !== 'number' || !Number.isFinite(v)) {
+    throw new Error(`检定读取的属性 ${key} 不是有效数值（${String(v)}）`)
+  }
+  return v
+}
+
 /** 只算概率，不掷骰。UI 需要展示「本次成功率」时用它 */
 export function checkProbability(s: GameState, i: CheckInput): number {
   const raw =
-    BASE - i.difficulty / 100 + (s.stats[i.stat] - 50) * SLOPE + energyTierMod(s.stats.energy) + (i.extra ?? 0)
+    BASE -
+    i.difficulty / 100 +
+    (statValue(s, i.stat) - 50) * SLOPE +
+    energyTierMod(statValue(s, 'energy')) +
+    (i.extra ?? 0)
   if (raw < MIN_P) return MIN_P
   if (raw > MAX_P) return MAX_P
   return raw

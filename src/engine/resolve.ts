@@ -122,8 +122,11 @@ export function energyMultiplier(energy: number): number {
   return 0.65
 }
 
-/** 开新局：六维取 stats.json 的初值，其余字段清零 */
-export function createInitialState(seed: string, pack: RuntimePack): GameState {
+/**
+ * 开新局：六维取 stats.json 的初值，其余字段清零。
+ * @param items 开局限选携带的行李 id；不传即空手开局（工具脚本与校验器都走这条路径）
+ */
+export function createInitialState(seed: string, pack: RuntimePack, items: string[] = []): GameState {
   const stats = {} as Record<StatKey, number>
   for (const def of pack.stats) stats[def.key] = def.init
 
@@ -135,7 +138,7 @@ export function createInitialState(seed: string, pack: RuntimePack): GameState {
     ap: AP_PER_TURN,
     stats,
     flags: {},
-    items: [],
+    items: [...items],
     firedIds: [],
     lineStep: {},
     turnsSinceMain: 0,

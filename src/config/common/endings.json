@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "通用结局。判定顺序由 judgeEnding 保证：异常状态（abnormal）> 专业专属 > 通用 > 兜底（fallback），同层按 priority 降序。fallback 必须标在「条件恒真 / 保底」的结局上，否则它会靠结构抢掉更具体的结局。{ all: [] } 空集合恒真，是兜底。所有阈值均为建议值·待标定（ADR 0003 #1/#4 未定稿）。cardId 指向 cards.json，结局页据此挂科普卡。",
+  "note": "通用结局。判定顺序由 judgeEnding 保证：异常状态（abnormal）> 专业专属 > 通用 > 兜底（fallback），同层按 priority 降序。fallback 必须标在「条件恒真 / 保底」的结局上，否则它会靠结构抢掉更具体的结局；但 fallback 标了不等于 priority 失效 —— 兜底结局之间仍靠 priority 区分先后。{ all: [] } 空集合恒真，是兜底。所有阈值均为建议值·待标定（ADR 0003 #1/#4 未定稿）。cardId 指向 cards.json，结局页据此挂科普卡。",
   "endings": [
     {
       "id": "ending_hospital",
