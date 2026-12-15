@@ -61,10 +61,23 @@ function cloneState(s: GameState): GameState {
   }
 }
 
-function addStat(s: GameState, key: StatKey, delta: number, pack: RuntimePack): void {
+/**
+ * 写入属性，返回 **clamp 之后实际生效的增量**。
+ * 返回增量是为了让调用方能判断「这次写入是不是被上限吃掉了」——
+ * 满精力再点休息，玩家理应看到「没起作用」，而不是以为赚到了。
+ */
+function addStat(s: GameState, key: StatKey, delta: number, pack: RuntimePack): number {
   const def = pack.stats.find((x) => x.key === key)
   if (!def) throw new Error(`属性 ${key} 不在 stats 定义里`)
-  s.stats[key] = clamp(quantize(s.stats[key] + delta), def.min, def.max)
+  const before = s.stats[key]
+  s.stats[key] = clamp(quantize(before + delta), def.min, def.max)
+  return s.stats[key] - before
+}
+
+/** 精力是否已到上限：到上限时任何纯恢复型行动都是空转 */
+function isEnergyFull(s: GameState, pack: RuntimePack): boolean {
+  const def = pack.stats.find((x) => x.key === 'energy')
+  return !!def && s.stats.energy >= def.max
 }
 
 /**
@@ -162,6 +175,13 @@ export function runTurn(s: GameState, actionIds: string[], pack: RuntimePack): T
   if (actionIds.length > s.ap) {
     throw new Error(`一回合最多 ${s.ap} 个行动，收到 ${actionIds.length} 个`)
   }
+  // 同一回合不能重复点同一个行动：study+study 会让 GPA 四回合见顶，
+  // parttime×2 会让期末余额翻倍。这里抛错而不是静默去重，
+  // 与下面「行动不存在 / 未解锁」保持同一风格 —— 前端 bug 要立刻暴露。
+  const dup = actionIds.find((id, i) => actionIds.indexOf(id) !== i)
+  if (dup) {
+    throw new Error(`同一回合不能重复选择同一个行动：${dup}`)
+  }
 
   const next = cloneState(s)
   // lines 只放「行动结算」文本（例如检定的成败与成功率），事件内容由 event 自己带，
@@ -187,7 +207,13 @@ export function runTurn(s: GameState, actionIds: string[], pack: RuntimePack): T
       throw new Error(`行动 ${id} 的解锁条件未满足`)
     }
 
-    addStat(next, 'energy', action.energy, pack)
+    // 恢复型行动（a.energy > 0）遇到满精力时，增量会被上限吃掉。
+    // 正常路径下 availableActions 已经不提供这种行动，这里是防御层：
+    // 若某条路径绕过了过滤（例如续玩老存档、或将来新增别的入口），玩家也该看到原因。
+    const energyGain = addStat(next, 'energy', action.energy, pack)
+    if (action.energy > 0 && energyGain === 0) {
+      lines.push(`${action.name}：精力已经是满的，这一项没有起作用`)
+    }
     if (typeof action.money === 'number') addStat(next, 'money', action.money, pack)
     applyEffects(next, action.effects, mult, pack)
     addFlags(next, action.addFlags)
@@ -219,6 +245,24 @@ export function runTurn(s: GameState, actionIds: string[], pack: RuntimePack): T
   return { state: next, events, lines }
 }
 
+/**
+ * 当前「真的能被选中」的选项下标。
+ * 三类不可见：没带对应行李（requireItem）、状态不满足（condition）、下标越界。
+ *
+ * 为什么放在 engine 而不各写一份：页面、模拟器、校验器都要这份判断，
+ * 三处各写一遍必然漂移 —— 一边放宽一边收紧，就会出现「页面看得到但结算抛错」。
+ * 与 assemble.ts「合并逻辑只有一份」是同一个理由。
+ */
+export function selectableOptionIndices(s: GameState, event: EventConfig): number[] {
+  const out: number[] = []
+  event.options.forEach((o, i) => {
+    if (o.requireItem && !s.items.includes(o.requireItem)) return
+    if (o.condition && !evalCond(o.condition, s)) return
+    out.push(i)
+  })
+  return out
+}
+
 /** 应用玩家在事件里选的选项。必须在 runTurn 之后、endTurn 之前调用。 */
 export function resolveOption(
   s: GameState,
@@ -230,6 +274,11 @@ export function resolveOption(
   if (!option) throw new Error(`事件 ${event.id} 没有第 ${optionIndex + 1} 个选项`)
   if (option.requireItem && !s.items.includes(option.requireItem)) {
     throw new Error(`选项需要道具 ${option.requireItem}，当前未持有`)
+  }
+  // 出现条件不满足的选项本来就不该被玩家看到。这里抛错是为了让「页面/模拟器
+  // 忘记过滤」立刻暴露，而不是让一个不可见的选项被静默结算。
+  if (option.condition && !evalCond(option.condition, s)) {
+    throw new Error(`事件 ${event.id} 的第 ${optionIndex + 1} 个选项条件不满足，不应被选中`)
   }
 
   const next = cloneState(s)
@@ -287,11 +336,15 @@ export function endTurn(s: GameState, pack: RuntimePack): GameState {
 /**
  * 当前可选的行动。
  * 带 check 的行动不再隐藏：M2 起由 rollCheck 结算，失败只亏消耗，这是设计意图。
+ * 满精力时隐藏纯恢复型行动（`energy > 0`）：收益会被 clamp 吃掉，是纯空转。
  */
 export function availableActions(s: GameState, pack: RuntimePack): ActionConfig[] {
+  const energyFull = isEnergyFull(s, pack)
   return pack.actions.filter((a) => {
     if (a.unlockTurn > s.turn) return false
     if (a.unlockCondition && !evalCond(a.unlockCondition, s)) return false
+    // 只看「净恢复精力」的行动，不会误伤 study 这类消耗型（energy 为负）
+    if (a.energy > 0 && energyFull) return false
     return true
   })
 }

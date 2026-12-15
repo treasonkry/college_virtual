@@ -21,6 +21,7 @@ import {
   endTurn,
   resolveOption,
   runTurn,
+  selectableOptionIndices,
 } from '../engine/resolve'
 import { judgeEnding } from '../engine/endings'
 import { evalCond } from '../engine/condition'
@@ -51,11 +52,30 @@ interface Strategy {
   note: string
   /** 返回本回合选中的行动 id（不超过 ap 个） */
   pick: (turn: number, available: string[], state: GameState) => string[]
+  /**
+   * 开局限选的行李。不填即空手开局。
+   * 有些结局以持道具为条件（如外卖骑手要 `helmet`），
+   * 不显式带上就永远测不到 —— 这类结局的可达性只能靠策略声明行李来覆盖。
+   */
+  items?: string[]
+  /**
+   * 选项偏好：若当前事件的某个选项会写入这个 flag，优先选它。
+   * 某些结局只能靠事件选项累积（如「修电脑传奇」要 `fix_computer`），
+   * 纯行动策略控制不到选项，需要这个钩子才能测到该结局。
+   */
+  preferFlag?: string
 }
 
 /** 按优先级依次取，取不到的跳过（行动有解锁回合与解锁条件） */
 function take(order: string[], available: string[], ap: number): string[] {
-  return order.filter((id) => available.includes(id)).slice(0, ap)
+  // 去重：runTurn 现在会对同一回合的重复行动抛错，
+  // 策略里若将来写出重复 order（如 ['study','study']）会直接让模拟崩掉。
+  const picked: string[] = []
+  for (const id of order) {
+    if (picked.length >= ap) break
+    if (available.includes(id) && !picked.includes(id)) picked.push(id)
+  }
+  return picked
 }
 
 const STRATEGIES: Strategy[] = [
@@ -100,6 +120,28 @@ const STRATEGIES: Strategy[] = [
     note: 'cs_open_source + cs_oj，堆工程力与开源经历',
     pick: (_t, available, s) => take(['cs_open_source', 'cs_oj', 'rest'], available, s.ap),
   },
+  {
+    // 只为覆盖「转岗产品经理」：堆社交但刻意不点考公，避免被 priority 85 的考公结局抢走
+    name: '社团流',
+    note: 'club + study，只堆社交不走考公，工程力停在中等',
+    pick: (_t, available, s) => take(['club', 'study', 'rest'], available, s.ap),
+  },
+  {
+    // 只为覆盖「宿舍修电脑传奇」：同一条行动路线，但选项偏好「帮人修电脑」。
+    // 只靠行动策略无法控制选项，而这个 flag 只能从日常事件的选项里刷。
+    name: '帮人流',
+    note: 'club + study，遇到帮忙的选项一律选「修电脑」',
+    pick: (_t, available, s) => take(['club', 'study', 'rest'], available, s.ap),
+    preferFlag: 'fix_computer',
+  },
+  {
+    // 只为覆盖「外卖骑手」：不碰任何工程类行动、不赚钱，让账户一路见底、工程力停在最低档。
+    // 该结局的判定条件是属性（money / engineering），不再依赖行李 ——
+    // 故意不带任何 items，用来证明「不挑行李也能走到」。
+    name: '断供流',
+    note: '只休息与社团，不打工不写代码，模拟账户一路见底',
+    pick: (_t, available, s) => take(['rest', 'club'], available, s.ap),
+  },
 ]
 
 /* ------------------------------------------------------------------
@@ -128,15 +170,26 @@ function anyAbnormal(s: GameState, pack: RuntimePack): boolean {
 
 /**
  * 随机选一个「当前真的能选」的选项。
- * 带 requireItem 的选项在不持有行李时会抛错，随机命中它会让模拟直接崩掉。
- * 模拟默认不带行李，所以这些选项在模拟里不会被选中（这不影响事件可达性统计）。
+ * 不可选的（缺行李 / 条件不满足）会让 resolveOption 抛错，随机命中就崩掉，
+ * 所以先取可选下标再掷骰。判定复用 engine 的 selectableOptionIndices，避免三处漂移。
+ *
+ * `preferFlag`：若某个可选项会写入这个 flag，优先选它。
+ * 某些结局只能靠事件选项累积 flag（如「修电脑传奇」要 fix_computer），
+ * 纯行动策略控制不到选项，需要这个偏好才能测到该结局的可达性。
  */
-function pickSelectableOption(s: GameState, e: { options: { requireItem?: string }[] }, rng: () => number): number {
-  const selectable = e.options
-    .map((o, i) => ({ o, i }))
-    .filter(({ o }) => !o.requireItem || s.items.includes(o.requireItem))
+function pickSelectableOption(
+  s: GameState,
+  e: { options: { requireItem?: string; addFlags?: Record<string, number> }[] },
+  rng: () => number,
+  preferFlag?: string
+): number {
+  const selectable = selectableOptionIndices(s, e as any)
   if (selectable.length === 0) return 0
-  return selectable[Math.floor(rng() * selectable.length)].i
+  if (preferFlag) {
+    const hit = selectable.find((i) => ((e.options[i].addFlags?.[preferFlag] ?? 0) as number) > 0)
+    if (hit !== undefined) return hit
+  }
+  return selectable[Math.floor(rng() * selectable.length)]
 }
 
 function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): GameStats {
@@ -144,7 +197,7 @@ function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): Game
   // 选项随机走独立种子：改策略不该改变同种子下的事件抽样
   const choiceRng = mulberry32(hashSeed(`choice:${seed}`))
 
-  let state = createInitialState(seed, pack)
+  let state = createInitialState(seed, pack, strategy.items)
   const seen = new Set<string>()
   let slots = 0
   let blanks = 0
@@ -167,7 +220,7 @@ function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): Game
       slots += 1
       seen.add(event.id)
       if (event.id === 'fallback_blank') blanks += 1
-      const index = pickSelectableOption(state, event, choiceRng)
+      const index = pickSelectableOption(state, event, choiceRng, strategy.preferFlag)
       state = resolveOption(state, event, index, pack)
     }
 

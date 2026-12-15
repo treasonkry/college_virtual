@@ -15,7 +15,14 @@ import {
 import { listMajorIds, readCommonRaw, readMajorRaw } from '../registry/load-node'
 import { assemblePack } from '../registry/assemble'
 import type { EventConfig, GameState, RuntimePack } from '../engine/types'
-import { availableActions, createInitialState, endTurn, resolveOption, runTurn } from '../engine/resolve'
+import {
+  availableActions,
+  createInitialState,
+  endTurn,
+  resolveOption,
+  runTurn,
+  selectableOptionIndices,
+} from '../engine/resolve'
 import { filterEvents } from '../engine/sampler'
 import { hashSeed, mulberry32 } from '../engine/rng'
 
@@ -344,7 +351,11 @@ for (const [id, p] of Object.entries(packs)) {
     Object.keys(a.check?.addFlags ?? {}).forEach((f) => written.add(f))
   }
 
-  for (const e of events) collectFlags(e.condition, referenced)
+  for (const e of events) {
+    collectFlags(e.condition, referenced)
+    // 选项级条件也要算引用方，否则「只在选项条件里读的 flag」会被误报成死线索
+    for (const o of e.options) collectFlags((o as any).condition, referenced)
+  }
   for (const a of actions) collectFlags(a.unlockCondition, referenced)
   for (const e of endings) collectFlags(e.condition, referenced)
 
@@ -366,11 +377,33 @@ for (const [id, p] of Object.entries(packs)) {
       }
     }
   }
-  for (const c of [...events.map((e: any) => e.condition), ...actions.map((a: any) => a.unlockCondition)]) {
+  const allConds = [
+    ...events.map((e: any) => e.condition),
+    ...events.flatMap((e: any) => e.options.map((o: any) => o.condition)),
+    ...actions.map((a: any) => a.unlockCondition),
+  ]
+  for (const c of allConds) {
     for (const iid of collectItems(c)) {
       usedItems.add(iid)
       if (!itemPool.has(iid)) {
         fail(`${id}: 条件里引用了不存在的行李 "${iid}"（该条件永远不成立）`)
+      }
+    }
+  }
+
+  // 「严格优于」选项：同一事件内，若 A 在每个属性维度上都不差于 B、且至少一项更好，
+  // 则 B 是死选项 —— 玩家永远选 A，这个选项形同不存在（ADR 0007 原则 3）。
+  // 只比较「始终可见」的选项：带 requireItem / condition 的不会同时出现，不构成竞争。
+  for (const e of events) {
+    const fixed = e.options.filter((o: any) => !o.requireItem && !o.condition)
+    for (const a of fixed) {
+      for (const b of fixed) {
+        if (a === b) continue
+        if (isStrictlyBetter(a, b)) {
+          fail(
+            `${id}: 事件 ${e.id} 里「${a.text}」严格优于「${b.text}」——「${b.text}」是死选项，必须改（ADR 0007 原则 3）`
+          )
+        }
       }
     }
   }
@@ -449,6 +482,42 @@ function collectFlags(c: any, out: Set<string>): void {
   if (c.not) collectFlags(c.not, out)
 }
 
+/**
+ * A 是否「严格优于」B：在每一个属性维度上都不差于 B，且至少一个维度更好。
+ * 只比较 effects，不看反馈文案 —— 文案差异不能弥补数值上的死选项。
+ */
+/**
+ * A 是否「严格优于」B：A 在每个维度上都不差于 B，且至少一项更好。
+ *
+ * 维度不止属性：flag 与 lineAction 同样是选项的价值。
+ * - **flag**：B 写了 A 没写的 flag，说明 B 有一条 A 拿不到的线索（例如「跟家里更近」
+ *   这种结局门槛），A 就不算全面更优。漏掉这一维会把有真实差异的选项误判成死选项。
+ * - **lineAction**：`advance` 与 `close` 是两种不同后果（推进剧情 vs 断线），
+ *   数值上不可比。把「放弃」判成「努力的弱化版」正是 ADR 0007 要修的旧问题。
+ */
+function isStrictlyBetter(a: any, b: any): boolean {
+  const keys = ['gpa', 'energy', 'money', 'engineering', 'research', 'social']
+  let better = false
+  for (const k of keys) {
+    const va = a.effects?.[k] ?? 0
+    const vb = b.effects?.[k] ?? 0
+    if (va < vb) return false
+    if (va > vb) better = true
+  }
+  // B 有 A 没有的 flag（或计数更高）→ A 少了这条线索，不算全面更优
+  const fa = a.addFlags ?? {}
+  const fb = b.addFlags ?? {}
+  for (const f of Object.keys(fb)) {
+    const va = fa[f] ?? 0
+    const vb = fb[f] ?? 0
+    if (va < vb) return false
+    if (va > vb) better = true
+  }
+  // advance / close 不可比
+  if ((a.lineAction ?? '') !== (b.lineAction ?? '')) return false
+  return better
+}
+
 /** 递归收集 `{ item: "xxx" }` 条件里引用的行李 id */
 function collectItems(c: any, out = new Set<string>()): Set<string> {
   if (!c || typeof c !== 'object') return out
@@ -460,15 +529,13 @@ function collectItems(c: any, out = new Set<string>()): Set<string> {
 
 /**
  * 模拟时随机选一个「当前真的能选」的选项。
- * 带 requireItem 的选项在不持有行李时会抛错，随机命中它会让校验器直接崩掉，
- * 所以先过滤再掷骰。全都不可选时退回第 0 个（正常内容不该出现这种情况）。
+ * 不可选的（缺行李 / 条件不满足）会让 resolveOption 抛错，随机命中就崩掉，
+ * 所以先取可选下标再掷骰。判定复用 engine 的 selectableOptionIndices，避免三处漂移。
  */
 function pickSelectableOption(s: GameState, e: EventConfig, rng: () => number): number {
-  const selectable = e.options
-    .map((o, i) => ({ o, i }))
-    .filter(({ o }) => !o.requireItem || s.items.includes(o.requireItem))
+  const selectable = selectableOptionIndices(s, e)
   if (selectable.length === 0) return 0
-  return selectable[Math.floor(rng() * selectable.length)].i
+  return selectable[Math.floor(rng() * selectable.length)]
 }
 
 function collectStatConds(c: any, out: { stat: string; op: string; value: number }[]): void {

@@ -14,6 +14,19 @@
       <view class="card-source">出处：{{ card.source }}</view>
     </view>
 
+    <!-- 课程清单：策划案 §5.2-3 要求「专业真相」包含大学课程清单。
+         数据来自 majors/<id>/courses.json，此前装配进了 RuntimePack 却没有任何页面读取。 -->
+    <view v-if="coursesByTerm.length" class="card">
+      <view class="card-label">这四年上过的课</view>
+      <view class="course-row" v-for="row in coursesByTerm" :key="row.turn">
+        <view class="course-term">{{ row.label }}</view>
+        <view class="course-names">{{ row.courses.join(' · ') }}</view>
+      </view>
+      <view class="card-source">
+        按培养方案的大致顺序排列，各校课程设置与开课学期差异较大，以本校为准。
+      </view>
+    </view>
+
     <view class="note">这一届到此结束。换一个种子，你会遇到完全不同的人和事。</view>
 
     <button class="primary" @click="replay">用同一个种子再走一遍</button>
@@ -36,6 +49,18 @@ const card = computed(() => {
   const id = store.ending?.cardId
   if (!id) return null
   return store.pack?.cards?.[id] ?? null
+})
+
+/**
+ * 课程清单：只列有课的学期（假期行为空数组），并配上里程碑的学期名。
+ * 不铺满 16 行：结局页已经很长，铺满会让玩家直接跳过上面的科普卡。
+ */
+const coursesByTerm = computed(() => {
+  const rows = store.pack?.courses ?? []
+  const labels = new Map((store.pack?.milestones ?? []).map((m) => [m.turn, m.label]))
+  return rows
+    .filter((row) => row.courses.length > 0)
+    .map((row) => ({ turn: row.turn, label: labels.get(row.turn) ?? `第 ${row.turn} 回合`, courses: row.courses }))
 })
 
 /**
@@ -147,6 +172,19 @@ function home() {
   font-size: 22rpx;
   line-height: 1.6;
   color: #a6abb5;
+}
+.course-row {
+  margin-top: 20rpx;
+}
+.course-term {
+  font-size: 24rpx;
+  color: #8a8f99;
+}
+.course-names {
+  margin-top: 6rpx;
+  font-size: 26rpx;
+  line-height: 1.7;
+  color: #1f2329;
 }
 .primary {
   width: 100%;

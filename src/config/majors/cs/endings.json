@@ -70,6 +70,44 @@
       "priority": 40,
       "condition": { "all": [{ "flag": "track_baoyan", "min": 1 }] },
       "cardId": "card_baoyan"
+    },
+    {
+      "id": "ending_cs_product",
+      "name": "转岗产品经理",
+      "priority": 83,
+      "condition": {
+        "all": [
+          { "stat": "social", "op": ">=", "value": 75 },
+          { "stat": "engineering", "op": ">=", "value": 30 },
+          { "stat": "engineering", "op": "<", "value": 50 }
+        ]
+      },
+      "cardId": "card_product_manager"
+    },
+    {
+      "id": "ending_cs_fix_computer",
+      "name": "宿舍修电脑传奇",
+      "priority": 78,
+      "condition": {
+        "all": [
+          { "stat": "social", "op": ">=", "value": 55 },
+          { "flag": "fix_computer", "min": 2 }
+        ]
+      },
+      "cardId": "card_fix_computer"
+    },
+    {
+      "id": "ending_cs_rider",
+      "name": "外卖箱里的四年",
+      "abnormal": true,
+      "priority": 68,
+      "condition": {
+        "all": [
+          { "stat": "money", "op": "<=", "value": -8000 },
+          { "stat": "engineering", "op": "<", "value": 25 }
+        ]
+      },
+      "cardId": "card_rider"
     }
   ]
 }

@@ -74,6 +74,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useGameStore } from '../../stores/game'
+import { evalCond } from '../../engine/condition'
 import StatBar from '../../components/StatBar.vue'
 import EventCard from '../../components/EventCard.vue'
 import ActionPanel from '../../components/ActionPanel.vue'
@@ -83,17 +84,20 @@ const picked = ref<string[]>([])
 
 /**
  * 只展示「当前真的能选」的选项。
- * 带 requireItem 的选项在没带这件行李时直接隐藏，而不是置灰：
- * 一是 resolveOption 会抛错（点了就崩），二是显灰会剧透「有一件你没带的东西」。
+ * 两类不可见：没带对应行李（requireItem）、状态不满足（condition）。
+ * 都直接隐藏而不是置灰：一是 resolveOption 会抛错（点了就崩），
+ * 二是显灰会剧透「有一件你没带的东西」或「有一条路你还走不到」。
  * 保留原下标，chooseOption 需要的是 event.options 里的位置。
  */
 const visibleOptions = computed(() => {
   const event = store.currentEvent
-  if (!event) return []
-  const owned = store.state?.items ?? []
+  const state = store.state
+  if (!event || !state) return []
+  const owned = state.items ?? []
   return event.options
-    .map((o, index) => ({ text: o.text, index, requireItem: o.requireItem }))
+    .map((o, index) => ({ text: o.text, index, requireItem: o.requireItem, condition: o.condition }))
     .filter((o) => !o.requireItem || owned.includes(o.requireItem))
+    .filter((o) => !o.condition || evalCond(o.condition, state))
 })
 
 const feedback = computed(() => {

@@ -613,6 +613,139 @@
           "effects": { "energy": 2 }
         }
       ]
+    },
+    {
+      "id": "cs_org_step1",
+      "title": "招新摊位前",
+      "description": "开学第一周，主干道两侧摆满了摊位。学生会要人做信息化系统，ACM 集训队要人暑假留下刷题，两边的学长都在看你手里的宣传单。时间只够选一个。",
+      "line": "cs_org",
+      "step": 1,
+      "gateTurn": 4,
+      "termType": "summer",
+      "turnRange": [4, 4],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "进学生会，做学院的信息化系统",
+          "feedback": "第一次开会就排到了三次值班。",
+          "effects": { "social": 6, "engineering": 3, "energy": -6 },
+          "addFlags": { "student_cadre": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "进集训队，暑假留下来刷题",
+          "feedback": "第一天就发了一百页的题单。",
+          "effects": { "engineering": 6, "research": 3, "energy": -8 },
+          "addFlags": { "acm_team": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "都不去，自己安排",
+          "feedback": "你拿着两张表走开了，时间还是自己的。",
+          "effects": { "energy": 6 },
+          "addFlags": { "lone_wolf": 1 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "cs_org_step2",
+      "title": "占掉的那部分时间",
+      "description": "这一年里，别人在宿舍打游戏的时候，你在做另一件事。值不值得，要到很久以后才知道。",
+      "line": "cs_org",
+      "step": 2,
+      "turnRange": [9, 11],
+      "priority": "main",
+      "weight": 8,
+      "condition": {
+        "any": [
+          { "flag": "student_cadre", "min": 1 },
+          { "flag": "acm_team", "min": 1 },
+          { "flag": "lone_wolf", "min": 1 }
+        ]
+      },
+      "options": [
+        {
+          "text": "把事情做完，别欠着",
+          "feedback": "学期末收尾时，你发现自己熟练了不少。",
+          "effects": { "engineering": 4, "social": 3, "energy": -8 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "开始推掉一部分",
+          "feedback": "空出来的时间，你给自己留了。",
+          "effects": { "energy": 8 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "退掉，专心上课",
+          "feedback": "递了退出说明，学长说理解。",
+          "effects": { "gpa": 0.1, "energy": 4 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "cs_org_step3",
+      "title": "三年以后",
+      "description": "大四的秋天，简历上多了一行，或者没有。当年那个摊位前的选择，现在变成了面试里的一个问题。",
+      "line": "cs_org",
+      "step": 3,
+      "turnRange": [12, 14],
+      "priority": "main",
+      "weight": 8,
+      "condition": {
+        "any": [
+          { "flag": "student_cadre", "min": 1 },
+          { "flag": "acm_team", "min": 1 },
+          { "flag": "lone_wolf", "min": 1 }
+        ]
+      },
+      "options": [
+        {
+          "text": "把这段经历讲清楚",
+          "feedback": "面试官问得比想象中细，你答得上来。",
+          "effects": { "social": 4, "research": 2 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "轻描淡写带过",
+          "feedback": "对方点点头，翻到了下一页。",
+          "effects": { "energy": 3 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "daily_fix_classmate",
+      "title": "同学的电脑又不行了",
+      "description": "隔壁寝室的人抱着笔记本过来：开机黑屏、蓝屏、风扇响得像吹风机。他已经问过三个人了。",
+      "termType": "term",
+      "turnRange": [1, 16],
+      "priority": "flavor",
+      "weight": 4,
+      "repeatable": true,
+      "cooldown": 2,
+      "options": [
+        {
+          "text": "拆开看看，顺手清了灰",
+          "feedback": "装回去能开机了，他连说了三次谢谢。",
+          "effects": { "social": 4, "engineering": 2, "energy": -4 },
+          "addFlags": { "fix_computer": 1 }
+        },
+        {
+          "text": "让他先备份，重装系统",
+          "feedback": "重装完干干净净，数据还在。",
+          "effects": { "social": 3, "engineering": 1, "energy": -3 },
+          "addFlags": { "fix_computer": 1 }
+        },
+        {
+          "text": "说这不是本专业的事",
+          "feedback": "他愣了一下，抱着电脑走了。",
+          "effects": { "energy": 2 }
+        }
+      ]
     }
   ]
 }

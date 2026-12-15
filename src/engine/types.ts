@@ -41,6 +41,12 @@ export interface Option {
   effects?: Partial<Record<StatKey, number>>
   /** 需要持有某道具才能选，没有则该项置灰 */
   requireItem?: string
+  /**
+   * 出现条件：不满足时该选项对玩家**不可见**。
+   * 与 requireItem 是并列的两种可见性门槛 —— 一个是「有没有带某件行李」，
+   * 一个是「当前状态够不够格」。两者都不写则该选项对所有玩家固定可见。
+   */
+  condition?: Condition
   /** 写入计数型 Flag，如 { roommate_bro: 1 }，重复触发会累加 */
   addFlags?: Record<string, number>
   /** 推进或关闭所属剧情线；不写 = 不推进（线会自然中断，这是允许的） */

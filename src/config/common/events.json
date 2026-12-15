@@ -336,7 +336,7 @@
         {
           "text": "在跑道边坐着看别人跑",
           "feedback": "坐了一会儿，风有点凉。",
-          "effects": { "energy": 2 }
+          "effects": { "energy": 3 }
         }
       ]
     },
@@ -381,7 +381,7 @@
         {
           "text": "从课程讲到以后能做什么",
           "feedback": "说得很具体，他们听完点了点头。",
-          "effects": { "research": 2, "social": 4 },
+          "effects": { "research": 2, "social": 4, "energy": -4 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
         },
@@ -395,7 +395,7 @@
         {
           "text": "反问他们年轻时候的事",
           "feedback": "聊到了很晚，你知道了不少旧事。",
-          "effects": { "social": 3 },
+          "effects": { "social": 3, "energy": -2 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
         }
@@ -449,7 +449,7 @@
         {
           "text": "把这几年想清楚的事说一遍",
           "feedback": "他听完说：想清楚了就去做。",
-          "effects": { "social": 5, "energy": 3 },
+          "effects": { "social": 5, "energy": -3 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
         },
@@ -463,7 +463,7 @@
         {
           "text": "问他们希望我怎样",
           "feedback": "第一次听他们认真讲自己的想法。",
-          "effects": { "social": 3 },
+          "effects": { "social": 3, "energy": -1 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
         }
@@ -641,7 +641,7 @@
         {
           "text": "什么都不想，最后玩几天",
           "feedback": "玩得很痛快，开学第一天有点懵。",
-          "effects": { "energy": 5, "money": -100 }
+          "effects": { "energy": 5, "money": -100, "social": 4 }
         }
       ]
     },

@@ -28,6 +28,7 @@ export const OptionSchema = z.object({
   text: z.string().min(1),
   effects: z.record(statKey, z.number()).optional(),
   requireItem: z.string().optional(),
+  condition: ConditionSchema.optional(),
   addFlags: z.record(z.string(), z.number()).optional(),
   lineAction: z.enum(['advance', 'close']).optional(),
   feedback: z.string().min(1),

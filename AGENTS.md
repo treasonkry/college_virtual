@@ -20,23 +20,22 @@
 - **项目名**：college_virtual（暂定名）
 - **一句话定位**：《计算机专业四年生存模拟器》——把大学四年压缩成 **16 个回合**的轻量互动模拟，
   面向高中生，用趣味体验打破「修电脑 / 敲黑客代码 / 毕业年薪百万」的刻板印象。
-- **当前阶段**：**M2 完成、M3 内容约 85%，下一步 M4 表现层**（2026-12-14 实测核对；排期见 `docs/排期.md`）。
-  已可用：`cover → turn → ending` 走完 16 回合且同种子可复现；`engine/` 七个文件全部实现
-  （`sampler` 六步完整、`check.ts` 完整）；`stores/game.ts` 含存档续玩；`platform/storage.ts` 完整；
-  `tools/simulate.ts` 8 策略万局模拟已实现。
-  仍是占位：`platform/poster.ts`、`platform/share.ts`、页面 `packing` / `gallery`；
-  `src/components/` 只有 `.gitkeep`（**视觉轨道是当前最大缺口**）。
-  内容：32 事件 / 14 结局 / 11 科普卡已填（common 6 + cs 5），`items.json` 为空（导致 `requireItem`
-  与 `{item}` 条件是死代码）；`courses.json` / `glossary.json` 已装配但无任何页面读取。
-  实测：`validate` **0 错 4 提醒**（4 条都是「step≥2 的线事件带 gateTurn」）；
-  `vue-tsc --noEmit` 0 错；`simulate.ts` 结局覆盖 14/14、唯一事件 20.6 / 26 槽位（重复率 20.8%）。
-- **已修**（2026-12-14）：考研结局加 `track_baoyan` 门槛、工程结局 priority 提到 35、
-  新增 `fallback` 判定层、家庭线补 `gateTurn: 2`、`dorm_step2` 去掉 gateTurn 并新增中立节点
-  `term_briefing_t5`；`validate` 同步新增 4 条规则（gateTurn 越界 / 未被 milestones 认领 /
-  假 close 报 warn / 恒真结局未标 fallback 直接 fail）。
-- **未修**（需排期）：① `cs_study_step2/3`、`cs_career_step2/3` 仍带 gateTurn，`close` 对它们无效
-  （补 4 个中立节点事件即可）；② 金钱失衡，考公流 56% 判「账户见底」（卡 ADR 0003 #4）；
-  ③ 成长属性撞上限（卡 ADR 0003 #3）；④ 单策略结局过度集中，实习流 100% 进大厂。
+- **当前阶段**：**M3 已完成、M4 约 70%，下一步 M4 收尾（海报/分享/分包）与 M5 数值标定**（2026-12-15 实测核对；排期见 `docs/排期.md`）。
+  已可用：5 个页面全部可用（`cover → packing → turn → ending → gallery`），同种子（含行李）可复现；
+  `engine/` 七个文件全部实现；`stores/game.ts` 含存档续玩；`platform/storage.ts` 含结局收集持久化；
+  `tools/simulate.ts` 10 策略万局模拟；`components/` 有 `StatBar` / `EventCard` / `ActionPanel`。
+  仍是占位：`platform/poster.ts`、`platform/share.ts`、`components/EndingPoster.vue`；未配分包。
+  内容：**46 事件 / 17 结局 / 14 科普卡 / 12 行李 / 12 行动**；剧情线 **5 条**（dorm/family/cs_study/cs_career/cs_org）。
+  实测：`validate` **0 错 0 提醒**；`vue-tsc --noEmit` **0 错**；
+  `simulate.ts` **结局覆盖 17/17**、5 条线全部 100% 收口、唯一事件 26.7/27 槽位（重复率 0.9%~1.3%）。
+- **已知偏差**（与 `思思的雨.md` 不同，均已记录在 `docs/开发方案.md` §1.1）：
+  ① 结局 17 个，超出策划案「12~15」上限（「保研未果」等为叙事收口必需）；
+  ② 14 个事件是 4 选项（12 个因 `requireItem` 行李选项，页面侧未持有时会隐藏，玩家可见仍是 3 个；
+  2 个因剧情线 `close` 分支需要）；③ GPA 无任何负向收益，「挂科延毕」结局无法触发（卡 ADR 0004 §5.3）。
+- **未修**（需排期）：① 金钱失衡，考公流 55% 判「账户见底」（卡 ADR 0003 #4）；
+  ② 成长属性撞上限，全勤流 12 个 AP 就到 100（卡 ADR 0004 §5.1）；
+  ③ 单策略结局过度集中，实习流 100% 进大厂（卡 ADR 0004 §5.1/§5.2）；
+  ④ `simulate.ts` 缺「主流/翻车/隐藏」结局分类，六项指标里三项算不出来（G4 无法判定）。
 - **主要使用者**：高中生（核心用户）+ 计算机在读大学生（传播群体）。项目同时是团队求职作品集。
 - **产品硬约束**：单局 5~8 分钟、16 回合固定、六维属性固定、结局页必须挂「专业真相科普卡」。
   定位是「打破刻板印象」而非纯娱乐，这条决定文案口径——科普内容必须可溯源，不能编。
