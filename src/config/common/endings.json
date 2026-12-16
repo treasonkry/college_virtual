@@ -15,7 +15,7 @@
       "name": "账户见底",
       "abnormal": true,
       "priority": 65,
-      "condition": { "all": [{ "stat": "money", "op": "<=", "value": -8000 }] },
+      "condition": { "all": [{ "stat": "money", "op": "<=", "value": -1200 }] },
       "cardId": "card_money_stress"
     },
     {
@@ -58,7 +58,7 @@
       "condition": {
         "all": [
           { "stat": "gpa", "op": ">=", "value": 3.4 },
-          { "stat": "engineering", "op": ">=", "value": 30 }
+          { "stat": "engineering", "op": ">=", "value": 65 }
         ]
       },
       "cardId": "card_engineering_path"

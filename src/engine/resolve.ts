@@ -81,10 +81,26 @@ function isEnergyFull(s: GameState, pack: RuntimePack): boolean {
 }
 
 /**
+ * 成长属性的软上限（ADR 0004 §5.1 定案）。
+ *
+ * 取 120，与 stats.json 里 engineering / research / social 的 max 一致 ——
+ * 这是刻意的：软上限 = 硬上限时，递减曲线渐近于 120 但永远达不到，
+ * 于是「专精一直有意义」（不会 12 个 AP 就撞顶）和「有天花板」（不会无限膨胀）
+ * 两个目标同时成立。
+ *
+ * 历史教训：曾定过「上限 120 + 递减分母 80」，两者方向相反、互相抵消，
+ * 32 AP 全投也只能到 78/120，天花板成了摆设。分母必须 ≥ 上限，否则上限没有意义。
+ */
+const GROWTH_SOFT_CAP = 120
+
+/** 只有这三维修正递减；gpa / energy / money 量纲不同（4 / 100 / 无上限），不能混用 */
+const GROWTH_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['engineering', 'research', 'social'])
+
+/**
  * 属性收益的唯一写入点。
- * ADR 0003 的 #1（GPA 语义）与 #3（成长递减）以后都只改这个函数：
+ * ADR 0003 的 #1（GPA 语义）与 #3（成长递减）都只改这里：
  * - GPA 现在仍存 0~4，每次写入量化到 0.01；#1 定稿后换成 creditPoints 整数模型
- * - 成长属性线性叠加，暂不乘 (1 - 当前/120)；#3 定稿后在这里乘
+ * - 成长属性按 ADR 0004 §5.1 做边际递减（见 GROWTH_SOFT_CAP）
  */
 function applyEffects(
   s: GameState,
@@ -98,7 +114,13 @@ function applyEffects(
     if (typeof value !== 'number') continue
     // 精力与金钱不受精力档位影响，其余收益按档位缩放
     const scale = key === 'energy' || key === 'money' ? 1 : mult
-    addStat(s, key, value * scale, pack)
+    // 成长属性再乘一次边际递减：越接近软上限，同样的投入换来的增量越少。
+    // 只对「收益」打折，不对「损失」打折 —— 惩罚不应该因为属性高而变轻。
+    let diminish = 1
+    if (value > 0 && GROWTH_STATS.has(key)) {
+      diminish = Math.max(0, 1 - s.stats[key] / GROWTH_SOFT_CAP)
+    }
+    addStat(s, key, value * scale * diminish, pack)
   }
 }
 
@@ -332,18 +354,27 @@ export function endTurn(s: GameState, pack: RuntimePack): GameState {
   const next = cloneState(s)
   const m = currentMilestone(next, pack)
 
-  // 1 透支计数必须在恢复之前判断：精力下限是 0，恢复后必然 ≥13，条件会恒为假
+  // 1 生活费先到账。放在最前面有三个原因：
+  //   ① 家里的钱是「月初打过来」的，语义上先于本回合的支出；
+  //   ② 下一步的「吃土判定」应该看收到生活费之后是否仍然为负
+  //      —— 收到钱就不算吃土，这才符合「家里会给生活费」的设定；
+  //   ③ 玩家在回合结算时先看到入账，再看到支出，心理上更接近真实的月初/月末。
+  if (typeof m.allowance === 'number' && m.allowance !== 0) {
+    addStat(next, 'money', m.allowance, pack)
+  }
+
+  // 2 透支计数必须在恢复之前判断：精力下限是 0，恢复后必然 ≥13，条件会恒为假
   //   （「熬夜进医院」结局的输入，结局判定在 M3 接）
   if (next.stats.energy <= 0) next.overtimeCount += 1
 
-  // 2 精力恢复：吃土时减半（见 stats.json 里 money 的 hint）
+  // 3 精力恢复：吃土时减半（见 stats.json 里 money 的 hint）
   addStat(next, 'energy', next.stats.money < 0 ? ENERGY_RECOVER_DEBT : ENERGY_RECOVER, pack)
 
-  // 3 固定支出：假期便宜，大三大四更贵
+  // 4 固定支出：假期便宜，大三大四更贵
   const cost = m.term !== 'term' ? TURN_COST_VACATION : m.grade >= 3 ? TURN_COST_LATE : TURN_COST_TERM
   addStat(next, 'money', -cost, pack)
 
-  // 4 推进回合
+  // 5 推进回合
   next.turn += 1
   return next
 }

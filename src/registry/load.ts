@@ -6,6 +6,7 @@ import statsFile from '../config/common/stats.json'
 import milestonesFile from '../config/common/milestones.json'
 import commonActionsFile from '../config/common/actions.json'
 import commonEventsFile from '../config/common/events.json'
+import commonRandomEventsFile from '../config/common/random-events.json'
 import commonEndingsFile from '../config/common/endings.json'
 import commonCardsFile from '../config/common/cards.json'
 import commonItemsFile from '../config/common/items.json'
@@ -69,6 +70,8 @@ export function loadPack(id: string): RuntimePack | null {
       milestones: milestonesFile as any,
       actions: commonActionsFile as any,
       events: commonEventsFile as any,
+      // 随机事件池：独立文件，装配时并入 events。缺失时装配层按空数组处理。
+      randomEvents: commonRandomEventsFile as any,
       endings: commonEndingsFile as any,
       cards: commonCardsFile as any,
       items: commonItemsFile as any,

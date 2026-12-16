@@ -22,7 +22,7 @@
       "condition": {
         "all": [
           { "flag": "intern_offer", "min": 1 },
-          { "stat": "engineering", "op": ">=", "value": 50 }
+          { "stat": "engineering", "op": ">=", "value": 85 }
         ]
       },
       "cardId": "card_job_paths"
@@ -34,7 +34,7 @@
       "condition": {
         "all": [
           { "flag": "track_kaoyan", "min": 3 },
-          { "stat": "research", "op": ">=", "value": 40 }
+          { "stat": "research", "op": ">=", "value": 45 }
         ]
       },
       "cardId": "card_kaoyan"
@@ -46,7 +46,7 @@
       "condition": {
         "all": [
           { "flag": "track_kaogong", "min": 3 },
-          { "stat": "social", "op": ">=", "value": 40 }
+          { "stat": "social", "op": ">=", "value": 70 }
         ]
       },
       "cardId": "card_civil_service"
@@ -58,7 +58,7 @@
       "condition": {
         "all": [
           { "flag": "github_project", "min": 3 },
-          { "stat": "engineering", "op": ">=", "value": 45 }
+          { "stat": "engineering", "op": ">=", "value": 80 }
         ]
       },
       "cardId": "card_indie_dev"
@@ -77,9 +77,9 @@
       "priority": 83,
       "condition": {
         "all": [
-          { "stat": "social", "op": ">=", "value": 75 },
-          { "stat": "engineering", "op": ">=", "value": 30 },
-          { "stat": "engineering", "op": "<", "value": 50 }
+          { "stat": "social", "op": ">=", "value": 80 },
+          { "stat": "engineering", "op": ">=", "value": 45 },
+          { "stat": "engineering", "op": "<", "value": 70 }
         ]
       },
       "cardId": "card_product_manager"
@@ -90,7 +90,7 @@
       "priority": 78,
       "condition": {
         "all": [
-          { "stat": "social", "op": ">=", "value": 55 },
+          { "stat": "social", "op": ">=", "value": 60 },
           { "flag": "fix_computer", "min": 2 }
         ]
       },
@@ -103,8 +103,8 @@
       "priority": 68,
       "condition": {
         "all": [
-          { "stat": "money", "op": "<=", "value": -8000 },
-          { "stat": "engineering", "op": "<", "value": 25 }
+          { "stat": "money", "op": "<=", "value": -1200 },
+          { "stat": "engineering", "op": "<", "value": 45 }
         ]
       },
       "cardId": "card_rider"

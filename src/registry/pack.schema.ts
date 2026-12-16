@@ -165,6 +165,8 @@ export const MilestonesSchema = z.object({
       term: termType,
       label: z.string(),
       gate: z.string().optional(),
+      /** 这一回合家里给的生活费（正数），由 endTurn 加进 money */
+      allowance: z.number().optional(),
     })
   ),
 })

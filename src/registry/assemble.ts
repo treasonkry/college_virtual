@@ -23,6 +23,11 @@ export interface CommonRaw {
   milestones: { turns: Milestone[] }
   actions: { actions: ActionConfig[] }
   events: { events: EventConfig[] }
+  /**
+   * 随机事件池（可选）。与 events 分开文件存放，只为方便持续追加内容；
+   * 装配后与 events 进入同一个扁平数组，引擎与抽样器都不需要知道它来自哪里。
+   */
+  randomEvents?: { events: EventConfig[] }
   endings: { endings: EndingConfig[] }
   cards?: { cards: ScienceCard[] }
   items?: { items: ItemDef[] }
@@ -49,6 +54,11 @@ export function assemblePack(id: string, common: CommonRaw, major: MajorRaw): Ru
 
   const sharedEvents = common.events.events.filter((e) => !e.excludeMajors?.includes(id))
 
+  // 随机事件池并入同一个数组：抽样器只认扁平列表，不需要知道内容来自哪个文件。
+  // 放在 sharedEvents 之后，权重比较与「先抽到谁」的语义和写在 events.json 里完全一致。
+  const randomEvents = (common.randomEvents?.events ?? []).filter((e) => !e.excludeMajors?.includes(id))
+  const pool = [...sharedEvents, ...randomEvents]
+
   // 专业专属结局补上 major：judgeEnding 靠它判断「更具体的优先」，
   // 不要求内容作者在 JSON 里手写 major（漏写就会静默失去优先级）。
   const majorEndings = major.endings.map((e) => ({ ...e, major: e.major ?? id }))
@@ -63,7 +73,7 @@ export function assemblePack(id: string, common: CommonRaw, major: MajorRaw): Ru
     stats,
     milestones: common.milestones.turns,
     actions: [...common.actions.actions, ...major.actions],
-    events: [...sharedEvents, ...major.events],
+    events: [...pool, ...major.events],
     endings: [...majorEndings, ...common.endings.endings],
     courses: major.courses,
     glossary: major.glossary,

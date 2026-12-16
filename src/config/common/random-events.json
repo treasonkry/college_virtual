@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "note": "随机事件池（偶发、非剧情）。与 events.json 分开存放，唯一目的是方便持续追加：新增事件只改本文件，不碰剧情线与节点事件。装配时会被并入 RuntimePack.events，与其它事件同一个抽样池。写法：priority 固定 flavor、termType 固定 term（只在学期回合出现）、repeatable 搭配 cooldown 避免单局重复。选项必须「各有代价」——不能有一个选项在所有维度都不差于另一个，否则 validate 会判为死选项直接 fail。",
+  "events": [
+    {
+      "id": "rand_military_drill",
+      "title": "军训第七天",
+      "description": "太阳晒得塑胶跑道发烫。你站到第三排，眼前忽然发白了一瞬，旁边的同学扶了你一把。教官还在前面喊口令。",
+      "termType": "term",
+      "turnRange": [1, 2],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 6,
+      "options": [
+        {
+          "text": "咬牙站完整个方阵",
+          "feedback": "教官点名表扬了你，晚上躺下时腿一直在抖。",
+          "effects": { "social": 4, "energy": -12 }
+        },
+        {
+          "text": "打报告去医务室",
+          "feedback": "校医让你躺了半小时，训练记录上多了一行缺勤。",
+          "effects": { "energy": 2, "gpa": -0.05 }
+        },
+        {
+          "text": "挪到队尾树荫下歇一会儿",
+          "feedback": "没人说什么，但你自己心里有点别扭。",
+          "effects": { "energy": 5, "social": -3 }
+        }
+      ]
+    },
+    {
+      "id": "rand_dorm_first_conflict",
+      "title": "熄灯后的键盘声",
+      "description": "十二点半，下铺的键盘还在响。你已经翻了三次身，明天早上有课。他好像也没打算停。",
+      "termType": "term",
+      "turnRange": [1, 5],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "直接开口说一次",
+          "feedback": "他愣了一下，说不好意思，之后确实小了声。",
+          "effects": { "social": 3, "energy": -3 }
+        },
+        {
+          "text": "塞上耳机，忍着",
+          "feedback": "睡着了，但睡得浅。第二天早上脑子发木。",
+          "effects": { "research": 2, "energy": -5 }
+        },
+        {
+          "text": "第二天找辅导员反映",
+          "feedback": "辅导员把四个人叫去谈了话，气氛有点微妙。",
+          "effects": { "social": 1, "gpa": -0.05 }
+        }
+      ]
+    },
+    {
+      "id": "rand_hometown_invite",
+      "title": "老乡叫你进社团",
+      "description": "同乡会的学长在群里点名问你：「周末有个活动，来不来？交点会费就行，认识人对以后有好处。」",
+      "termType": "term",
+      "turnRange": [3, 7],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "去，钱交了就交了吧",
+          "feedback": "一桌人聊得很热，你加了不少微信。",
+          "effects": { "social": 4, "money": -100, "energy": -4 }
+        },
+        {
+          "text": "婉拒，说这学期课太满",
+          "feedback": "学长回了句「那下次」，之后没再找过你。",
+          "effects": { "energy": 2, "social": -2 }
+        },
+        {
+          "text": "去一次，但不留联系方式",
+          "feedback": "吃了顿饭，听了几个人讲实习经历，记了两条。",
+          "effects": { "research": 1, "social": 1, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "rand_change_major_talk",
+      "title": "有人劝你转专业",
+      "description": "隔壁宿舍的同学说他们专业「就业面更宽」，怂恿你一起转。他还真把申请表打印出来了，放在你桌上。",
+      "termType": "term",
+      "turnRange": [5, 9],
+      "priority": "flavor",
+      "weight": 2,
+      "repeatable": true,
+      "cooldown": 6,
+      "options": [
+        {
+          "text": "把两个专业的培养方案都翻一遍",
+          "feedback": "对比完发现差别没有他说的那么大，但你清楚了自己要什么。",
+          "effects": { "research": 3, "energy": -4 }
+        },
+        {
+          "text": "一口回绝",
+          "feedback": "他耸耸肩，说随你。你那天晚上睡得挺好。",
+          "effects": { "energy": 2, "social": -1 }
+        },
+        {
+          "text": "去蹭两节他们的课再说",
+          "feedback": "听完觉得挺有意思，但也看到了自己的短板。",
+          "effects": { "research": 2, "social": 1, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "rand_resume_rejected",
+      "title": "简历又一次没回音",
+      "description": "投出去第十份了。系统显示「已查看」，之后就没有之后。同专业有人的面试已经排到下周三。",
+      "termType": "term",
+      "turnRange": [9, 13],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 4,
+      "options": [
+        {
+          "text": "写邮件问对方哪里不合适",
+          "feedback": "意外收到回复，说项目描述太笼统。这句话值很多。",
+          "effects": { "social": 3, "energy": -3 }
+        },
+        {
+          "text": "不问了，直接投下一家",
+          "feedback": "又投了五家，节奏没停，但也不知道问题在哪。",
+          "effects": { "engineering": 2, "energy": -4 }
+        },
+        {
+          "text": "停两天，把简历推倒重写",
+          "feedback": "删掉两个凑数的项目，剩下的写得更实。",
+          "effects": { "engineering": 4, "energy": -6 }
+        }
+      ]
+    },
+    {
+      "id": "rand_referral_free_work",
+      "title": "内推，但先白干活",
+      "description": "学长说他可以内推，但「先帮我把这个模块做完，就当练手」。语气很随意，工作量不小。",
+      "termType": "term",
+      "turnRange": [9, 13],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "接下来，熬两晚做完",
+          "feedback": "活交上去，内推码也发来了，但你已经很累了。",
+          "effects": { "engineering": 3, "energy": -8 }
+        },
+        {
+          "text": "先问清楚内推到底有多大概率",
+          "feedback": "他被问住了，说「至少能进面试」。你觉得这话有水分。",
+          "effects": { "social": 3, "energy": -4 }
+        },
+        {
+          "text": "婉拒，自己投",
+          "feedback": "他有点意外，但没说什么。你保住了两个晚上。",
+          "effects": { "energy": 3 }
+        }
+      ]
+    },
+    {
+      "id": "rand_family_exam_pressure",
+      "title": "家里打来电话",
+      "description": "你妈说邻居家孩子考上公务员了，问你要不要也考一个。「稳定，我们不用操心。」电话那头还有电视的声音。",
+      "termType": "term",
+      "turnRange": [11, 15],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "顺着他们，说会考虑",
+          "feedback": "她很高兴，挂电话前又叮嘱了一遍。你把这事记在了心里。",
+          "effects": { "social": 3, "research": -1 }
+        },
+        {
+          "text": "把自己的规划讲清楚",
+          "feedback": "讲了十几分钟，她沉默了一会儿，说「你自己有数就行」。",
+          "effects": { "social": 1, "energy": -4 }
+        },
+        {
+          "text": "嗯两声就挂了",
+          "feedback": "挂完电话，你在阳台站了一会儿。",
+          "effects": { "energy": -2, "social": -2 }
+        }
+      ]
+    },
+    {
+      "id": "rand_roommate_dropout",
+      "title": "床铺空了",
+      "description": "下铺的床单收走了，桌上只剩一个空的纸箱。室友说他办完手续了，「打算明年再考一次」。",
+      "termType": "term",
+      "turnRange": [9, 16],
+      "priority": "flavor",
+      "weight": 2,
+      "repeatable": true,
+      "cooldown": 6,
+      "options": [
+        {
+          "text": "去找他聊聊",
+          "feedback": "在楼下坐了半个多小时。他说了很多，你听着。",
+          "effects": { "social": 4, "energy": -3 }
+        },
+        {
+          "text": "帮他收拾东西",
+          "feedback": "东西不多，一趟就搬完了。你们没怎么说话。",
+          "effects": { "social": 2, "energy": -2 }
+        },
+        {
+          "text": "什么都没做",
+          "feedback": "床铺空了很久，你习惯了从上铺往下看那片空白。",
+          "effects": { "energy": 3 }
+        }
+      ]
+    }
+  ]
+}

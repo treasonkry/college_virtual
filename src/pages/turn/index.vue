@@ -20,21 +20,16 @@
     <!-- 阶段一：选行动 -->
     <view v-if="store.phase === 'action'">
       <!-- 精力四档可见化：玩家要能预期「再点一下会不会掉档」 -->
-      <EnergyGauge
-        v-if="energyDef"
-        :value="store.state?.stats.energy ?? 0"
-        :max="energyDef.max"
-        :multiplier="store.multiplier"
-      />
+      <EnergyGauge v-if="energyDef" :value="store.state?.stats.energy ?? 0" :max="energyDef.max" />
+
+      <!-- 金钱与精力并列：这两条是四年里最真实的两个约束 -->
+      <MoneyGauge :value="store.state?.stats.money ?? 0" :allowance="allowance" />
 
       <ActionPanel
         :actions="store.actions"
         :picked="picked"
-        :multiplier="store.multiplier"
         :ap="store.state?.ap ?? 2"
         :title="`这回合做什么（最多 ${store.state?.ap ?? 2} 项）`"
-        :state="store.state"
-        :stat-defs="store.pack?.stats ?? []"
         @toggle="toggle"
       />
 
@@ -82,17 +77,12 @@
         >
           <view class="option-text">{{ o.text }}</view>
           <!--
-            倾向标签：只给方向不给数字。
-            给数字会把选择变成算术，「这个加得多选这个」；给方向才保留取舍。
+            只保留「需要：xx」——它解释的是「这个选项为什么出现」，属于可见性提示。
+            收益倾向（科研 ↑ 精力 ↓）已移除（ADR 0010）：给方向也会被当成推荐，
+            玩家会顺着箭头选，而不是按自己的性子选。
           -->
-          <view v-if="o.tags.length || o.needItem" class="option-tags">
-            <text
-              v-for="(t, i) in o.tags"
-              :key="i"
-              class="tag"
-              :class="t.dir"
-            >{{ t.text }}</text>
-            <text v-if="o.needItem" class="tag item">需要：{{ o.needItem }}</text>
+          <view v-if="o.needItem" class="option-tags">
+            <text class="tag item">需要：{{ o.needItem }}</text>
           </view>
         </view>
       </view>
@@ -136,8 +126,9 @@ import StatBar from '../../components/StatBar.vue'
 import EventCard from '../../components/EventCard.vue'
 import ActionPanel from '../../components/ActionPanel.vue'
 import EnergyGauge from '../../components/EnergyGauge.vue'
+import MoneyGauge from '../../components/MoneyGauge.vue'
 import YearSummary from '../../components/YearSummary.vue'
-import { effectTags, itemName } from '../../components/display'
+import { itemName } from '../../components/display'
 
 const store = useGameStore()
 const picked = ref<string[]>([])
@@ -146,6 +137,17 @@ const summaryGrade = ref<number | null>(null)
 
 /** 精力上限：优先取配置，配置缺失时退回 100（与 stats.json 默认值一致） */
 const energyDef = computed(() => store.pack?.stats.find((s) => s.key === 'energy') ?? null)
+
+/**
+ * 本回合的生活费（来自 milestones 的 allowance）。
+ * 单独取出来是为了让「家里给钱」这件事在金钱仪表上可见，
+ * 玩家才知道余额不是凭空在涨。
+ */
+const allowance = computed(() => {
+  const turn = store.state?.turn
+  if (typeof turn !== 'number') return 0
+  return store.pack?.milestones.find((m) => m.turn === turn)?.allowance ?? 0
+})
 
 /**
  * 只展示「当前真的能选」的选项。
@@ -166,8 +168,8 @@ const visibleOptions = computed(() => {
       index,
       requireItem: o.requireItem,
       condition: o.condition,
-      tags: effectTags(o.effects),
-      // 走到这里说明玩家已经持有该行李，显示它是在解释「这个选项为什么出现」
+      // 走到这里说明玩家已经持有该行李，显示它是在解释「这个选项为什么出现」。
+      // 不再算收益倾向标签（ADR 0010）：给方向也会被当成推荐。
       needItem: o.requireItem ? itemName(o.requireItem, items) : '',
     }))
     .filter((o) => !o.requireItem || owned.includes(o.requireItem))

@@ -18,6 +18,12 @@ export interface Milestone {
   label: string
   /** 该回合必须有事件接住的节点说明，校验器据此检查 gateTurn 有没有人认领 */
   gate?: string
+  /**
+   * 这一回合家里给的生活费（正数，由 endTurn 加进 money）。
+   * 放在 milestones 而不是写死在 resolve.ts 常量里：生活费本来就随学期/假期变化
+   * （学期紧、假期松），逐回合配置比在代码里按 grade 分支更直观，也方便策划调。
+   */
+  allowance?: number
 }
 
 /**

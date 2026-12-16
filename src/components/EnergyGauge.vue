@@ -3,7 +3,6 @@
     <view class="top">
       <text class="label">精力状态</text>
       <text class="tier" :class="tier.cls">{{ tier.name }}</text>
-      <text class="mult">收益 ×{{ multiplier.toFixed(2) }}</text>
     </view>
 
     <view class="bar">
@@ -27,12 +26,12 @@
 /**
  * 精力四档仪表。
  *
- * 为什么需要它：倍率原本只在行动面板标题上露一个「×0.85」，玩家看到数字掉了
- * 却不知道自己在哪一档、离下一档还有多远。ADR 0003 #2 的原则是「不可见的系统等于不存在」，
- * 一个只在数值变化时才被察觉的倍率，等于不存在。
+ * 只展示**状态**（在哪一档、离下一档多远），不展示**倍率数字**（ADR 0010）：
+ * 「收益 ×0.85」会让玩家把每一次行动都算成一道题；而「你已经疲惫了」是纯粹的处境描述，
+ * 玩家自己会判断要不要继续熬。
  *
  * 档位边界必须与 engine/resolve.ts 的 energyMultiplier 一致：
- * ≥70 充沛 ×1.10 / ≥40 正常 ×1.00 / ≥20 疲惫 ×0.85 / <20 透支 ×0.65
+ * ≥70 充沛 / ≥40 正常 / ≥20 疲惫 / <20 透支
  */
 import { computed } from 'vue'
 
@@ -41,8 +40,6 @@ const props = defineProps<{
   value: number
   /** 精力上限，取 stats.json 的 max */
   max: number
-  /** 当前倍率，由 store 用 energyMultiplier 算好传进来 */
-  multiplier: number
 }>()
 
 const MAX = computed(() => props.max || 100)
@@ -89,12 +86,12 @@ const pct = computed(() => {
 /** 把「还剩多少」说成人话：透支是最要紧的线，其余档位提示下一档 */
 const hint = computed(() => {
   const v = props.value
-  if (v < DROUGHT_LINE) return '已透支，收益只有 ×0.65'
+  if (v < DROUGHT_LINE) return '已经透支，该停下来了'
   // 区间是左闭右开（v >= 20 才算疲惫），所以要掉到 19 才是下一档，
   // 差额要 +1。写 v - 20 会在 v=20 时显示「再掉 0」，而 20 本身还在疲惫档。
   if (v < 40) return `再掉 ${v - DROUGHT_LINE + 1} 就透支`
-  if (v < 70) return `再掉 ${v - 40 + 1} 到疲惫档`
-  return `再掉 ${v - 70 + 1} 离开充沛档`
+  if (v < 70) return `再掉 ${v - 40 + 1} 到疲惫`
+  return `再掉 ${v - 70 + 1} 离开充沛`
 })
 </script>
 
@@ -117,11 +114,6 @@ const hint = computed(() => {
 .tier {
   font-size: 26rpx;
   font-weight: 600;
-}
-.mult {
-  margin-left: auto;
-  font-size: 22rpx;
-  color: #8a8f99;
 }
 .tier.good {
   color: #1a7f37;

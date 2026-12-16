@@ -58,7 +58,21 @@ const common = readCommonRaw()
 const statsFile = soft(StatsFileSchema, common.stats, 'common/stats.json')
 const milestones = soft(MilestonesSchema, common.milestones, 'common/milestones.json')
 soft(ActionsFileSchema, common.actions, 'common/actions.json')
-const commonEvents = soft(EventsFileSchema, common.events, 'common/events.json')
+const commonEventsFile = soft(EventsFileSchema, common.events, 'common/events.json')
+// 随机事件池：可选文件，结构与 events.json 相同。校验阶段就合并成一个池，
+// 后面的「id 唯一 / 死内容 / 严格优于 / flag 收集 / 剧情线」检查自动覆盖它，
+// 不需要每处再写一遍。
+const randomEventsFile = soft(
+  EventsFileSchema,
+  (common as any).randomEvents ?? { schemaVersion: 1, events: [] },
+  'common/random-events.json'
+)
+const commonEvents = commonEventsFile
+  ? {
+      ...commonEventsFile,
+      events: [...commonEventsFile.events, ...(randomEventsFile?.events ?? [])],
+    }
+  : null
 const commonEndings = soft(EndingsFileSchema, common.endings, 'common/endings.json')
 const commonCards = soft(
   CardsFileSchema,

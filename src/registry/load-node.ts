@@ -55,6 +55,8 @@ export function readCommonRaw() {
     actions: load('actions'),
     items: load('items'),
     events: load('events'),
+    // 随机事件池：可选文件。缺失时装配层按空数组处理，不阻塞校验与模拟。
+    randomEvents: readJsonOptional(`${COMMON_DIR}random-events.json`),
     endings: load('endings'),
     cards: readJsonOptional(`${COMMON_DIR}cards.json`),
   }
