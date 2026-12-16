@@ -115,6 +115,14 @@ export interface ActionConfig {
   money?: number
   unlockTurn: number
   unlockCondition?: Condition
+  /**
+   * 行动属于哪一层（ADR 0011）：
+   * - `mainline` 这学期的主线，一回合最多选 1 个
+   * - `activity` 学期内参加的活动，一回合最多选 1 个
+   * 两层合计仍受 AP 约束（当前为 2），所以总收益量不变。
+   * 不写时由 `slotOf()` 按 tags 推断，避免每条行动都要改。
+   */
+  slot?: 'mainline' | 'activity'
   /** 必定获得的属性收益（不需要检定的小事） */
   effects?: Partial<Record<StatKey, number>>
   /**

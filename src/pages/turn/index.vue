@@ -25,17 +25,18 @@
       <!-- 金钱与精力并列：这两条是四年里最真实的两个约束 -->
       <MoneyGauge :value="store.state?.stats.money ?? 0" :allowance="allowance" />
 
-      <ActionPanel
-        :actions="store.actions"
-        :picked="picked"
-        :ap="store.state?.ap ?? 2"
-        :title="`这回合做什么（最多 ${store.state?.ap ?? 2} 项）`"
-        @toggle="toggle"
-      />
+      <ActionPanel :actions="store.actions" :picked="picked" @toggle="toggle" />
 
       <button class="primary" @click="confirm">
-        {{ picked.length === 0 ? '这学期先不安排' : '确认这回合' }}
+        {{ picked.length === 0 ? '直接结束本学期' : '确认这回合' }}
       </button>
+
+      <!--
+        「结束本学期」始终可见（ADR 0011）：选了主线之后，玩家仍可能想改主意。
+        它是独立入口而不是藏在按钮文案里 —— 藏在文案里等于「只有没选东西时才能跳过」。
+      -->
+      <button v-if="picked.length > 0" class="ghost" @click="skipTurn">结束本学期，不做任何安排</button>
+
       <!--
         允许 0 个行动（ADR 0009）：runTurn 本来就允许空数组，之前是页面把这扇门关上了。
         代价必须说清楚，否则玩家会以为是「免费跳过」——精力省下来了，但属性一点没涨，
@@ -122,6 +123,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useGameStore } from '../../stores/game'
 import { evalCond } from '../../engine/condition'
+import { slotOf } from '../../engine/resolve'
 import StatBar from '../../components/StatBar.vue'
 import EventCard from '../../components/EventCard.vue'
 import ActionPanel from '../../components/ActionPanel.vue'
@@ -182,12 +184,25 @@ const feedback = computed(() => {
   return event.options[store.chosenOption]?.feedback ?? ''
 })
 
+/**
+ * 选中/取消。分层规则（ADR 0011）：同一槽位只能选 1 个，点同组另一个就替换掉原来的。
+ * 这样玩家点「考研」后再点「敲代码」，会看到考研被取消，而不是出现两个都勾上的错觉。
+ */
 function toggle(id: string) {
   const index = picked.value.indexOf(id)
   if (index >= 0) {
     picked.value.splice(index, 1)
     return
   }
+  const action = store.actions.find((a) => a.id === id)
+  if (!action) return
+  const slot = slotOf(action)
+  // 先移掉同槽位已有的选择，再放入新的
+  const sameSlot = picked.value.find((pid) => {
+    const other = store.actions.find((a) => a.id === pid)
+    return other ? slotOf(other) === slot : false
+  })
+  if (sameSlot) picked.value.splice(picked.value.indexOf(sameSlot), 1)
   if (picked.value.length >= (store.state?.ap ?? 2)) return
   picked.value.push(id)
 }
@@ -197,6 +212,12 @@ function confirm() {
   // 引擎的 runTurn 只校验「不超过 ap」，0 个是允许的，不需要在这里拦。
   store.playTurn([...picked.value])
   picked.value = []
+}
+
+/** 结束本学期：清空已选、按 0 个行动推进。与「什么都不选直接确认」等价。 */
+function skipTurn() {
+  picked.value = []
+  store.playTurn([])
 }
 
 /** 学年从 milestones 表读，不靠 turn/4 硬算 —— 16 回合结构若调整，这里自动跟上 */

@@ -11,7 +11,8 @@
 | `common/milestones.json` | 16 回合结构表（学期/寒假/暑假 + 节点 `gate`） | 架构，基本不动 |
 | `common/actions.json` | 所有专业共用的行动 | 内容 |
 | `common/items.json` | 共用道具 | 内容 |
-| `common/events.json` | 共用事件（宿舍/家庭/社交/假期） | 内容 |
+| `common/events.json` | 共用事件（宿舍/家庭/社交/假期 + 剧情线 + 节点事件） | 内容 |
+| `common/random-events.json` | **随机事件池**（偶发、非剧情）。与 `events.json` 分开只为方便持续追加：加事件只碰这个文件 | 内容 |
 | `common/endings.json` | 共用结局（翻车/彩蛋/兜底） | 内容 |
 | `common/cards.json` | 结局页科普卡（通用） | 内容（**`source` 必须可溯源**） |
 | `majors/<id>/meta.json` | 专业名、一句话定位、属性叫法覆盖 | 内容 |
@@ -52,13 +53,19 @@
 | --- | --- | --- |
 | `energy` | ✓ | 精力增减，负数消耗 |
 | `unlockTurn` | ✓ | 从第几回合起可用 |
+| `slot` |  | `mainline`（本学期主线）或 `activity`（学期内活动）。**两层各最多选 1 个**，合计仍受 AP 约束。不写则按 `tags` 推断（含「冲刺/考研/考公/学习/项目/课程」的算主线） |
 | `unlockCondition` |  | 条件表达式，与事件里的写法相同 |
 | `effects` |  | 必定获得的收益，不需要检定 |
-| `check` |  | 检定行动：`{stat, difficulty, onSuccess, addFlags}`，**成功才结算后两项** |
+| `check` |  | 检定行动。两种形态二选一：`{stat, difficulty, onSuccess, addFlags}` 是成败二元，**成功才结算后两项**；`{stat, tiers}` 是分档结果（竞赛），按档结算 |
 | `addFlags` |  | 无论成败都写入的 flag（例如「投递过」） |
+| `tags` |  | 供抽样权重用；也是 `slot` 的推断依据 |
 
 **别把「成功了才发生」的 flag 写在行动级 `addFlags` 上** —— 那会在检定失败时也写入，
-M3 用它判结局就会把失败当成成功。
+用它判结局就会把失败当成成功。
+
+**`slot` 为什么重要**：主线与活动是两层，一回合各最多 1 个（ADR 0011）。
+新增行动时漏写不会被拦（会按 tags 推断），但若推断结果与预期不符，
+玩家会在错误的层里看到它。
 
 ## 科普卡字段速查
 

@@ -149,6 +149,24 @@ function eventPool(s: GameState, pack: RuntimePack): EventConfig[] {
 
 export type { ActionConfig }
 
+/**
+ * 判定一个行动属于「主线」还是「活动」（ADR 0011）。
+ *
+ * 配置里显式写了 `slot` 就用它；没写则按 tags 推断 —— 这样存量 10 条行动
+ * 只需要改配置里想明确分层的那些，其余自动归类，不会因为漏写而全部掉进同一层。
+ *
+ * 推断规则：带「冲刺/考研/考公/学习/项目」的算主线（它们决定这学期的主攻方向），
+ * 其余（社交/竞赛/科研/恢复/赚钱/求生）算活动。
+ */
+const MAINLINE_TAGS: ReadonlySet<string> = new Set(['冲刺', '考研', '考公', '学习', '项目', '课程'])
+
+export type ActionSlot = 'mainline' | 'activity'
+
+export function slotOf(action: ActionConfig): ActionSlot {
+  if (action.slot) return action.slot
+  return (action.tags ?? []).some((t) => MAINLINE_TAGS.has(t)) ? 'mainline' : 'activity'
+}
+
 /** 精力四档倍率（ADR 0003 #2）：只乘收益、扣检定，不限制能做几次行动 */
 export function energyMultiplier(energy: number): number {
   if (energy >= 70) return 1.1
@@ -203,6 +221,20 @@ export function runTurn(s: GameState, actionIds: string[], pack: RuntimePack): T
   const dup = actionIds.find((id, i) => actionIds.indexOf(id) !== i)
   if (dup) {
     throw new Error(`同一回合不能重复选择同一个行动：${dup}`)
+  }
+
+  // 分层校验（ADR 0011）：主线与活动各最多 1 个。总上限仍由上面的 ap 管，
+  // 所以总收益量不变，既有的结局门槛不需要重标。
+  // 先按 id 查回 action 再判层，避免调用方传了不存在的 id 时这里先炸出一个无关的错误。
+  const slots = actionIds.map((id) => {
+    const a = pack.actions.find((x) => x.id === id)
+    return a ? slotOf(a) : 'activity'
+  })
+  if (slots.filter((x) => x === 'mainline').length > 1) {
+    throw new Error('一回合只能定一个主线')
+  }
+  if (slots.filter((x) => x === 'activity').length > 1) {
+    throw new Error('一回合只能参加一个活动')
   }
 
   const next = cloneState(s)
@@ -374,7 +406,18 @@ export function endTurn(s: GameState, pack: RuntimePack): GameState {
   const cost = m.term !== 'term' ? TURN_COST_VACATION : m.grade >= 3 ? TURN_COST_LATE : TURN_COST_TERM
   addStat(next, 'money', -cost, pack)
 
-  // 5 推进回合
+  // 5 欠债回合计数（ADR 0011 §4.1）：算完支出后仍为负，这一回合就算「欠债」。
+  //   用「连续欠债」而不是单一余额阈值来判「账户见底」——加了生活费之后，
+  //   单个阈值要么太松（正常玩就触发）要么太紧（永不可达），
+  //   而「连续几个月都欠着」才是真实的破产语义。
+  if (next.stats.money < 0) {
+    next.flags.debt_turns = (next.flags.debt_turns ?? 0) + 1
+  } else {
+    // 还清了就清零：这是「连续」而不是「累计」
+    next.flags.debt_turns = 0
+  }
+
+  // 6 推进回合
   next.turn += 1
   return next
 }

@@ -105,6 +105,8 @@ export const ActionSchema = z.object({
   money: z.number().optional(),
   unlockTurn: z.number().int().min(1).max(16),
   unlockCondition: ConditionSchema.optional(),
+  /** 分层（ADR 0011）：mainline = 本学期主线，activity = 学期内活动。两层各最多 1 个 */
+  slot: z.enum(['mainline', 'activity']).optional(),
   effects: StatRecord.optional(),
   check: CheckSchema.optional(),
   addFlags: z.record(z.string(), z.number()).optional(),

@@ -22,6 +22,7 @@ import {
   resolveOption,
   runTurn,
   selectableOptionIndices,
+  slotOf,
 } from '../engine/resolve'
 import { judgeEnding } from '../engine/endings'
 import { evalCond } from '../engine/condition'
@@ -50,8 +51,8 @@ const MAJOR = argOf('major', listMajorIds()[0] ?? 'cs')
 interface Strategy {
   name: string
   note: string
-  /** 返回本回合选中的行动 id（不超过 ap 个） */
-  pick: (turn: number, available: string[], state: GameState) => string[]
+  /** 返回本回合选中的行动 id（不超过 ap 个）。pack 用于判定行动属于主线还是活动 */
+  pick: (turn: number, available: string[], state: GameState, pack: RuntimePack) => string[]
   /**
    * 开局限选的行李。不填即空手开局。
    * 有些结局以持道具为条件（如外卖骑手要 `helmet`），
@@ -67,80 +68,146 @@ interface Strategy {
 }
 
 /** 按优先级依次取，取不到的跳过（行动有解锁回合与解锁条件） */
-function take(order: string[], available: string[], ap: number): string[] {
-  // 去重：runTurn 现在会对同一回合的重复行动抛错，
-  // 策略里若将来写出重复 order（如 ['study','study']）会直接让模拟崩掉。
+/**
+ * 按优先级依次取，取不到的跳过（行动有解锁回合与解锁条件）。
+ *
+ * 分层去重（ADR 0011）：主线与活动各最多 1 个。策略里的 order 是按偏好排的
+ * 候选清单（如 ['study','coding'] 表示「优先学习，学不了就写代码」），
+ * 不是「每回合都点这两个」。所以这里按 slot 去重，取到的第一个主线与
+ * 第一个活动就定下来，后面的同层候选直接跳过 —— 否则 runTurn 会抛
+ * 「一回合只能定一个主线」。
+ */
+function take(order: string[], available: string[], ap: number, pack: RuntimePack): string[] {
   const picked: string[] = []
+  const usedSlots = new Set<string>()
   for (const id of order) {
     if (picked.length >= ap) break
-    if (available.includes(id) && !picked.includes(id)) picked.push(id)
+    if (!available.includes(id) || picked.includes(id)) continue
+    const action = pack.actions.find((a) => a.id === id)
+    if (!action) continue
+    const slot = slotOf(action)
+    if (usedSlots.has(slot)) continue
+    usedSlots.add(slot)
+    picked.push(id)
+  }
+  return picked
+}
+
+/**
+ * 兜底补位：按槽位去重，主线与活动各取一个。
+ * 与 `take()` 的区别是它不看偏好顺序，只保证「不越层」。
+ */
+function fillSlots(available: string[], ap: number, pack: RuntimePack): string[] {
+  const picked: string[] = []
+  const usedSlots = new Set<string>()
+  for (const id of available) {
+    if (picked.length >= ap) break
+    const action = pack.actions.find((a) => a.id === id)
+    if (!action) continue
+    const slot = slotOf(action)
+    if (usedSlots.has(slot)) continue
+    usedSlots.add(slot)
+    picked.push(id)
   }
   return picked
 }
 
 const STRATEGIES: Strategy[] = [
   {
+    // 分层之后 study 与 coding 同属主线，只能二选一 —— 想「上强度」就得
+    // 用主线 + 高消耗活动组合。这里用 coding（主线，−15）+ contest（活动，−20），
+    // 是全项目精力消耗最高的一对，用来压测「熬到住院」是否还可达。
     name: '全勤流',
-    note: 'study + coding，一直上强度，从不止损',
-    pick: (_t, available, s) => take(['study', 'coding'], available, s.ap),
+    note: 'coding + contest，一直上强度，从不止损',
+    pick: (_t, available, s, p) => take(['coding', 'contest', 'study'], available, s.ap, p),
   },
   {
     name: '持续流',
     note: '重活 / 轻活交替：奇偶回合换一组',
-    pick: (turn, available, s) =>
-      take(turn % 2 === 1 ? ['study', 'coding'] : ['club', 'rest'], available, s.ap),
+    pick: (turn, available, s, p) =>
+      take(turn % 2 === 1 ? ['study', 'coding'] : ['club', 'rest'], available, s.ap, p),
   },
   {
     name: '摸鱼流',
     note: 'coding + rest，靠休息保证精力档位',
-    pick: (_t, available, s) => take(['coding', 'rest'], available, s.ap),
+    pick: (_t, available, s, p) => take(['coding', 'rest'], available, s.ap, p),
   },
   {
     name: '考研流',
     note: 'kaoyan + study，T11 解锁后全力堆科研',
-    pick: (_t, available, s) => take(['kaoyan', 'study', 'rest'], available, s.ap),
+    pick: (_t, available, s, p) => take(['kaoyan', 'study', 'rest'], available, s.ap, p),
   },
   {
     name: '考公流',
     note: 'kaogong + club，堆社交',
-    pick: (_t, available, s) => take(['kaogong', 'club', 'rest'], available, s.ap),
+    pick: (_t, available, s, p) => take(['kaogong', 'club', 'rest'], available, s.ap, p),
   },
   {
     name: '兼职流',
     note: 'parttime + study，先保现金再谈成长',
-    pick: (_t, available, s) => take(['parttime', 'study', 'rest'], available, s.ap),
+    pick: (_t, available, s, p) => take(['parttime', 'study', 'rest'], available, s.ap, p),
   },
   {
     name: '实习流',
     note: 'intern + coding，T9 起专攻企业路线',
-    pick: (_t, available, s) => take(['intern', 'coding', 'rest'], available, s.ap),
+    pick: (_t, available, s, p) => take(['intern', 'coding', 'rest'], available, s.ap, p),
   },
   {
     name: '项目流',
     note: 'cs_open_source + cs_oj，堆工程力与开源经历',
-    pick: (_t, available, s) => take(['cs_open_source', 'cs_oj', 'rest'], available, s.ap),
+    pick: (_t, available, s, p) => take(['cs_open_source', 'cs_oj', 'rest'], available, s.ap, p),
   },
   {
     // 只为覆盖「转岗产品经理」：堆社交但刻意不点考公，避免被 priority 85 的考公结局抢走
     name: '社团流',
     note: 'club + study，只堆社交不走考公，工程力停在中等',
-    pick: (_t, available, s) => take(['club', 'study', 'rest'], available, s.ap),
+    pick: (_t, available, s, p) => take(['club', 'study', 'rest'], available, s.ap, p),
   },
   {
     // 只为覆盖「宿舍修电脑传奇」：同一条行动路线，但选项偏好「帮人修电脑」。
     // 只靠行动策略无法控制选项，而这个 flag 只能从日常事件的选项里刷。
     name: '帮人流',
     note: 'club + study，遇到帮忙的选项一律选「修电脑」',
-    pick: (_t, available, s) => take(['club', 'study', 'rest'], available, s.ap),
+    pick: (_t, available, s, p) => take(['club', 'study', 'rest'], available, s.ap, p),
     preferFlag: 'fix_computer',
   },
   {
-    // 只为覆盖「外卖骑手」：不碰任何工程类行动、不赚钱，让账户一路见底、工程力停在最低档。
-    // 该结局的判定条件是属性（money / engineering），不再依赖行李 ——
-    // 故意不带任何 items，用来证明「不挑行李也能走到」。
+    // 只为覆盖「外卖骑手」（ADR 0011 §4.2 改判为「一直在打工、专业没学进去」）：
+    // 全部行动点都投在兼职上，从不碰工程类行动，工程力停在最低档。
+    // 分层之后 rest 与 parttime 都是 activity，只能二选一，所以这里优先兼职、
+    // 精力见底时才休息 —— 这恰好就是「四年都在送外卖」的真实形态。
     name: '断供流',
-    note: '只休息与社团，不打工不写代码，模拟账户一路见底',
-    pick: (_t, available, s) => take(['rest', 'club'], available, s.ap),
+    note: '能兼职就兼职，从不学专业，工程力停在最低档',
+    pick: (_t, available, s, p) => {
+      const picked = take(['parttime', 'rest'], available, s.ap, p)
+      return picked
+    },
+  },
+  {
+    // 只为覆盖「负债四年」（ADR 0011 §4.3）：故意挥霍 + 缺口时借钱。
+    // 这条策略不是模拟真实玩家，而是让该结局在分布里可见 —— 否则它永远是死结局。
+    //
+    // 关键：光「余额为负就借」不够 —— 不主动花钱的话余额根本不会为负。
+    // 所以活动位优先选最贵的 club（-100），钱不够了才借（+800）。
+    // 主线仍选 study，避免被工程类结局抢走判定。
+    name: '月光流',
+    note: '每回合都去社团（花钱），余额见底就借钱',
+    pick: (_t, available, s, p) => {
+      const picked: string[] = []
+      const usedSlots = new Set<string>()
+      // 优先顺序：主线 study → 活动 club（花钱）；club 不可用（余额<100）就借钱
+      for (const id of ['study', 'club', 'loan', 'rest']) {
+        if (picked.length >= s.ap) break
+        if (!available.includes(id)) continue
+        const a = p.actions.find((x) => x.id === id)
+        if (!a) continue
+        const slot = slotOf(a)
+        if (usedSlots.has(slot)) continue
+        usedSlots.add(slot)
+        picked.push(id)
+      }
+      return picked
+    },
   },
 ]
 
@@ -209,8 +276,11 @@ function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): Game
   while (state.turn <= pack.milestones.length && guard++ < pack.milestones.length + 8) {
     const available = availableActions(state, pack).map((a) => a.id)
     // 所有行动都被条件挡住时退化为「第一个可用行动」，模拟不会因此中断
-    const picked = strategy.pick(state.turn, available, state)
-    const actions = picked.length > 0 ? picked : available.slice(0, state.ap)
+    const picked = strategy.pick(state.turn, available, state, pack)
+    // 兜底：策略没给出任何行动时（例如所有偏好行动都被解锁条件挡住），
+    // 从可用列表里按槽位补足 —— 直接 slice(0, ap) 可能取到两个主线，
+    // runTurn 会抛「一回合只能定一个主线」。
+    const actions = picked.length > 0 ? picked : fillSlots(available, state.ap, pack)
     restCount += actions.filter((id) => id === 'rest').length
 
     const result = runTurn(state, actions, pack)

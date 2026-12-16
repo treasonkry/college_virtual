@@ -15,7 +15,12 @@
       "name": "账户见底",
       "abnormal": true,
       "priority": 65,
-      "condition": { "all": [{ "stat": "money", "op": "<=", "value": -1200 }] },
+      "condition": {
+        "all": [
+          { "stat": "money", "op": "<", "value": 0 },
+          { "flag": "debt_turns", "min": 3 }
+        ]
+      },
       "cardId": "card_money_stress"
     },
     {

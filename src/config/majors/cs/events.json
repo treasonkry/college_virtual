@@ -300,10 +300,18 @@
           "lineAction": "advance"
         },
         {
+          "text": "把手上的 offer 挑一个签了",
+          "feedback": "签字那一刻，反而有点恍惚。",
+          "effects": { "social": 2, "energy": 2 },
+          "condition": { "flag": "intern_offer", "min": 1 },
+          "lineAction": "advance"
+        },
+        {
           "text": "专心准备复试和考试",
           "feedback": "专业课过了一遍，心里稳一点。",
           "effects": { "research": 5, "energy": -6 },
           "addFlags": { "track_kaoyan": 1 },
+          "condition": { "flag": "track_kaoyan", "min": 1 },
           "lineAction": "advance"
         },
         {

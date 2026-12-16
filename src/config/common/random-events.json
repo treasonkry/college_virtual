@@ -225,6 +225,230 @@
           "effects": { "energy": 3 }
         }
       ]
+    },
+    {
+      "id": "rand_winter_salary_ask",
+      "title": "饭桌上问起以后",
+      "description": "一桌人围着火锅，舅舅把话题转到你身上：「你们学计算机的，毕业起薪多少啊？」碗里的肉还在冒热气。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "老实说还没有工作，不知道",
+          "feedback": "桌上安静了一下，舅妈赶紧夹了块肉给你。",
+          "effects": { "social": -2, "energy": 2 }
+        },
+        {
+          "text": "把听来的行情讲一遍",
+          "feedback": "大家听得认真，你心里清楚那些数字有水分。",
+          "effects": { "social": 2, "energy": -3 }
+        },
+        {
+          "text": "岔开话题，起身去厨房帮忙",
+          "feedback": "在厨房洗了一摞碗，反而清净。",
+          "effects": { "social": 1, "energy": -4, "research": 1 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_classmate_gather",
+      "title": "老同学的聚会",
+      "description": "高中群里有人组局，说好久没见了。地点定在城中心，AA 下来一人一百五。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "去，坐到最后",
+          "feedback": "聊到散场，有人去了专科，有人已经工作两年。",
+          "effects": { "social": 5, "money": -150, "energy": -3 }
+        },
+        {
+          "text": "不去，在家看书",
+          "feedback": "群里刷了很多照片，你把手机翻过去继续看。",
+          "effects": { "research": 3, "social": -3 }
+        },
+        {
+          "text": "去露个面，半小时就走",
+          "feedback": "打了个招呼，敬了一杯，说了句还有事先走了。",
+          "effects": { "social": 2, "money": -80, "energy": -1 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_driving_license",
+      "title": "家里让你考驾照",
+      "description": "你妈说趁假期有空，把驾照考了，「以后工作了没时间」。报名费加练车，算下来不便宜。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 2,
+      "repeatable": true,
+      "cooldown": 6,
+      "options": [
+        {
+          "text": "报名，整个假期泡在驾校",
+          "feedback": "科二挂了两次才过，人晒黑了一圈。",
+          "effects": { "money": -800, "energy": -10, "social": 2 }
+        },
+        {
+          "text": "先不学，假期想干自己的事",
+          "feedback": "她没说什么，只是把那本驾校简章收进了抽屉。",
+          "effects": { "research": 3, "social": -2 }
+        },
+        {
+          "text": "只去把科目一考了",
+          "feedback": "题刷了两天，一次过。剩下的先放着。",
+          "effects": { "money": -200, "energy": -3, "social": 1 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_holiday_job",
+      "title": "寒假工",
+      "description": "楼下超市在招临时工，一天一百二，站八个小时。同学说这活儿没意思，但也确实能挣到钱。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "干满整个假期",
+          "feedback": "手冻裂了两道口子，工资结了整整一沓。",
+          "effects": { "money": 1200, "energy": -15 }
+        },
+        {
+          "text": "不去，在家学点技术",
+          "feedback": "把一门公开课刷完了，做出来一个能跑的东西。",
+          "effects": { "research": 4, "engineering": 2, "energy": -3 }
+        },
+        {
+          "text": "什么都不干，好好休息",
+          "feedback": "睡到自然醒，是这几年最松的一个假期。",
+          "effects": { "energy": 8 }
+        }
+      ]
+    },
+    {
+      "id": "rand_summer_partner_startup",
+      "title": "同学拉你合伙",
+      "description": "高中同学说想做个校园跑腿的小程序，他负责找人推广，你负责写。「做成了五五分。」",
+      "termType": "summer",
+      "turnRange": [4, 16],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 6,
+      "options": [
+        {
+          "text": "一起做，分工合作",
+          "feedback": "上线第一个月有两百个用户，你们谁也没赚到钱。",
+          "effects": { "engineering": 5, "social": 3, "energy": -10 }
+        },
+        {
+          "text": "自己单干，不合伙",
+          "feedback": "一个人写完了，但没人推广，最后只有你自己在用。",
+          "effects": { "engineering": 6, "energy": -8, "social": -2 }
+        },
+        {
+          "text": "不参与，假期想歇着",
+          "feedback": "他后来找了别人，开学时听说做得还行。",
+          "effects": { "energy": 5 }
+        }
+      ]
+    },
+    {
+      "id": "rand_summer_advisor_stay",
+      "title": "导师问你留不留校",
+      "description": "老师发来消息：暑假实验室有台机器空着，问你愿不愿意留下来跟着做点东西。宿舍可以申请。",
+      "termType": "summer",
+      "turnRange": [4, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "留下来，整个假期跟着做",
+          "feedback": "第一次知道一篇论文要改十几遍。",
+          "effects": { "research": 6, "energy": -10 }
+        },
+        {
+          "text": "只留两周，看看是什么",
+          "feedback": "摸了点门道，也发现这事比想象中枯燥。",
+          "effects": { "research": 2, "energy": -4, "social": 1 }
+        },
+        {
+          "text": "回家，假期想陪家里人",
+          "feedback": "老师说你考虑清楚就行，语气挺平和。",
+          "effects": { "energy": 6, "research": -1 }
+        }
+      ]
+    },
+    {
+      "id": "rand_summer_alone",
+      "title": "一个人的家",
+      "description": "家里人都上班去了，房子空得能听见冰箱的声音。一个假期，全由你自己安排。",
+      "termType": "summer",
+      "turnRange": [4, 16],
+      "priority": "flavor",
+      "weight": 2,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "把作息调回来，每天跑步",
+          "feedback": "一个月下来，人清醒了很多，但几乎没跟人说话。",
+          "effects": { "energy": 8, "social": -1 }
+        },
+        {
+          "text": "通宵打游戏，白天补觉",
+          "feedback": "打得很痛快，开学第一天眼睛都睁不开。",
+          "effects": { "energy": -6, "social": 2, "engineering": 2 }
+        },
+        {
+          "text": "一个人出门到处走走",
+          "feedback": "去了几个没去过的地方，跟陌生人说了几句话。",
+          "effects": { "energy": 3, "social": 1 }
+        }
+      ]
+    },
+    {
+      "id": "rand_summer_family_emergency",
+      "title": "家里出了事",
+      "description": "你爸打电话来，声音不对。说奶奶住院了，不算特别严重，但得有人照看一阵。",
+      "termType": "summer",
+      "turnRange": [6, 16],
+      "priority": "flavor",
+      "weight": 2,
+      "repeatable": true,
+      "cooldown": 8,
+      "options": [
+        {
+          "text": "马上买票赶回去",
+          "feedback": "在医院陪了一周，来回的车票和花销都不少。",
+          "effects": { "social": 4, "money": -400, "energy": -6 }
+        },
+        {
+          "text": "电话里先问清楚情况",
+          "feedback": "打了一个多小时，把能想到的都问了一遍。",
+          "effects": { "social": 2, "energy": -3 }
+        },
+        {
+          "text": "让家里先应付，自己这边走不开",
+          "feedback": "挂了电话，你盯着屏幕很久，一行代码也没写进去。",
+          "effects": { "energy": 2, "social": -4 }
+        }
+      ]
     }
   ]
 }

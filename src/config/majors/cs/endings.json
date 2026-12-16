@@ -99,12 +99,11 @@
     {
       "id": "ending_cs_rider",
       "name": "外卖箱里的四年",
-      "abnormal": true,
       "priority": 68,
       "condition": {
         "all": [
-          { "stat": "money", "op": "<=", "value": -1200 },
-          { "stat": "engineering", "op": "<", "value": 45 }
+          { "flag": "parttime_turns", "min": 8 },
+          { "stat": "engineering", "op": "<", "value": 40 }
         ]
       },
       "cardId": "card_rider"

@@ -22,6 +22,7 @@ import {
   resolveOption,
   runTurn,
   selectableOptionIndices,
+  slotOf,
 } from '../engine/resolve'
 import { filterEvents } from '../engine/sampler'
 import { hashSeed, mulberry32 } from '../engine/rng'
@@ -300,7 +301,21 @@ for (const [id, pack] of Object.entries(runtime)) {
       let guard = 0
       while (st.turn <= pack.milestones.length && guard++ < 40) {
         const avail = availableActions(st, pack).map((a) => a.id)
-        const acts = strategy.filter((x) => avail.includes(x)).slice(0, st.ap)
+        // 分层去重（ADR 0011）：策略给的是一串候选 id，直接 slice 可能取到
+        // 两个主线（['study','coding']），runTurn 会抛「一回合只能定一个主线」。
+        // 这里按 slot 各取第一个，最多 ap 个。
+        const acts: string[] = []
+        const usedSlots = new Set<string>()
+        for (const x of strategy) {
+          if (acts.length >= st.ap) break
+          if (!avail.includes(x)) continue
+          const action = pack.actions.find((a) => a.id === x)
+          if (!action) continue
+          const slot = slotOf(action)
+          if (usedSlots.has(slot)) continue
+          usedSlots.add(slot)
+          acts.push(x)
+        }
         const result = runTurn(st, acts.length > 0 ? acts : [avail[0]], pack)
         st = result.state
         for (const e of result.events) {
@@ -345,6 +360,12 @@ for (const [id, pack] of Object.entries(runtime)) {
 
 // ---------- 5. Flag 引用与结局可达 ----------
 console.log('[5/6] Flag 引用与结局可达')
+/**
+ * 引擎内部维护的 flag：不在任何 JSON 里声明 `addFlags`，但由 resolve.ts 在
+ * endTurn / runTurn 里更新。校验「flag 有没有写入方」时必须把它们算进去，
+ * 否则「账户见底」这类依赖引擎计数的结局会被误报成永远不可达。
+ */
+const ENGINE_FLAGS = new Set(['debt_turns'])
 /** 全专业累计用到的行李 id：跨专业判断死行李，避免每个专业重复报同一件 */
 const usedItems = new Set<string>()
 /** 行李池是 common 专属，与专业无关，循环外算一次 */
@@ -368,6 +389,9 @@ for (const [id, p] of Object.entries(packs)) {
       Object.keys((t as any).addFlags ?? {}).forEach((f) => written.add(f))
     }
   }
+  // 引擎自己维护的 flag（不在任何 JSON 里写，由 resolve.ts 的 endTurn 更新）。
+  // 不列进来会被误报成「永远不可能满足」——它确实没有任何事件/行动写入。
+  for (const f of ENGINE_FLAGS) written.add(f)
 
   for (const e of events) {
     collectFlags(e.condition, referenced)
