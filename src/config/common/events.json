@@ -672,6 +672,62 @@
           "effects": { "social": 2, "energy": 2 }
         }
       ]
+    },
+    {
+      "id": "rand_lost_wallet",
+      "title": "钱包不见了",
+      "description": "回宿舍摸口袋，钱包不在。翻了三遍书包，又想了一遍今天走过的路，还是没印象。",
+      "termType": "term",
+      "turnRange": [1, 16],
+      "priority": "flavor",
+      "weight": 2,
+      "repeatable": true,
+      "cooldown": 4,
+      "options": [
+        {
+          "text": "沿原路回去找一遍",
+          "feedback": "在食堂窗口底下，被座椅腿压着。",
+          "effects": { "energy": -4, "research": 1 }
+        },
+        {
+          "text": "先在群里问一声",
+          "feedback": "半个小时后有人回复：在我这，明天给你。",
+          "effects": { "social": 2, "energy": -2 }
+        },
+        {
+          "text": "算了，先补办",
+          "feedback": "跑了两趟后勤，补卡花了五十，但心里踏实了。",
+          "effects": { "money": -50, "energy": 2 }
+        }
+      ]
+    },
+    {
+      "id": "rand_teacher_office_hour",
+      "title": "被老师叫住",
+      "description": "下课收拾东西时，任课老师走过来：「你上次那个作业，思路挺特别的。有空到我办公室聊聊？」",
+      "termType": "term",
+      "turnRange": [3, 14],
+      "priority": "flavor",
+      "weight": 2,
+      "repeatable": true,
+      "cooldown": 5,
+      "options": [
+        {
+          "text": "下午就去，认真聊一节课",
+          "feedback": "老师讲了他读博时踩过的坑，还留了一份书单。",
+          "effects": { "research": 4, "energy": -3 }
+        },
+        {
+          "text": "去，但只待十分钟",
+          "feedback": "问了两句就走，老师没说什么。",
+          "effects": { "research": 1, "social": 1 }
+        },
+        {
+          "text": "说自己这周太忙",
+          "feedback": "老师点点头，说下次吧。",
+          "effects": { "energy": 2, "social": -1 }
+        }
+      ]
     }
   ]
 }

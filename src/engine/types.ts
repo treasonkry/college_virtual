@@ -76,6 +76,31 @@ export interface EventConfig {
   options: Option[]
 }
 
+/**
+ * 检定结果的一档（用于竞赛这类「分档」而非「成败」的判定）。
+ *
+ * 为什么不复用 difficulty/onSuccess：竞赛的真实结果是「拿了什么奖」，
+ * 二元成败会丢掉「差一点」和「大胜」之间的差别。分档还能让高属性玩家
+ * 的收益曲线更平滑——一等奖概率随属性上升，而不是在某个阈值处突变。
+ */
+export interface CheckTier {
+  /** 玩家看到的档位名，如「一等奖」「未获奖」 */
+  label: string
+  /**
+   * 基础权重（属性 50 时的相对权重）。
+   * 注意它不是概率：所有档位的权重会被归一化，配置时只保证相对大小即可。
+   */
+  baseChance: number
+  /** 属性每高出 50 一点，该档权重的增量；可为负（属性越高，差档权重越小） */
+  perStat?: number
+  /** 该档才结算的属性收益 */
+  effects?: Partial<Record<StatKey, number>>
+  /** 该档才写入的 flag */
+  addFlags?: Record<string, number>
+  /** 该档的金钱变化（奖金为正）。与属性收益分开，因为它不乘精力倍率 */
+  money?: number
+}
+
 export interface ActionConfig {
   id: string
   name: string
@@ -86,14 +111,22 @@ export interface ActionConfig {
   unlockCondition?: Condition
   /** 必定获得的属性收益（不需要检定的小事） */
   effects?: Partial<Record<StatKey, number>>
-  /** 需要检定的行动（竞赛 / 实习 / 保研），成功率由引擎的 check() 算 */
+  /**
+   * 需要检定的行动。两种形态二选一：
+   * - `difficulty` + `onSuccess`：成败二元（实习、进实验室）
+   * - `tiers`：分档结果（竞赛、评奖）
+   * 两者都给时 `tiers` 优先，`difficulty` 被忽略。
+   */
   check?: {
     stat: StatKey
-    difficulty: number
+    /** 成败二元的难度；与 tiers 二选一 */
+    difficulty?: number
     /** 检定成功才结算的属性收益 */
     onSuccess?: Partial<Record<StatKey, number>>
     /** 检定成功才写入的 flag（「拿到 offer」这类事实不能写在行动级 addFlags 上） */
     addFlags?: Record<string, number>
+    /** 分档结果；与 difficulty 二选一 */
+    tiers?: CheckTier[]
   }
   addFlags?: Record<string, number>
   /** 供抽样权重与「同类事件抑制」使用的标签 */

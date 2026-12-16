@@ -2,7 +2,16 @@
   <view class="stats">
     <view v-for="s in stats" :key="s.key" class="stat">
       <text class="stat-name">{{ s.label }}</text>
-      <text class="stat-num">{{ display(s.key) }}</text>
+      <view class="num-row">
+        <text class="stat-num" :class="flashClass(s.key)">{{ display(s.key) }}</text>
+        <!--
+          变化浮字：数值刚变过就飘一下 +0.1 / -5。
+          900ms 后自动消失（见 FLASH_MS 与 setFlash 的定时器），不常驻以免遮挡。
+          走辅助函数而不是在模板里写 flash[s.key]!.text ——
+          模板里的 `!` 是 TypeScript 非空断言，mp-weixin 生成 WXML 时会编译失败。
+        -->
+        <text v-if="flashText(s.key)" class="delta" :class="flashClass(s.key)">{{ flashText(s.key) }}</text>
+      </view>
       <!-- 只有量纲正常的维度才画进度条：金钱的 [min,max] 跨度极大，画条没有意义 -->
       <view v-if="hasBar(s)" class="bar">
         <view class="bar-fill" :style="{ width: ratio(s) + '%' }" />
@@ -16,7 +25,12 @@
  * 六维属性展示。纯展示组件：不读 store，不写规则。
  * 进度条只在数值区间可控的维度上出现（energy / gpa / 三个成长属性），
  * money 的区间是 -99999~999999，画条没有意义，直接显示数字。
+ *
+ * 变化高亮：自己 watch `values` 并保存上一帧快照。
+ * 为什么不靠父组件传「上一次的值」：父组件有三个（turn / ending / 将来更多），
+ * 每个都维护一份快照会重复且容易漏。组件内部自洽更省事。
  */
+import { onBeforeUnmount, reactive, watch } from 'vue'
 import type { StatDef, StatKey } from '../engine/types'
 
 const props = defineProps<{
@@ -26,6 +40,73 @@ const props = defineProps<{
 
 /** 区间跨度超过这个值就不画条（当前只有 money 命中） */
 const BAR_SPAN_LIMIT = 200
+
+/** 浮字保留时长，与 CSS transition 大致对齐 */
+const FLASH_MS = 900
+
+interface Flash {
+  text: string
+  dir: 'up' | 'down'
+}
+
+const flash = reactive<Partial<Record<StatKey, Flash>>>({})
+
+/** 上一帧快照；首帧为 null，避免进场时满屏乱闪 */
+let prev: Partial<Record<StatKey, number>> | null = null
+
+const timers: Partial<Record<StatKey, ReturnType<typeof setTimeout>>> = {}
+
+function setFlash(key: StatKey, delta: number) {
+  const rounded = Math.round(delta * 100) / 100
+  if (rounded === 0) return
+  flash[key] = { text: rounded > 0 ? `+${rounded}` : `${rounded}`, dir: rounded > 0 ? 'up' : 'down' }
+  if (timers[key]) clearTimeout(timers[key])
+  timers[key] = setTimeout(() => {
+    delete flash[key]
+    delete timers[key]
+  }, FLASH_MS)
+}
+
+watch(
+  () => props.values,
+  (now) => {
+    if (!now) {
+      prev = null
+      return
+    }
+    // 首帧只记录，不闪
+    if (prev) {
+      for (const s of props.stats) {
+        const a = prev[s.key]
+        const b = now[s.key]
+        if (typeof a === 'number' && typeof b === 'number' && a !== b) setFlash(s.key, b - a)
+      }
+    }
+    prev = { ...now }
+  },
+  { deep: true, immediate: true }
+)
+
+onBeforeUnmount(() => {
+  for (const key of Object.keys(timers) as StatKey[]) {
+    if (timers[key]) clearTimeout(timers[key])
+  }
+})
+
+function flashClass(key: StatKey): string {
+  const f = flash[key]
+  if (!f) return ''
+  return f.dir === 'up' ? 'flash-up' : 'flash-down'
+}
+
+/**
+ * 浮字文案。空串表示不显示（模板 v-if 判空）。
+ * 不在模板里写 `flash[s.key]!.text`：非空断言是 TypeScript 语法，
+ * mp-weixin 生成 WXML 时编译不过这关（H5 恰好能容忍，所以只在真机上暴露）。
+ */
+function flashText(key: StatKey): string {
+  return flash[key]?.text ?? ''
+}
 
 function hasBar(s: StatDef): boolean {
   return s.max - s.min <= BAR_SPAN_LIMIT
@@ -68,11 +149,48 @@ function display(key: StatKey): string {
   font-size: 22rpx;
   color: #8a8f99;
 }
-.stat-num {
+.num-row {
+  display: flex;
+  align-items: baseline;
   margin-top: 6rpx;
+}
+.stat-num {
   font-size: 32rpx;
   font-weight: 600;
   color: #1f2329;
+  transition: color 0.3s ease;
+}
+.stat-num.flash-up {
+  color: #1a7f37;
+}
+.stat-num.flash-down {
+  color: #d93025;
+}
+.delta {
+  margin-left: 8rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  animation: float-up 0.9s ease-out;
+}
+.delta.up {
+  color: #1a7f37;
+}
+.delta.down {
+  color: #d93025;
+}
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(6rpx);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10rpx);
+  }
 }
 .bar {
   margin-top: 10rpx;

@@ -64,6 +64,13 @@
       "cardId": "card_engineering_path"
     },
     {
+      "id": "ending_debt",
+      "name": "负债四年",
+      "priority": 45,
+      "condition": { "all": [{ "flag": "loan_count", "min": 3 }] },
+      "cardId": "card_debt"
+    },
+    {
       "id": "ending_grad_normal",
       "name": "顺利毕业",
       "fallback": true,

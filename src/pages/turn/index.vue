@@ -1,13 +1,31 @@
 <template>
   <view class="page">
-    <!-- 阶段一：选行动 -->
-    <view v-if="store.phase === 'action'">
+    <!--
+      回合头与六维常驻：放在阶段分支之外，两个阶段都能看到。
+      一是玩家在选选项时也需要知道自己的状态；
+      二是 StatBar 靠「前后两帧对比」触发浮动数字，只挂在 action 阶段的话，
+      选项带来的属性变化（发生在 option 阶段）永远闪不出来。
+      条件必须带上 store.state：否则 idle（H5 直接打开本页 / HMR 后 store 被重置）
+      会渲染出「第 / 16 回合」这种空值。ended 阶段也不显示。
+    -->
+    <template v-if="store.state && store.phase !== 'ended'">
       <view class="head">
-        <view class="head-turn">第 {{ store.state?.turn }} / 16 回合</view>
+        <view class="head-turn">第 {{ store.state.turn }} / 16 回合</view>
         <view class="head-label">{{ store.turnLabel }}</view>
       </view>
 
-      <StatBar :stats="store.pack?.stats ?? []" :values="store.state?.stats" />
+      <StatBar :stats="store.pack?.stats ?? []" :values="store.state.stats" />
+    </template>
+
+    <!-- 阶段一：选行动 -->
+    <view v-if="store.phase === 'action'">
+      <!-- 精力四档可见化：玩家要能预期「再点一下会不会掉档」 -->
+      <EnergyGauge
+        v-if="energyDef"
+        :value="store.state?.stats.energy ?? 0"
+        :max="energyDef.max"
+        :multiplier="store.multiplier"
+      />
 
       <ActionPanel
         :actions="store.actions"
@@ -15,10 +33,22 @@
         :multiplier="store.multiplier"
         :ap="store.state?.ap ?? 2"
         :title="`这回合做什么（最多 ${store.state?.ap ?? 2} 项）`"
+        :state="store.state"
+        :stat-defs="store.pack?.stats ?? []"
         @toggle="toggle"
       />
 
-      <button class="primary" :disabled="picked.length === 0" @click="confirm">确认这回合</button>
+      <button class="primary" @click="confirm">
+        {{ picked.length === 0 ? '这学期先不安排' : '确认这回合' }}
+      </button>
+      <!--
+        允许 0 个行动（ADR 0009）：runTurn 本来就允许空数组，之前是页面把这扇门关上了。
+        代价必须说清楚，否则玩家会以为是「免费跳过」——精力省下来了，但属性一点没涨，
+        固定支出照扣。
+      -->
+      <view v-if="picked.length === 0" class="skip-hint">
+        不选任何安排：精力省下来，属性不会涨，固定支出照扣。事件照常发生。
+      </view>
       <view v-if="store.error" class="error">{{ store.error }}</view>
     </view>
 
@@ -50,7 +80,20 @@
           :class="{ picked: store.chosenOption === o.index, dim: store.chosenOption !== null && store.chosenOption !== o.index }"
           @click="store.chooseOption(o.index)"
         >
-          {{ o.text }}
+          <view class="option-text">{{ o.text }}</view>
+          <!--
+            倾向标签：只给方向不给数字。
+            给数字会把选择变成算术，「这个加得多选这个」；给方向才保留取舍。
+          -->
+          <view v-if="o.tags.length || o.needItem" class="option-tags">
+            <text
+              v-for="(t, i) in o.tags"
+              :key="i"
+              class="tag"
+              :class="t.dir"
+            >{{ t.text }}</text>
+            <text v-if="o.needItem" class="tag item">需要：{{ o.needItem }}</text>
+          </view>
         </view>
       </view>
 
@@ -62,12 +105,26 @@
       <view v-if="store.error" class="error">{{ store.error }}</view>
     </view>
 
-    <!-- 兜底：H5 浏览器返回到本页时局面已经结束（phase='ended'），前两个分支都不命中 -->
+    <!--
+      兜底：两种可能
+      ① ended —— H5 浏览器返回到本页时局面已经结束（store 里还留着结局）
+      ② idle  —— 直接打开本页 / 热更新后 store 被重置，根本没有牌局
+      两者的动作不同，文案不能共用：「这一届已经走完了」在 ② 里是假话。
+    -->
     <view v-else class="ended">
-      <view class="ended-title">这一届已经走完了</view>
-      <button class="primary" @click="toEnding">看结局</button>
+      <view class="ended-title">{{ store.phase === 'ended' ? '这一届已经走完了' : '没有正在进行的这一届' }}</view>
+      <button v-if="store.phase === 'ended'" class="primary" @click="toEnding">看结局</button>
       <button class="ghost" @click="toHome">换一届新开局</button>
     </view>
+
+    <!-- 学年小结：跨年时插一屏，把 16 回合切成 4 段 -->
+    <YearSummary
+      v-if="summaryGrade !== null"
+      :grade="summaryGrade"
+      :state="store.state"
+      :pack="store.pack"
+      @close="closeSummary"
+    />
   </view>
 </template>
 
@@ -78,9 +135,17 @@ import { evalCond } from '../../engine/condition'
 import StatBar from '../../components/StatBar.vue'
 import EventCard from '../../components/EventCard.vue'
 import ActionPanel from '../../components/ActionPanel.vue'
+import EnergyGauge from '../../components/EnergyGauge.vue'
+import YearSummary from '../../components/YearSummary.vue'
+import { effectTags, itemName } from '../../components/display'
 
 const store = useGameStore()
 const picked = ref<string[]>([])
+/** 正在展示小结的学年（1/2/3）；null 表示不展示 */
+const summaryGrade = ref<number | null>(null)
+
+/** 精力上限：优先取配置，配置缺失时退回 100（与 stats.json 默认值一致） */
+const energyDef = computed(() => store.pack?.stats.find((s) => s.key === 'energy') ?? null)
 
 /**
  * 只展示「当前真的能选」的选项。
@@ -94,8 +159,17 @@ const visibleOptions = computed(() => {
   const state = store.state
   if (!event || !state) return []
   const owned = state.items ?? []
+  const items = store.pack?.items ?? []
   return event.options
-    .map((o, index) => ({ text: o.text, index, requireItem: o.requireItem, condition: o.condition }))
+    .map((o, index) => ({
+      text: o.text,
+      index,
+      requireItem: o.requireItem,
+      condition: o.condition,
+      tags: effectTags(o.effects),
+      // 走到这里说明玩家已经持有该行李，显示它是在解释「这个选项为什么出现」
+      needItem: o.requireItem ? itemName(o.requireItem, items) : '',
+    }))
     .filter((o) => !o.requireItem || owned.includes(o.requireItem))
     .filter((o) => !o.condition || evalCond(o.condition, state))
 })
@@ -117,15 +191,36 @@ function toggle(id: string) {
 }
 
 function confirm() {
-  if (picked.value.length === 0) return
+  // 允许空数组：不选任何安排也是一个合法的选择（省精力但不涨属性）。
+  // 引擎的 runTurn 只校验「不超过 ap」，0 个是允许的，不需要在这里拦。
   store.playTurn([...picked.value])
   picked.value = []
 }
 
+/** 学年从 milestones 表读，不靠 turn/4 硬算 —— 16 回合结构若调整，这里自动跟上 */
+function gradeOf(turn: number): number {
+  return store.pack?.milestones.find((m) => m.turn === turn)?.grade ?? 0
+}
+
 function next() {
+  const before = store.state?.turn ?? 0
   // 节点回合有两个事件：nextStep 自己判断是翻页还是推进回合
   store.nextStep()
-  if (store.phase === 'ended') toEnding()
+  if (store.phase === 'ended') {
+    toEnding()
+    return
+  }
+  const after = store.state?.turn ?? 0
+  // 只有真的推进了回合、且跨了学年，才插小结
+  if (after > before) {
+    const from = gradeOf(before)
+    const to = gradeOf(after)
+    if (to > from && from >= 1 && from <= 3) summaryGrade.value = from
+  }
+}
+
+function closeSummary() {
+  summaryGrade.value = null
 }
 
 function toEnding() {
@@ -178,13 +273,37 @@ onMounted(() => {
 .card.picked {
   border-color: #1f2329;
 }
-.option {
+.option-text {
   font-size: 28rpx;
   line-height: 1.6;
   color: #1f2329;
 }
 .option.dim {
   opacity: 0.45;
+}
+.option-tags {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12rpx;
+}
+.tag {
+  font-size: 20rpx;
+  line-height: 1.6;
+  border-radius: 8rpx;
+  padding: 2rpx 10rpx;
+  margin: 0 10rpx 6rpx 0;
+}
+.tag.up {
+  color: #1a7f37;
+  background: #eaf5ee;
+}
+.tag.down {
+  color: #b25a00;
+  background: #fdf3e7;
+}
+.tag.item {
+  color: #5f6673;
+  background: #eef0f4;
 }
 .feedback {
   font-size: 26rpx;
@@ -249,5 +368,11 @@ onMounted(() => {
   margin-top: 20rpx;
   font-size: 26rpx;
   color: #d93025;
+}
+.skip-hint {
+  margin-top: 16rpx;
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: #8a8f99;
 }
 </style>

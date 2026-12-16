@@ -10,8 +10,9 @@
  *
  * 读不到合法属性值时抛错（见 statValue）：NaN 会一路流到玩家看到的「成功率 NaN%」。
  */
-import type { GameState, StatKey } from './types'
+import type { CheckTier, GameState, StatKey } from './types'
 import type { Rng } from './rng'
+import { weightedIndex } from './rng'
 
 /** 基础成功率（属性 50、难度 0 时的起点） */
 const BASE = 0.9
@@ -76,4 +77,58 @@ export function checkProbability(s: GameState, i: CheckInput): number {
 export function rollCheck(s: GameState, i: CheckInput, rng: Rng): CheckResult {
   const p = checkProbability(s, i)
   return { pass: rng() < p, p }
+}
+
+/* ------------------------------------------------------------------
+ * 分档检定（竞赛 / 评奖）
+ *
+ * 与上面的 rollCheck 并列，不是替代：成败二元仍用 rollCheck，
+ * 「拿了什么奖」用 rollTiers。两者共用 statValue / energyTierMod，
+ * 保证「同一个人在同一状态下，属性读数一致」。
+ * ------------------------------------------------------------------ */
+
+export interface TierInput {
+  stat: StatKey
+  tiers: CheckTier[]
+}
+
+/** 每档的实际概率（已归一化）。UI 直接展示这个，不要在前端再算一遍。 */
+export interface TierChance {
+  label: string
+  chance: number
+}
+
+/**
+ * 算各档概率，不掷骰。
+ *
+ * 权重 = baseChance + (属性 - 50) × perStat，负值截断为 0（不能有负概率）。
+ * **不乘精力档位修正**：精力影响的是「发挥」，在分档里已经通过属性差体现，
+ * 再乘一次会让低精力玩家的概率分布塌缩得过于极端（实测过，全部挤到「未获奖」）。
+ * 这是刻意的取舍，不是遗漏。
+ */
+export function tierChances(s: GameState, i: TierInput): TierChance[] {
+  const stat = statValue(s, i.stat)
+  const weights = i.tiers.map((t) => Math.max(0, t.baseChance + (stat - 50) * (t.perStat ?? 0)))
+  const total = weights.reduce((a, b) => a + b, 0)
+  return i.tiers.map((t, idx) => ({
+    label: t.label,
+    chance: total > 0 ? weights[idx] / total : 1 / i.tiers.length,
+  }))
+}
+
+export interface TierResult {
+  /** 命中的档位下标 */
+  index: number
+  /** 该档位 */
+  tier: CheckTier
+  /** 各档概率，调用方拿去做日志或文案 */
+  chances: TierChance[]
+}
+
+/** 掷档。权重全为 0 时退化为等概率（与 weightedIndex 的兜底一致）。 */
+export function rollTiers(s: GameState, i: TierInput, rng: Rng): TierResult {
+  const chances = tierChances(s, i)
+  const weights = chances.map((c) => c.chance)
+  const index = weightedIndex(weights, rng)
+  return { index, tier: i.tiers[index], chances }
 }

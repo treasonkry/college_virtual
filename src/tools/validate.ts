@@ -349,6 +349,10 @@ for (const [id, p] of Object.entries(packs)) {
     Object.keys(a.addFlags ?? {}).forEach((f) => written.add(f))
     // 检定成功才写的 flag 也算写入方，否则会被误报成「永远不可能满足」
     Object.keys(a.check?.addFlags ?? {}).forEach((f) => written.add(f))
+    // 分档检定的每一档都可能写 flag，同样要算写入方
+    for (const t of a.check?.tiers ?? []) {
+      Object.keys((t as any).addFlags ?? {}).forEach((f) => written.add(f))
+    }
   }
 
   for (const e of events) {
@@ -388,6 +392,34 @@ for (const [id, p] of Object.entries(packs)) {
       if (!itemPool.has(iid)) {
         fail(`${id}: 条件里引用了不存在的行李 "${iid}"（该条件永远不成立）`)
       }
+    }
+  }
+
+  // 分档检定的语义检查：schema 只挡了「至少 2 档」，这里补三类运行时会算错的配置。
+  for (const a of actions) {
+    const tiers = a.check?.tiers
+    if (!tiers || tiers.length === 0) continue
+
+    // 1) 所有档位 baseChance 全 0：概率会退化成等分，作者大概率把「概率」当「权重」写错了
+    if (tiers.every((t: any) => (t.baseChance ?? 0) === 0)) {
+      fail(`${id}: 行动 ${a.id} 的所有档位 baseChance 都是 0，概率会退化成等分。至少要有一档 > 0`)
+    }
+
+    // 2) 所有档位都没收益也没钱：抽了档但什么也不发生，玩家会觉得白点
+    const anyReward = tiers.some(
+      (t: any) =>
+        Object.keys(t.effects ?? {}).length > 0 ||
+        Object.keys(t.addFlags ?? {}).length > 0 ||
+        typeof t.money === 'number'
+    )
+    if (!anyReward) {
+      warn(`${id}: 行动 ${a.id} 的分档里没有任何档位给收益/flag/金钱，玩家抽完什么也不会发生`)
+    }
+
+    // 3) 同名档位：概率会分开算，但玩家看到两个「三等奖」会以为显示错了
+    const labels = tiers.map((t: any) => t.label)
+    if (new Set(labels).size !== labels.length) {
+      fail(`${id}: 行动 ${a.id} 的分档有重名档位（${labels.join(' / ')}），玩家无法区分`)
     }
   }
 

@@ -61,6 +61,43 @@ export const EventSchema = z
     }
   })
 
+const StatRecord = z.record(statKey, z.number())
+
+/** 分档检定的一档（竞赛 / 评奖）。见 engine/types.ts 的 CheckTier 说明。 */
+export const CheckTierSchema = z.object({
+  label: z.string().min(1),
+  baseChance: z.number().min(0),
+  perStat: z.number().optional(),
+  effects: StatRecord.optional(),
+  addFlags: z.record(z.string(), z.number()).optional(),
+  money: z.number().optional(),
+})
+
+/**
+ * 检定。两种形态二选一：
+ * - difficulty + onSuccess：成败二元
+ * - tiers：分档结果（>= 2 档）
+ * 都没给会在 superRefine 里报错——静默允许会让行动点了没反应。
+ */
+export const CheckSchema = z
+  .object({
+    stat: statKey,
+    difficulty: z.number().optional(),
+    onSuccess: StatRecord.optional(),
+    addFlags: z.record(z.string(), z.number()).optional(),
+    tiers: z.array(CheckTierSchema).min(2).optional(),
+  })
+  .superRefine((c, ctx) => {
+    const hasTiers = Array.isArray(c.tiers) && c.tiers.length > 0
+    if (!hasTiers && typeof c.difficulty !== 'number') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'check 必须提供 difficulty（成败二元）或 tiers（分档）之一',
+        path: ['difficulty'],
+      })
+    }
+  })
+
 export const ActionSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -68,15 +105,8 @@ export const ActionSchema = z.object({
   money: z.number().optional(),
   unlockTurn: z.number().int().min(1).max(16),
   unlockCondition: ConditionSchema.optional(),
-  effects: z.record(statKey, z.number()).optional(),
-  check: z
-    .object({
-      stat: statKey,
-      difficulty: z.number(),
-      onSuccess: z.record(statKey, z.number()).optional(),
-      addFlags: z.record(z.string(), z.number()).optional(),
-    })
-    .optional(),
+  effects: StatRecord.optional(),
+  check: CheckSchema.optional(),
   addFlags: z.record(z.string(), z.number()).optional(),
   tags: z.array(z.string()).optional(),
 })

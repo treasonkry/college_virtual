@@ -24,6 +24,7 @@
       "energy": -10,
       "money": -100,
       "unlockTurn": 1,
+      "unlockCondition": { "stat": "money", "op": ">=", "value": 100 },
       "effects": { "social": 6 },
       "tags": ["社交"]
     },
@@ -42,7 +43,38 @@
       "energy": -20,
       "money": -200,
       "unlockTurn": 5,
-      "check": { "stat": "engineering", "difficulty": 50, "onSuccess": { "engineering": 8, "research": 4 } },
+      "unlockCondition": { "stat": "money", "op": ">=", "value": 200 },
+      "check": {
+        "stat": "engineering",
+        "tiers": [
+          {
+            "label": "一等奖",
+            "baseChance": 0.04,
+            "perStat": 0.005,
+            "money": 600,
+            "effects": { "engineering": 8, "research": 4 }
+          },
+          {
+            "label": "二等奖",
+            "baseChance": 0.1,
+            "perStat": 0.007,
+            "money": 300,
+            "effects": { "engineering": 5, "research": 3 }
+          },
+          {
+            "label": "三等奖",
+            "baseChance": 0.26,
+            "perStat": 0.005,
+            "money": 100,
+            "effects": { "engineering": 3, "research": 1 }
+          },
+          {
+            "label": "未获奖",
+            "baseChance": 0.6,
+            "perStat": -0.01
+          }
+        ]
+      },
       "tags": ["竞赛", "冲刺"]
     },
     {
@@ -63,6 +95,7 @@
       "name": "备战考研",
       "energy": -25,
       "unlockTurn": 11,
+      "unlockCondition": { "turn": [11, 13] },
       "effects": { "research": 5 },
       "addFlags": { "track_kaoyan": 1 },
       "tags": ["考研", "冲刺"]
@@ -90,6 +123,17 @@
       "money": 800,
       "unlockTurn": 1,
       "tags": ["赚钱"]
+    },
+    {
+      "id": "loan",
+      "name": "借钱周转",
+      "energy": 0,
+      "money": 2000,
+      "unlockTurn": 1,
+      "unlockCondition": { "stat": "money", "op": "<", "value": 0 },
+      "effects": { "social": -3 },
+      "addFlags": { "loan_count": 1 },
+      "tags": ["求生"]
     }
   ]
 }

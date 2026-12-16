@@ -12,7 +12,7 @@ import type { ActionConfig, EventConfig, GameState, RuntimePack, StatKey } from 
 import { turnRng } from './rng'
 import { pickEvents } from './sampler'
 import { evalCond } from './condition'
-import { rollCheck } from './check'
+import { rollCheck, rollTiers } from './check'
 
 /* ------------------------------------------------------------------
  * 数值常量：全部是「建议值·待标定」，M5 由万局模拟反向定稿
@@ -218,19 +218,34 @@ export function runTurn(s: GameState, actionIds: string[], pack: RuntimePack): T
     applyEffects(next, action.effects, mult, pack)
     addFlags(next, action.addFlags)
 
-    // 需要检定的行动：成功才给 onSuccess 收益。slot = 1 + 行动下标，
-    // 保证同一回合的多次检定互不串号，且同种子可复现。
+    // 需要检定的行动。slot = 1 + 行动下标，保证同一回合的多次检定互不串号，
+    // 且同种子可复现。两种形态二选一：
+    //   tiers —— 分档结果（竞赛/评奖），报「三等奖」而不是「成功/没成」
+    //   difficulty —— 成败二元（实习/进实验室），成功才给 onSuccess
     if (action.check) {
-      const result = rollCheck(
-        next,
-        { stat: action.check.stat, difficulty: action.check.difficulty },
-        turnRng(s.seed, s.turn, 1 + i)
-      )
-      if (result.pass) {
-        applyEffects(next, action.check.onSuccess, mult, pack)
-        addFlags(next, action.check.addFlags)
+      if (action.check.tiers && action.check.tiers.length > 0) {
+        const result = rollTiers(
+          next,
+          { stat: action.check.stat, tiers: action.check.tiers },
+          turnRng(s.seed, s.turn, 1 + i)
+        )
+        // 档位收益与二元成功一样，乘精力倍率；money 在 applyEffects 里自动免乘
+        applyEffects(next, result.tier.effects, mult, pack)
+        addFlags(next, result.tier.addFlags)
+        if (typeof result.tier.money === 'number') addStat(next, 'money', result.tier.money, pack)
+        lines.push(`${action.name}：${result.tier.label}`)
+      } else {
+        const result = rollCheck(
+          next,
+          { stat: action.check.stat, difficulty: action.check.difficulty ?? 50 },
+          turnRng(s.seed, s.turn, 1 + i)
+        )
+        if (result.pass) {
+          applyEffects(next, action.check.onSuccess, mult, pack)
+          addFlags(next, action.check.addFlags)
+        }
+        lines.push(`${action.name}：${result.pass ? '成功' : '没成'}（成功率 ${Math.round(result.p * 100)}%）`)
       }
-      lines.push(`${action.name}：${result.pass ? '成功' : '没成'}（成功率 ${Math.round(result.p * 100)}%）`)
     }
   }
 
