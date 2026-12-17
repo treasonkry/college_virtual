@@ -22,7 +22,6 @@ import {
   resolveOption,
   runTurn,
   selectableOptionIndices,
-  slotOf,
 } from '../engine/resolve'
 import { filterEvents } from '../engine/sampler'
 import { hashSeed, mulberry32 } from '../engine/rng'
@@ -229,7 +228,7 @@ for (const [id, p] of Object.entries(packs)) {
     }
   }
   // 剧情线的第 2 幕起不该带 gateTurn：带了就变成「关不掉的假选择」，玩家的 close 失效。
-  // 节点回合必须由中立事件承接，剧情线只在第二槽位由线锁推进（见 sampler.pickEvents）。
+  // 节点回合必须由中立事件承接，剧情线只在后续事件位由线锁推进（见 sampler.drawNextEvent）。
   // 现阶段是 warn 而不是 fail：cs_study / cs_career 两条线还没拆，等补齐中立节点事件后改 fail。
   for (const e of [...(commonEvents?.events ?? []), ...p.events.events]) {
     if (typeof e.step === 'number' && e.step >= 2 && typeof (e as any).gateTurn === 'number') {
@@ -243,6 +242,16 @@ for (const [id, p] of Object.entries(packs)) {
     if (e.repeatable && typeof e.cooldown !== 'number') {
       warn(`${id}: 事件 ${e.id} 声明了 repeatable 但没有 cooldown，可能连续重复`)
     }
+  }
+  // 精力恢复供给（ADR 0014）：`rest` 删除后，恢复精力只能靠事件选项。
+  // 若没有任何「可重复 + 带 energy > 0 选项」的事件，玩家的精力只靠 endTurn 的固定恢复，
+  // 每回合实际只能点 1~2 个活动 —— 这不是崩，但会让属性天花板静默掉一大截，
+  // 而且从 validate 的其他规则里完全看不出来。
+  const recoveryEvents = [...(commonEvents?.events ?? []), ...p.events.events].filter(
+    (e) => e.repeatable && e.options.some((o: any) => (o.effects?.energy ?? 0) > 0)
+  )
+  if (recoveryEvents.length === 0) {
+    fail(`${id}: 没有任何「可重复 + 带精力恢复选项」的事件，而 rest 行动已删除（ADR 0014）—— 精力将无处恢复`)
   }
 }
 
@@ -287,9 +296,9 @@ for (const [id, pack] of Object.entries(runtime)) {
  */
 const SIM_GAMES = 120
 const SIM_STRATEGIES: string[][] = [
-  ['study', 'coding', 'rest'],
+  ['study', 'coding'],
   ['coding', 'cs_oj', 'parttime'],
-  ['kaoyan', 'club', 'rest'],
+  ['intern', 'contest', 'outsource'],
 ]
 for (const [id, pack] of Object.entries(runtime)) {
   const seen = new Set<string>()
@@ -301,20 +310,20 @@ for (const [id, pack] of Object.entries(runtime)) {
       let guard = 0
       while (st.turn <= pack.milestones.length && guard++ < 40) {
         const avail = availableActions(st, pack).map((a) => a.id)
-        // 分层去重（ADR 0011）：策略给的是一串候选 id，直接 slice 可能取到
-        // 两个主线（['study','coding']），runTurn 会抛「一回合只能定一个主线」。
-        // 这里按 slot 各取第一个，最多 ap 个。
+        // 按策略顺序取前 ap 个可用行动。ADR 0014 之后没有分层，
+        // 不再需要「按槽位各取一个」的去重逻辑。
+        // 但仍要排除「精力不够付」的候选：availableActions 只看解锁条件，
+        // 而 runTurn 里精力不足会直接抛错（ADR 0012 §3.3 的明确拒绝）。
         const acts: string[] = []
-        const usedSlots = new Set<string>()
+        let energy = st.stats.energy
         for (const x of strategy) {
           if (acts.length >= st.ap) break
           if (!avail.includes(x)) continue
-          const action = pack.actions.find((a) => a.id === x)
-          if (!action) continue
-          const slot = slotOf(action)
-          if (usedSlots.has(slot)) continue
-          usedSlots.add(slot)
+          const a = pack.actions.find((y) => y.id === x)
+          if (!a) continue
+          if (a.energy < 0 && energy + a.energy < 0) continue
           acts.push(x)
+          energy += a.energy
         }
         const result = runTurn(st, acts.length > 0 ? acts : [avail[0]], pack)
         st = result.state
@@ -341,7 +350,7 @@ for (const [id, pack] of Object.entries(runtime)) {
  * 剧情线 × 节点回合重叠：非 gate 的线事件若可抽到某个 gate 回合，
  * 那一幕会被节点事件抢占，可能永远不出现。
  *
- * 例外：`step >= 2` 的线事件由节点回合的**第二事件位**承接（`pickEvents` 里线锁优先），
+ * 例外：`step >= 2` 的线事件由节点回合的**后续事件位**承接（`drawNextEvent` 里线锁优先），
  * 不再和 gate 抢第一个槽位，因此不算风险 —— 它们本来就应该落在节点回合上。
  * 只有 step1（开线那一幕）仍按普通事件参与加权轮盘，压在 gate 回合上才会被抢。
  */

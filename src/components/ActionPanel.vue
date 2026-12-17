@@ -1,27 +1,31 @@
 <template>
   <view>
     <!--
-      分层展示（ADR 0011）：一回合 = 1 个主线 + 1 个活动。
-      主线决定这学期的主攻方向，活动是学期内额外参加的事。
-      两组的可选数量各自独立，避免玩家以为「选满了就都不能点了」。
+      ADR 0015：双列网格。单列时 11~15 张卡要滚很久，而每张卡只有
+      「名称 + 代价」两行信息，一列根本填不满。
+      分组仍是单一组（ADR 0014 删了主线层），标题只用来给出上下文与已参加计数。
     -->
-    <view v-for="group in groups" :key="group.slot" class="group">
-      <view class="section-title">
-        <text>{{ group.title }}</text>
-        <text class="section-note">{{ group.note }}</text>
-      </view>
+    <view class="section-title">
+      <text class="title">这学期做什么</text>
+      <text class="note">已参加 {{ picked.length }} 项</text>
+    </view>
 
-      <view class="list">
-        <view
-          v-for="a in group.actions"
-          :key="a.id"
-          class="card action"
-          :class="{ picked: picked.includes(a.id), dim: isDim(a, group.slot) }"
-          @click="onToggle(a.id)"
-        >
-          <view class="action-name">{{ a.name }}</view>
-          <view class="action-cost">{{ costText(a) }}</view>
+    <view class="grid">
+      <view
+        v-for="a in actions"
+        :key="a.id"
+        class="card"
+        :class="{ dim: isDim(a), taken: isTaken(a) }"
+        @click="onToggle(a.id)"
+      >
+        <view class="name">{{ a.name }}</view>
+        <view class="meta">
+          <text v-if="tagOf(a)" class="tag">{{ tagOf(a) }}</text>
+          <text class="cost">{{ costText(a) }}</text>
         </view>
+        <!-- 精力不够时说明原因，否则玩家只看到「点不动」 -->
+        <view v-if="lacksEnergy(a)" class="warn">精力不够</view>
+        <view v-else-if="isTaken(a)" class="warn taken-warn">已参加</view>
       </view>
     </view>
   </view>
@@ -29,52 +33,52 @@
 
 <script setup lang="ts">
 /**
- * 行动面板：按「主线 / 活动」分组 + 预计消耗 + 选中态。
+ * 行动面板：双列网格 + 代价 + 已参加态（ADR 0015 改版）。
  *
- * 刻意**不显示收益**（ADR 0010）：一旦把「工程 +8.8」「成功率 31%」印在按钮上，
- * 玩家就会开始算账而不是凭心选择，这个游戏想让人体会的「四年里你真正在意什么」
- * 就退化成一道优化题。
+ * 刻意**不显示收益**（ADR 0010）：一旦把「工程 +8.8」「成功率 31%」印在卡片上，
+ * 玩家就会开始算账而不是凭心选择。
  *
- * 但仍然显示**代价**（精力 −15 / 金钱 −100）：代价是玩家必须承担的，
- * 不告知等于坑人；收益是选择的结果，应该由玩家在结算后自己发现。
+ * 但显示**代价**（精力 −15 / 金钱 −100）与**精力是否够付**（ADR 0012）：
+ * 活动不限个数，玩家需要一眼看出「还能不能再点一个」。
+ *
+ * 分类标签取 `tags[0]`（学习 / 项目 / 社交 / 科研 / 竞赛 …）：它回答的是
+ * 「这件事属于哪一类」，不是「选它有什么好处」，所以不违反 ADR 0010。
  */
-import { computed } from 'vue'
 import type { ActionConfig } from '../engine/types'
-import { slotOf, type ActionSlot } from '../engine/resolve'
 
 const props = defineProps<{
   actions: ActionConfig[]
-  /** 已选中的行动 id */
+  /** 已参加的活动 id（按顺序） */
   picked: string[]
+  /** 当前精力：用于判断还能不能参加某个活动 */
+  energy: number
 }>()
 
 const emit = defineEmits<{ (e: 'toggle', id: string): void }>()
 
-const TITLES: Record<ActionSlot, { title: string; note: string }> = {
-  mainline: { title: '这学期的主线', note: '选 1 个' },
-  activity: { title: '学期内参加的活动', note: '可选 1 个' },
+/** 精力不够付这个行动（只对消耗型判断；恢复型 energy > 0 永远够） */
+function lacksEnergy(a: ActionConfig): boolean {
+  return a.energy < 0 && props.energy + a.energy < 0
 }
 
-/** 按槽位分组。空组不渲染，避免假期回合出现一个空标题。 */
-const groups = computed(() => {
-  const bySlot: Record<ActionSlot, ActionConfig[]> = { mainline: [], activity: [] }
-  for (const a of props.actions) bySlot[slotOf(a)].push(a)
-  return (['mainline', 'activity'] as ActionSlot[])
-    .filter((slot) => bySlot[slot].length > 0)
-    .map((slot) => ({ slot, ...TITLES[slot], actions: bySlot[slot] }))
-})
+/** 这学期已经参加过 */
+function isTaken(a: ActionConfig): boolean {
+  return props.picked.includes(a.id)
+}
 
 /**
- * 该槽位已经选过东西时，同组的其它项置灰。
- * 注意不能按「总选中数 >= ap」判断 —— 那样选了主线就会把整个活动组灰掉，
- * 玩家会以为这一回合只能选一件事。
+ * 置灰：精力不够，或这一项本学期已经参加过。
+ *
+ * 同一项一学期只能参加一次：重复点同一件事既不符合语义（同一场竞赛不会在一个学期里
+ * 办两次），也会让「按精力连点」退化成「一直点收益最高的那一个」。
  */
-function isDim(a: ActionConfig, slot: ActionSlot): boolean {
-  if (props.picked.includes(a.id)) return false
-  return props.picked.some((id) => {
-    const other = props.actions.find((x) => x.id === id)
-    return other ? slotOf(other) === slot : false
-  })
+function isDim(a: ActionConfig): boolean {
+  return lacksEnergy(a) || props.picked.includes(a.id)
+}
+
+/** 分类标签。没有 tags 的行动不显示标签，避免留一个空占位 */
+function tagOf(a: ActionConfig): string {
+  return a.tags?.[0] ?? ''
 }
 
 function costText(a: ActionConfig): string {
@@ -93,44 +97,78 @@ function onToggle(id: string) {
 </script>
 
 <style scoped>
-.group {
-  margin-bottom: 8rpx;
-}
 .section-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  font-size: 26rpx;
-  color: #5f6673;
   margin-bottom: 16rpx;
 }
-.section-note {
+.title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1f2329;
+}
+.note {
   font-size: 22rpx;
   color: #a6abb5;
 }
-.list {
-  margin-bottom: 24rpx;
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
 }
 .card {
+  width: calc(50% - 8rpx);
+  box-sizing: border-box;
   background: #ffffff;
   border-radius: 16rpx;
-  padding: 24rpx;
+  padding: 20rpx;
   margin-bottom: 16rpx;
   border: 2rpx solid transparent;
 }
-.card.picked {
-  border-color: #1f2329;
+.card.taken {
+  background: #f2f3f5;
+  border-color: #c9ced8;
 }
 .card.dim {
-  opacity: 0.4;
+  opacity: 0.45;
 }
-.action-name {
-  font-size: 30rpx;
+.name {
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.4;
   color: #1f2329;
+  /* 名称最多两行，超出省略：名称长短不一时卡片高度仍对齐 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
-.action-cost {
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10rpx;
+}
+.tag {
+  font-size: 20rpx;
+  line-height: 1.5;
+  color: #5f6673;
+  background: #eef0f4;
+  border-radius: 6rpx;
+  padding: 0 8rpx;
+  margin-right: 8rpx;
+}
+.cost {
+  font-size: 22rpx;
+  color: #8a8f99;
+}
+.warn {
   margin-top: 8rpx;
-  font-size: 24rpx;
+  font-size: 20rpx;
+  color: #d93025;
+}
+.taken-warn {
   color: #8a8f99;
 }
 </style>

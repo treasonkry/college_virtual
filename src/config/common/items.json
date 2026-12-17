@@ -3,16 +3,10 @@
   "note": "开局行李池。玩家限选 4 件，写入 GameState.items，供 Option.requireItem 与 {item} 条件使用。内部字段名沿用 items，玩家可见文案统一叫「行李」（小程序类目措辞要求）。",
   "items": [
     {
-      "id": "laptop_high",
-      "name": "高性能笔记本",
+      "id": "laptop",
+      "name": "笔记本电脑",
       "kind": "tool",
-      "hint": "跑得动编译和本地环境，重得像块砖。"
-    },
-    {
-      "id": "laptop_light",
-      "name": "轻薄本",
-      "kind": "tool",
-      "hint": "背一天不累，跑大项目就发热。"
+      "hint": "跑得动编译和本地环境，背久了有点沉。"
     },
     {
       "id": "earplugs",

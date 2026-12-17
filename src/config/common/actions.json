@@ -1,13 +1,12 @@
 {
   "schemaVersion": 1,
-  "note": "所有专业共用的行动。数值全部为「建议值·待标定」，等万局模拟反向标定后替换。slot 区分两层（ADR 0011）：mainline = 这学期的主攻方向（一回合最多 1 个），activity = 学期内参加的活动（一回合最多 1 个）。两层合计仍受 AP=2 约束，所以总收益量不变。",
+  "note": "所有专业共用的行动。数值全部为「建议值·待标定」，等万局模拟反向标定后替换。ADR 0014 之后只有一层：全部是「学期内参加的活动」，不限个数、只受精力约束、同回合收益递减（前两个全额，第 3 个起减半递减）。不再有「主线」概念，也不再有不打折的免费恢复行动 —— 精力恢复只能从事件选项里拿到，且必须付出代价。",
   "actions": [
     {
       "id": "study",
-      "name": "专业课学习",
+      "name": "图书馆自习",
       "energy": -12,
       "unlockTurn": 1,
-      "slot": "mainline",
       "effects": { "gpa": 0.1 },
       "tags": ["学习", "课程"]
     },
@@ -16,27 +15,48 @@
       "name": "敲代码 / 做项目",
       "energy": -15,
       "unlockTurn": 1,
-      "slot": "mainline",
       "effects": { "engineering": 8 },
       "tags": ["项目", "工程"]
     },
     {
-      "id": "club",
-      "name": "社团与学院活动",
+      "id": "club_join",
+      "name": "参加社团活动",
       "energy": -10,
       "money": -100,
       "unlockTurn": 1,
-      "slot": "activity",
       "unlockCondition": { "stat": "money", "op": ">=", "value": 100 },
-      "effects": { "social": 6 },
+      "effects": { "social": 5 },
       "tags": ["社交"]
+    },
+    {
+      "id": "volunteer",
+      "name": "去做志愿者",
+      "energy": -12,
+      "unlockTurn": 1,
+      "effects": { "social": 4, "gpa": 0.03 },
+      "tags": ["社交"]
+    },
+    {
+      "id": "ball_game",
+      "name": "去打球",
+      "energy": -8,
+      "unlockTurn": 1,
+      "effects": { "energy": 5, "social": 3 },
+      "tags": ["恢复", "社交"]
+    },
+    {
+      "id": "outsource",
+      "name": "接个外包小活",
+      "energy": -15,
+      "unlockTurn": 3,
+      "effects": { "money": 500, "engineering": 3 },
+      "tags": ["赚钱", "工程"]
     },
     {
       "id": "lab",
       "name": "申请进入实验室",
       "energy": -18,
       "unlockTurn": 3,
-      "slot": "activity",
       "unlockCondition": { "any": [{ "stat": "gpa", "op": ">=", "value": 3.4 }, { "stat": "research", "op": ">=", "value": 25 }] },
       "check": { "stat": "research", "difficulty": 40, "onSuccess": { "research": 10 } },
       "tags": ["科研"]
@@ -47,7 +67,6 @@
       "energy": -20,
       "money": -200,
       "unlockTurn": 5,
-      "slot": "activity",
       "unlockCondition": { "stat": "money", "op": ">=", "value": 200 },
       "check": {
         "stat": "engineering",
@@ -87,7 +106,6 @@
       "name": "投递简历 / 企业实习",
       "energy": -18,
       "unlockTurn": 9,
-      "slot": "mainline",
       "check": {
         "stat": "engineering",
         "difficulty": 55,
@@ -97,41 +115,11 @@
       "tags": ["实习", "冲刺"]
     },
     {
-      "id": "kaoyan",
-      "name": "备战考研",
-      "energy": -25,
-      "unlockTurn": 11,
-      "slot": "mainline",
-      "unlockCondition": { "turn": [11, 13] },
-      "effects": { "research": 5 },
-      "addFlags": { "track_kaoyan": 1 },
-      "tags": ["考研", "冲刺"]
-    },
-    {
-      "id": "kaogong",
-      "name": "备考公考 / 国企",
-      "energy": -15,
-      "unlockTurn": 11,
-      "slot": "mainline",
-      "effects": { "social": 4 },
-      "addFlags": { "track_kaogong": 1 },
-      "tags": ["考公"]
-    },
-    {
-      "id": "rest",
-      "name": "摸鱼休息",
-      "energy": 35,
-      "unlockTurn": 1,
-      "slot": "activity",
-      "tags": ["恢复"]
-    },
-    {
       "id": "parttime",
       "name": "兼职赚钱",
       "energy": -10,
       "money": 800,
       "unlockTurn": 1,
-      "slot": "activity",
       "addFlags": { "parttime_turns": 1 },
       "tags": ["赚钱"]
     },
@@ -141,7 +129,6 @@
       "energy": 0,
       "money": 400,
       "unlockTurn": 1,
-      "slot": "activity",
       "unlockCondition": { "stat": "money", "op": "<", "value": 100 },
       "effects": { "social": -3 },
       "addFlags": { "loan_count": 1 },

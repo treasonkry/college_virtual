@@ -17,83 +17,52 @@
       <StatBar :stats="store.pack?.stats ?? []" :values="store.state.stats" />
     </template>
 
-    <!-- 阶段一：选行动 -->
-    <view v-if="store.phase === 'action'">
-      <!-- 精力四档可见化：玩家要能预期「再点一下会不会掉档」 -->
-      <EnergyGauge v-if="energyDef" :value="store.state?.stats.energy ?? 0" :max="energyDef.max" />
-
-      <!-- 金钱与精力并列：这两条是四年里最真实的两个约束 -->
-      <MoneyGauge :value="store.state?.stats.money ?? 0" :allowance="allowance" />
-
-      <ActionPanel :actions="store.actions" :picked="picked" @toggle="toggle" />
-
-      <button class="primary" @click="confirm">
-        {{ picked.length === 0 ? '直接结束本学期' : '确认这回合' }}
-      </button>
-
-      <!--
-        「结束本学期」始终可见（ADR 0011）：选了主线之后，玩家仍可能想改主意。
-        它是独立入口而不是藏在按钮文案里 —— 藏在文案里等于「只有没选东西时才能跳过」。
-      -->
-      <button v-if="picked.length > 0" class="ghost" @click="skipTurn">结束本学期，不做任何安排</button>
-
-      <!--
-        允许 0 个行动（ADR 0009）：runTurn 本来就允许空数组，之前是页面把这扇门关上了。
-        代价必须说清楚，否则玩家会以为是「免费跳过」——精力省下来了，但属性一点没涨，
-        固定支出照扣。
-      -->
-      <view v-if="picked.length === 0" class="skip-hint">
-        不选任何安排：精力省下来，属性不会涨，固定支出照扣。事件照常发生。
-      </view>
-      <view v-if="store.error" class="error">{{ store.error }}</view>
-    </view>
-
-    <!-- 阶段二：读事件、做选择 -->
-    <view v-else-if="store.phase === 'option'">
-      <EventCard
+    <!--
+      阶段一：读事件、做选择（ADR 0012/0013）
+      先让玩家看到「这学期发生了什么」，再让他安排「这学期投入什么」。
+      事件以弹层呈现：弹层遮罩不透明，避免玩家提前看到背后的活动列表。
+    -->
+    <view v-if="store.phase === 'option'">
+      <EventModal
         :turn="store.state?.turn ?? 0"
         :turn-label="store.turnLabel"
         :title="store.currentEvent?.title ?? ''"
         :description="store.currentEvent?.description ?? ''"
-        :total="store.eventTotal"
-        :step="store.eventStep"
+        :options="visibleOptions"
+        :chosen="store.chosenOption"
+        :feedback="feedback"
+        @choose="store.chooseOption"
+        @next="next"
+      />
+    </view>
+
+    <!--
+      阶段二：安排这学期的活动（ADR 0012 / 0014 / 0015）
+      活动不限个数，只受精力约束；每点一次弹窗确认、立刻结算、界面刷新。
+      状态合并成一张卡，主按钮固定在底部 —— 两者都是为了把竖向空间留给活动网格。
+    -->
+    <view v-else-if="store.phase === 'action'" class="action-stage">
+      <StatusCard
+        v-if="energyDef"
+        :value="store.state?.stats.energy ?? 0"
+        :max="energyDef.max"
+        :money="store.state?.stats.money ?? 0"
+        :allowance="allowance"
       />
 
-      <!--
-        行动结算必须可见：检定成败、成功率都算玩家付出精力换来的信息。
-        只在本回合第一个事件上显示：结算属于「这一回合的行动」，不属于某个具体事件，
-        翻到第二个事件后还挂着会让玩家以为它是第二个事件的后果（节点回合必现）。
-      -->
-      <view v-if="store.lines.length && store.answered === 0" class="results">
-        <view v-for="(line, i) in store.lines" :key="i" class="result-line">{{ line }}</view>
-      </view>
+      <ActionPanel
+        :actions="store.actions"
+        :picked="store.turnActivities"
+        :energy="store.state?.stats.energy ?? 0"
+        @toggle="onPickAction"
+      />
 
-      <view class="list">
-        <view
-          v-for="o in visibleOptions"
-          :key="o.index"
-          class="card option"
-          :class="{ picked: store.chosenOption === o.index, dim: store.chosenOption !== null && store.chosenOption !== o.index }"
-          @click="store.chooseOption(o.index)"
-        >
-          <view class="option-text">{{ o.text }}</view>
-          <!--
-            只保留「需要：xx」——它解释的是「这个选项为什么出现」，属于可见性提示。
-            收益倾向（科研 ↑ 精力 ↓）已移除（ADR 0010）：给方向也会被当成推荐，
-            玩家会顺着箭头选，而不是按自己的性子选。
-          -->
-          <view v-if="o.needItem" class="option-tags">
-            <text class="tag item">需要：{{ o.needItem }}</text>
-          </view>
-        </view>
-      </view>
-
-      <view v-if="feedback" class="feedback">{{ feedback }}</view>
-
-      <button class="primary" :disabled="store.chosenOption === null" @click="next">
-        {{ store.isLastEvent ? '下一回合' : '还有一件事' }}
-      </button>
       <view v-if="store.error" class="error">{{ store.error }}</view>
+
+      <!-- 固定底部：卡片数量变化时按钮位置不变，玩家不用滚到底才能结束学期 -->
+      <view class="action-bar">
+        <button class="primary" @click="finish">结束本学期</button>
+      </view>
     </view>
 
     <!--
@@ -116,6 +85,19 @@
       :pack="store.pack"
       @close="closeSummary"
     />
+
+    <!--
+      回合开场提示（ADR 0016）：盖在整屏之上，约 1.3 秒后自动淡出。
+      用 z-index 盖住而不是改 phase 分支 —— 若把它做成 phase 的一个分支，
+      开场期间事件/活动/兜底三个分支都不匹配，会掉进「这一届已经走完了」的假话。
+    -->
+    <TurnIntro
+      v-if="introVisible"
+      :label="store.turnLabel"
+      :turn="store.state?.turn ?? 0"
+      :total="store.pack?.milestones.length ?? 16"
+      @done="introVisible = false"
+    />
   </view>
 </template>
 
@@ -123,19 +105,36 @@
 import { computed, onMounted, ref } from 'vue'
 import { useGameStore } from '../../stores/game'
 import { evalCond } from '../../engine/condition'
-import { slotOf } from '../../engine/resolve'
 import StatBar from '../../components/StatBar.vue'
-import EventCard from '../../components/EventCard.vue'
+import EventModal from '../../components/EventModal.vue'
 import ActionPanel from '../../components/ActionPanel.vue'
-import EnergyGauge from '../../components/EnergyGauge.vue'
-import MoneyGauge from '../../components/MoneyGauge.vue'
+import StatusCard from '../../components/StatusCard.vue'
+import TurnIntro from '../../components/TurnIntro.vue'
 import YearSummary from '../../components/YearSummary.vue'
 import { itemName } from '../../components/display'
 
 const store = useGameStore()
-const picked = ref<string[]>([])
 /** 正在展示小结的学年（1/2/3）；null 表示不展示 */
 const summaryGrade = ref<number | null>(null)
+
+/** 回合开场提示是否在播（ADR 0016） */
+const introVisible = ref(false)
+/** 有开场提示被学年小结挡住了，等小结关掉再播 */
+const introPending = ref(false)
+
+/**
+ * 播开场提示。
+ *
+ * 跨年时学年小结先弹，两层全屏遮罩叠在一起会互相遮挡（YearSummary z-index 10、
+ * TurnIntro 40），所以小结开着的时候只记一个 pending，等它关掉再播。
+ */
+function playIntro() {
+  if (summaryGrade.value !== null) {
+    introPending.value = true
+    return
+  }
+  introVisible.value = true
+}
 
 /** 精力上限：优先取配置，配置缺失时退回 100（与 stats.json 默认值一致） */
 const energyDef = computed(() => store.pack?.stats.find((s) => s.key === 'energy') ?? null)
@@ -184,40 +183,78 @@ const feedback = computed(() => {
   return event.options[store.chosenOption]?.feedback ?? ''
 })
 
+/** 行动 id → 名称，用于结束时的汇总弹窗 */
+function nameOf(id: string): string {
+  return store.pack?.actions.find((a) => a.id === id)?.name ?? id
+}
+
 /**
- * 选中/取消。分层规则（ADR 0011）：同一槽位只能选 1 个，点同组另一个就替换掉原来的。
- * 这样玩家点「考研」后再点「敲代码」，会看到考研被取消，而不是出现两个都勾上的错觉。
+ * 点一个活动：先弹窗确认，再结算。
+ *
+ * ADR 0014 之后没有主线分支了 —— 所有行动都走同一条确认流程。
+ * 为什么必须弹窗：活动不限个数，误触会连扣精力且**不可撤销**。
+ * 文案单行：小程序里 uni.showModal 的 content 不支持换行，多行会挤成一行。
  */
-function toggle(id: string) {
-  const index = picked.value.indexOf(id)
-  if (index >= 0) {
-    picked.value.splice(index, 1)
+function onPickAction(id: string) {
+  const action = store.pack?.actions.find((a) => a.id === id)
+  if (!action) return
+
+  // 已经参加过的直接拒绝，不要先弹确认再报错 ——
+  // 玩家点了「参加」却什么都没发生，比一开始就拦住更让人困惑。
+  if (store.turnActivities.includes(id)) {
+    uni.showToast({ title: `这学期已经参加过「${action.name}」了`, icon: 'none' })
     return
   }
-  const action = store.actions.find((a) => a.id === id)
-  if (!action) return
-  const slot = slotOf(action)
-  // 先移掉同槽位已有的选择，再放入新的
-  const sameSlot = picked.value.find((pid) => {
-    const other = store.actions.find((a) => a.id === pid)
-    return other ? slotOf(other) === slot : false
+
+  const costs: string[] = [`精力 ${action.energy > 0 ? '+' : ''}${action.energy}`]
+  if (typeof action.money === 'number' && action.money !== 0) {
+    costs.push(`金钱 ${action.money > 0 ? '+' : ''}${action.money}`)
+  }
+
+  uni.showModal({
+    title: action.name,
+    content: costs.join(' · '),
+    confirmText: '参加',
+    cancelText: '算了',
+    success: (res) => {
+      if (!res.confirm) return
+      const ok = store.applyActivity(id)
+      if (!ok && store.error) {
+        // 精力不够 / 未解锁：把原因直接告诉玩家，而不是让他猜为什么点了没反应
+        uni.showToast({ title: store.error, icon: 'none' })
+      }
+    },
   })
-  if (sameSlot) picked.value.splice(picked.value.indexOf(sameSlot), 1)
-  if (picked.value.length >= (store.state?.ap ?? 2)) return
-  picked.value.push(id)
 }
 
-function confirm() {
-  // 允许空数组：不选任何安排也是一个合法的选择（省精力但不涨属性）。
-  // 引擎的 runTurn 只校验「不超过 ap」，0 个是允许的，不需要在这里拦。
-  store.playTurn([...picked.value])
-  picked.value = []
-}
-
-/** 结束本学期：清空已选、按 0 个行动推进。与「什么都不选直接确认」等价。 */
-function skipTurn() {
-  picked.value = []
-  store.playTurn([])
+/** 结束本学期：先弹汇总，确认后才推进 */
+function finish() {
+  const acts = store.turnActivities.map((id) => nameOf(id)).join('、') || '（没安排）'
+  const detail = store.lines.length ? `｜${store.lines.join('｜')}` : ''
+  uni.showModal({
+    title: '这学期的安排',
+    content: `活动：${acts}${detail}`,
+    confirmText: '结束',
+    cancelText: '再看看',
+    success: (res) => {
+      if (!res.confirm) return
+      const before = store.state?.turn ?? 0
+      store.finishTurn()
+      if (store.phase === 'ended') {
+        toEnding()
+        return
+      }
+      const after = store.state?.turn ?? 0
+      if (after > before) {
+        const from = gradeOf(before)
+        const to = gradeOf(after)
+        if (to > from && from >= 1 && from <= 3) summaryGrade.value = from
+      }
+      // 新回合：立刻抽第一件事件，播开场提示，进入「先看事、再安排」的循环
+      store.drawTurn()
+      playIntro()
+    },
+  })
 }
 
 /** 学年从 milestones 表读，不靠 turn/4 硬算 —— 16 回合结构若调整，这里自动跟上 */
@@ -225,25 +262,23 @@ function gradeOf(turn: number): number {
   return store.pack?.milestones.find((m) => m.turn === turn)?.grade ?? 0
 }
 
+/**
+ * 事件阶段的「继续」（ADR 0016）。
+ *
+ * 这里**不再推进回合**，也不再预知还有几件：答完就掷骰，
+ * 抽到就换下一件，抽不到就进入活动阶段（由 `advanceEvent` 内部切 phase）。
+ */
 function next() {
-  const before = store.state?.turn ?? 0
-  // 节点回合有两个事件：nextStep 自己判断是翻页还是推进回合
-  store.nextStep()
-  if (store.phase === 'ended') {
-    toEnding()
-    return
-  }
-  const after = store.state?.turn ?? 0
-  // 只有真的推进了回合、且跨了学年，才插小结
-  if (after > before) {
-    const from = gradeOf(before)
-    const to = gradeOf(after)
-    if (to > from && from >= 1 && from <= 3) summaryGrade.value = from
-  }
+  store.advanceEvent()
 }
 
 function closeSummary() {
   summaryGrade.value = null
+  // 被小结挡住的出场提示，现在补播
+  if (introPending.value) {
+    introPending.value = false
+    playIntro()
+  }
 }
 
 function toEnding() {
@@ -257,7 +292,15 @@ function toHome() {
 
 // 页面被重新挂载时局面可能已经结束（H5 返回、或续玩一份走完的存档），直接送去结局页
 onMounted(() => {
-  if (store.phase === 'ended') toEnding()
+  if (store.phase === 'ended') {
+    toEnding()
+    return
+  }
+  // 新流程第一步：进回合先抽第一件事件（ADR 0012 / 0016）。幂等，重复挂载不会重复抽。
+  if (store.state) {
+    store.drawTurn()
+    playIntro()
+  }
 })
 </script>
 
@@ -267,6 +310,28 @@ onMounted(() => {
   padding: 40rpx 40rpx 64rpx;
   box-sizing: border-box;
   background: #f5f6f8;
+}
+/*
+  活动阶段的容器要额外留出底部操作条的高度，否则最后一行卡片会被固定条压住。
+  96rpx（按钮）+ 32rpx（上下 padding）+ 32rpx（安全区余量）≈ 160rpx，
+  再叠 .page 自身的 64rpx 下边距，取 200rpx 留一点余量。
+*/
+.action-stage {
+  padding-bottom: 200rpx;
+}
+/*
+  固定底部操作条。用 fixed 而不是 sticky：
+  sticky 需要父容器有确定高度，而 .page 是 min-height，滚动容器在小程序里也不可靠。
+*/
+.action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 16rpx 40rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: #f5f6f8;
+  border-top: 1rpx solid #eef0f4;
+  z-index: 10;
 }
 .head {
   display: flex;
@@ -282,71 +347,6 @@ onMounted(() => {
 .head-label {
   font-size: 28rpx;
   color: #8a8f99;
-}
-.list {
-  margin-bottom: 32rpx;
-}
-.card {
-  background: #ffffff;
-  border-radius: 16rpx;
-  padding: 24rpx;
-  margin-bottom: 16rpx;
-  border: 2rpx solid transparent;
-}
-.card.picked {
-  border-color: #1f2329;
-}
-.option-text {
-  font-size: 28rpx;
-  line-height: 1.6;
-  color: #1f2329;
-}
-.option.dim {
-  opacity: 0.45;
-}
-.option-tags {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: 12rpx;
-}
-.tag {
-  font-size: 20rpx;
-  line-height: 1.6;
-  border-radius: 8rpx;
-  padding: 2rpx 10rpx;
-  margin: 0 10rpx 6rpx 0;
-}
-.tag.up {
-  color: #1a7f37;
-  background: #eaf5ee;
-}
-.tag.down {
-  color: #b25a00;
-  background: #fdf3e7;
-}
-.tag.item {
-  color: #5f6673;
-  background: #eef0f4;
-}
-.feedback {
-  font-size: 26rpx;
-  color: #5f6673;
-  background: #eef0f4;
-  border-radius: 12rpx;
-  padding: 20rpx 24rpx;
-  margin-bottom: 24rpx;
-}
-.results {
-  background: #ffffff;
-  border-left: 6rpx solid #1f2329;
-  border-radius: 12rpx;
-  padding: 20rpx 24rpx;
-  margin-bottom: 24rpx;
-}
-.result-line {
-  font-size: 26rpx;
-  line-height: 1.8;
-  color: #1f2329;
 }
 .ended {
   padding-top: 160rpx;
@@ -391,11 +391,5 @@ onMounted(() => {
   margin-top: 20rpx;
   font-size: 26rpx;
   color: #d93025;
-}
-.skip-hint {
-  margin-top: 16rpx;
-  font-size: 24rpx;
-  line-height: 1.7;
-  color: #8a8f99;
 }
 </style>

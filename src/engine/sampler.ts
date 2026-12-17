@@ -1,22 +1,28 @@
 /**
- * 事件抽样六步流水线（完整设计见 docs/adr/0003 #6）：
- * 1 过滤（回合区间 / 假期类型 / 条件 / 未抽过 / 冷却）
- * 2 剧情线硬锁定（step+1 在池中则直接返回）
- * 3 节点闸门（gateTurn）
- * 4 主线保底（连续 2 回合没有主线事件则强制）
- * 5 加权轮盘（情境修正 ×1.3 / ×1.2 / ×0.6）
- * 6 兜底（可重复日常 → 空白事件，绝不返回 null）
+ * 事件抽样流水线（完整设计见 docs/adr/0003 #6，ADR 0016 改为惰性逐件抽取）：
+ * 1 过滤（回合区间 / 假期类型 / 条件 / 未抽过 / 冷却 / 本回合已抽过）
+ * 2 首件：节点闸门（gateTurn）必出 → 剧情线硬锁定（开线且未关闭的下一幕）→ 加权轮盘
+ * 3 后续件：先掷续抽概率（CONTINUE_RATE，最多 4 件），掷中才继续抽
+ * 4 加权轮盘（情境修正 ×1.3 / ×1.2 / ×0.6），池深不足就自然结束
+ * 5 兜底（首件整池为空 → 空白事件；后续为空 → 返回 null 表示本回合结束）
+ *
+ * **不预先决定事件数量**：玩家答完一件、点「继续」之后才掷骰决定有没有下一件。
+ * 这是 ADR 0016 的核心 —— 数量本身不该是一个玩家能提前知道的值。
  *
  * 本文件不判断 termType（学期 / 寒假 / 暑假）：GameState 没有 term 字段，
  * 需要里程碑表，由调用方先用 pack.milestones 筛一遍再传进来。
  */
 import type { EventConfig, GameState, StatKey } from './types'
 import type { Rng } from './rng'
-import { weightedIndex } from './rng'
+import { weightedIndex, turnRng } from './rng'
 import { evalCond } from './condition'
 
-/** 连续多少回合没有主线事件就强制保底（ADR 0003 #6 第 4 步） */
-const MAIN_GUARANTEE_TURNS = 2
+/**
+ * 情境修正回看的回合数。
+ * 原名叫 `MAIN_GUARANTEE_TURNS`（主线保底步数），ADR 0015 删掉主线保底后
+ * 只剩「最近 N 回合出过同主题就压权重」这一个用途，改名以免误读。
+ */
+const RECENT_TURNS = 2
 
 /**
  * 情境修正只在这三个成长属性上做。
@@ -97,7 +103,7 @@ function extremeStats(s: GameState): { high: StatKey; low: StatKey } {
 /** 最近 2 回合出过的事件主题。事件不在当前池里（换了学期 / 假期）时无法判定，直接跳过。 */
 function recentThemes(s: GameState, pool: EventConfig[]): StatKey[] {
   const out: StatKey[] = []
-  for (const entry of s.log.slice(-MAIN_GUARANTEE_TURNS)) {
+  for (const entry of s.log.slice(-RECENT_TURNS)) {
     if (!entry.eventId) continue
     const e = pool.find((x) => x.id === entry.eventId)
     if (!e) continue
@@ -151,23 +157,61 @@ export const FALLBACK_EVENT: EventConfig = {
  * 抽样入口
  * ------------------------------------------------------------------ */
 
+/** 每回合最多几件事件（ADR 0016） */
+export const MAX_EVENTS_PER_TURN = 4
+
 /**
- * 本回合的主事件。顺序：节点闸门 → 剧情线硬锁 → 主线保底 → 加权轮盘。
+ * 已抽到 n 件之后，继续抽下一件的概率。
  *
- * 闸门排在线锁之前：闸门是「这一回合必须发生的事」，结构上不可让；线锁只是
- * 「下一幕该演了」，没演可以等下一回合。反过来放会让某条线静默吃掉节点事件，
- * 而 validate 从静态内容上查不出来（历史上 dorm_step2 就差点这么干）。
+ * 由 ADR 0015 的目标分布 `[15, 30, 35, 20]`（1/2/3/4 件）反推条件概率：
+ * - 抽到 1 件就停的概率 15/100 = 0.150 → 续抽 **0.850**
+ * - 抽到 2 件就停的概率 30/85 = 0.353 → 续抽 **0.647**
+ * - 抽到 3 件就停的概率 35/(0.85×0.647×100) = 35/55 = 0.636 → 续抽 **0.364**
+ * - 4 件封顶，必停
+ *
+ * > 第三档的历史教训：ADR 0016 初稿把分母写成「剩余 65」，算出 0.462，
+ * > 实测 4 件占比 29.3%（目标 20%）。分母是「能走到这一步的概率」`0.85×0.647=0.55`，
+ * > 不是「1 减前两档的累计」—— 这两者在数值上恰好容易混。
+ *
+ * 下标 = 已抽到的事件数；下标 0 不会被用到（第一件必抽）。
  */
-export function pickEvent(s: GameState, pool: EventConfig[], rng: Rng): EventConfig {
-  const cands = filterEvents(s, pool)
-  if (cands.length === 0) return FALLBACK_EVENT
+const CONTINUE_RATE = [1, 0.85, 0.647, 0.364]
 
-  // 第 2 步：节点闸门，该回合必出
-  const gate = cands.find((e) => e.gateTurn === s.turn)
-  if (gate) return gate
+/**
+ * 抽本回合的下一件事件。返回 null 表示本回合不再有事件（ADR 0016）。
+ *
+ * **惰性抽取**：不预先决定「这回合有几件」，而是每答完一件才掷一次骰，
+ * 由 `CONTINUE_RATE` 决定要不要再来一件。玩家点「继续」之前，
+ * 连代码都不知道后面还有没有事件。
+ *
+ * @param drawn 本回合已经抽到的全部事件，按顺序。用于
+ *   ① 排除同回合重复（`filterEvents` 只按 `firedIds` 去重，而 repeatable 事件不受它约束）；
+ *   ② 判断是否已到 4 件上限；
+ *   ③ 判断首件是否为 gate（gate 回合要保底 2 件）。
+ */
+export function drawNextEvent(
+  s: GameState,
+  pool: EventConfig[],
+  drawn: EventConfig[]
+): EventConfig | null {
+  if (drawn.length >= MAX_EVENTS_PER_TURN) return null
 
-  // 第 3 步：剧情线硬锁定。只锁定「已经开线且未关闭」的下一幕，
-  // 线没开始（lineStep 为 0）时 step1 仍按普通事件参与抽样。
+  const cands = filterEvents(s, pool).filter((e) => !drawn.some((d) => d.id === e.id))
+  // 首件就抽不到 → 空白事件兜底，绝不返回 0 件（否则这一回合会没有内容）
+  if (cands.length === 0) return drawn.length === 0 ? FALLBACK_EVENT : null
+
+  // 1. 首件：节点闸门必出（`gateTurn === s.turn`），结构上不可让
+  if (drawn.length === 0) {
+    const gate = cands.find((e) => e.gateTurn === s.turn)
+    if (gate) return gate
+  }
+
+  // 2. 剧情线锁：**任意位置都优先**，且不掷续抽骰。
+  //
+  //    这里必须无条件返回，不能放进「掷中才抽」的分支 —— 否则玩家选了 advance 却看不到下一幕，
+  //    剧情线永远收不了口。实测过一次：只在 `drawn.length === 0` 时检查线锁，
+  //    收口率从 100% 掉到 50~78%（gate 回合首件是 gate，线锁被跳过）。
+  //    线锁事件本身是「这一幕该演了」的结构性内容，不该受随机节奏影响。
   const nextStep = cands.find((e) => {
     if (!e.line || typeof e.step !== 'number') return false
     const cur = s.lineStep[e.line] ?? 0
@@ -175,46 +219,15 @@ export function pickEvent(s: GameState, pool: EventConfig[], rng: Rng): EventCon
   })
   if (nextStep) return nextStep
 
-  // 第 4 步：主线保底
-  if (s.turnsSinceMain >= MAIN_GUARANTEE_TURNS) {
-    const mains = cands.filter((e) => e.priority === 'main')
-    if (mains.length > 0) return pickWeighted(mains, s, pool, rng)
+  // 3. 后续件：先掷「要不要再来一件」。
+  //    gate 回合保底 2 件 —— 节点回合只剩一条主线会与「节点」的定位矛盾，所以首件是 gate 时跳过掷骰。
+  if (drawn.length > 0) {
+    const gateGuarantee = drawn.length === 1 && drawn[0].gateTurn === s.turn
+    if (!gateGuarantee) {
+      const roll = turnRng(s.seed, s.turn, 40 + drawn.length)
+      if (roll() >= CONTINUE_RATE[drawn.length]) return null
+    }
   }
 
-  // 第 5 步：加权轮盘 + 情境修正
-  return pickWeighted(cands, s, pool, rng)
-}
-
-/**
- * 本回合要展示的事件：1 个，节点回合 2 个。
- *
- * 为什么需要两个：学期回合共 8 个且全部被 gate 认领，若每回合只出 1 个事件，
- * 学期回合就永远只有 gate 事件，所有日常内容（`daily_canteen` / `daily_library`）
- * 变成 1200 局也抽不到的死内容。
- *
- * 第二个槽位的优先级：**正在演的剧情线下一幕 → flavor 日常**。
- * 为什么不是无条件 flavor：剧情线的第 2 幕起刻意不带 `gateTurn`（否则玩家 close 关不掉，
- * 选择是假的），而它的 `turnRange` 又常常正好落在节点回合上（`dorm_step2` 在 T5）。
- * 若第二槽位只认 flavor，线锁在抽满候选池里排不到，第二幕就永远演不出来。
- * 让线锁先占位既是「玩家选了 advance 就该看到下一幕」的直接兑现，
- * 也保证节点回合不会因为第二槽位而被日常内容刷掉。
- */
-export function pickEvents(s: GameState, pool: EventConfig[], rng: Rng): EventConfig[] {
-  const primary = pickEvent(s, pool, rng)
-  if (primary.gateTurn !== s.turn) return [primary]
-
-  // 剩余候选：排除已定的 gate 事件本身。filterEvents 已经处理了关线与条件
-  const extra = filterEvents(s, pool).filter((e) => e.id !== primary.id)
-  if (extra.length === 0) return [primary]
-
-  const nextStep = extra.find((e) => {
-    if (!e.line || typeof e.step !== 'number') return false
-    const cur = s.lineStep[e.line] ?? 0
-    return cur > 0 && e.step === cur + 1
-  })
-  if (nextStep) return [primary, nextStep]
-
-  const flavor = extra.filter((e) => e.priority !== 'main')
-  if (flavor.length === 0) return [primary]
-  return [primary, pickWeighted(flavor, s, pool, rng)]
+  return pickWeighted(cands, s, pool, turnRng(s.seed, s.turn, 50 + drawn.length))
 }

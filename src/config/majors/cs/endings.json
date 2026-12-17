@@ -77,8 +77,8 @@
       "priority": 83,
       "condition": {
         "all": [
-          { "stat": "social", "op": ">=", "value": 80 },
-          { "stat": "engineering", "op": ">=", "value": 45 },
+          { "stat": "social", "op": ">=", "value": 72 },
+          { "stat": "engineering", "op": ">=", "value": 40 },
           { "stat": "engineering", "op": "<", "value": 70 }
         ]
       },

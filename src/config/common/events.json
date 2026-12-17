@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "共享池：舍友线 2 步（T1 认领 gate，step2 由节点回合的第二事件位承接）+ 家庭线 3 步（T2 认领 gate，其余寒假回合）+ 中立节点事件 term_briefing_t5（T5 校方宣讲，不属任何剧情线）+ 8 个假期回合的调剂事件 + 8 个学期日常（daily_canteen / daily_library 可重复，其余 6 个一局一次）。数值全部为建议值·待标定。学期回合共 8 个且全部被 gate 认领：gate 事件占第一个槽位，第二个槽位优先给正在演的剧情线下一幕，没有才落到 flavor 日常（见 sampler.pickEvents）。8 个学期次槽位对应 8 个日常候选，这是重复率的主要来源，因此学期日常必须保持 ≥8 个。",
+  "note": "共享池：舍友线 2 步（T1 认领 gate，step2 由节点回合的后续事件位承接）+ 家庭线 3 步（T2 认领 gate，其余寒假回合）+ 中立节点事件 term_briefing_t5（T5 校方宣讲，不属任何剧情线）+ 8 个假期回合的调剂事件 + 8 个学期日常（daily_canteen / daily_library 可重复，其余 6 个一局一次）。数值全部为建议值·待标定。学期回合共 8 个且全部被 gate 认领：gate 事件必为第一件，后续事件按续抽概率逐件决定（ADR 0016，最多 4 件），正在演的剧情线下一幕优先占位。",
   "events": [
     {
       "id": "dorm_step1",
@@ -17,7 +17,7 @@
         {
           "text": "先帮着搬东西，边搬边聊",
           "feedback": "四个人很快混熟了，宿舍气氛不错。",
-          "effects": { "social": 5 },
+          "effects": { "social": 3 },
           "addFlags": { "roommate_bro": 1 },
           "lineAction": "advance"
         },
@@ -31,7 +31,7 @@
         {
           "text": "掏出笔记本先把开发环境装好",
           "feedback": "环境配好了，室友说你挺硬核。",
-          "effects": { "engineering": 4 },
+          "effects": { "engineering": 3 },
           "addFlags": { "roommate_bro": 1 },
           "lineAction": "advance"
         },
@@ -39,7 +39,7 @@
           "text": "把带来的电热水壶插上，招呼大家泡面",
           "requireItem": "kettle",
           "feedback": "一壶水下去，四个人围着桌子吃上了。",
-          "effects": { "social": 6, "energy": 3 },
+          "effects": { "social": 4, "energy": 3 },
           "addFlags": { "roommate_bro": 1 },
           "lineAction": "advance"
         }
@@ -59,7 +59,7 @@
         {
           "text": "一起打一局，反正就一局",
           "feedback": "玩得挺开心，第二天起床有点费劲。",
-          "effects": { "social": 5, "energy": -8 },
+          "effects": { "social": 3, "energy": -8 },
           "addFlags": { "roommate_bro": 1 },
           "lineAction": "advance"
         },
@@ -92,12 +92,12 @@
         {
           "text": "把两个方向各查一遍培养方案",
           "feedback": "课表一对比，差别比想象中清楚。",
-          "effects": { "research": 3, "energy": -3 }
+          "effects": { "research": 2, "energy": -3 }
         },
         {
           "text": "先问学长哪个方向课好过",
           "feedback": "学长讲了半天，最后说各有各的坑。",
-          "effects": { "social": 3 }
+          "effects": { "social": 2 }
         },
         {
           "text": "报个四六级，剩下的下学期再说",
@@ -108,7 +108,7 @@
           "text": "掏出那张社牛证，直接去问老师",
           "requireItem": "social_card",
           "feedback": "老师讲了十分钟，还留了办公室时间。",
-          "effects": { "social": 4, "research": 4 }
+          "effects": { "social": 3, "research": 3 }
         }
       ]
     },
@@ -136,7 +136,7 @@
         {
           "text": "打完饭回宿舍写代码",
           "feedback": "多写了一晚上，进度超前了一点。",
-          "effects": { "engineering": 3, "energy": -4 }
+          "effects": { "engineering": 2, "energy": -4 }
         },
         {
           "text": "回宿舍泡一箱存着的泡面",
@@ -170,13 +170,13 @@
         {
           "text": "打开电脑把项目往前推一点",
           "feedback": "顺手修掉两个攒了很久的 bug。",
-          "effects": { "engineering": 4, "energy": -5 }
+          "effects": { "engineering": 3, "energy": -5 }
         },
         {
-          "text": "用轻薄本把环境装好，跑通整个项目",
-          "requireItem": "laptop_light",
-          "feedback": "机器有点热，但整套流程在自己的电脑上跑通了。",
-          "effects": { "engineering": 6, "energy": -8 }
+          "text": "用自己的电脑把环境装好，跑通整个项目",
+          "requireItem": "laptop",
+          "feedback": "风扇响得厉害，但整套流程在自己的电脑上跑通了。",
+          "effects": { "engineering": 4, "energy": -8 }
         }
       ]
     },
@@ -197,12 +197,12 @@
         {
           "text": "起来把白天的代码再看一遍",
           "feedback": "发现一个边界没处理，改到两点。",
-          "effects": { "engineering": 4, "energy": -7 }
+          "effects": { "engineering": 3, "energy": -7 }
         },
         {
           "text": "和他们聊到睡着",
           "feedback": "聊的都是些没要紧的事，气氛不错。",
-          "effects": { "social": 4, "energy": -3 }
+          "effects": { "social": 3, "energy": -3 }
         },
         {
           "text": "摸出降噪耳塞，一觉到早上",
@@ -224,7 +224,7 @@
         {
           "text": "认真记笔记，把上节没听懂的补上",
           "feedback": "黑板上的推导跟上了，心里踏实了些。",
-          "effects": { "research": 3, "gpa": 0.05, "energy": -3 }
+          "effects": { "research": 2, "gpa": 0.05, "energy": -3 }
         },
         {
           "text": "翻到后面自己看书",
@@ -256,12 +256,12 @@
         {
           "text": "坐下来一起查",
           "feedback": "是路径里有个空格，十分钟解决。",
-          "effects": { "social": 4, "engineering": 2, "energy": -3 }
+          "effects": { "social": 3, "engineering": 2, "energy": -3 }
         },
         {
           "text": "让他把报错贴过来，远程看",
           "feedback": "你在他屏幕上指出了那一行。",
-          "effects": { "social": 3, "engineering": 1 }
+          "effects": { "social": 2, "engineering": 1 }
         },
         {
           "text": "说自己也在忙",
@@ -270,9 +270,9 @@
         },
         {
           "text": "用自己的机器复现一遍，直接定位",
-          "requireItem": "laptop_high",
+          "requireItem": "laptop",
           "feedback": "本地跑起来就复现了，是依赖版本对不上。",
-          "effects": { "social": 5, "engineering": 3, "energy": -4 }
+          "effects": { "social": 3, "engineering": 2, "energy": -4 }
         }
       ]
     },
@@ -288,12 +288,12 @@
         {
           "text": "找两个靠谱的人一起",
           "feedback": "分工当场就定下来了。",
-          "effects": { "social": 3, "engineering": 2 }
+          "effects": { "social": 2, "engineering": 2 }
         },
         {
           "text": "自己一个人做，反而快",
           "feedback": "没人拖进度，但也没人帮你看。",
-          "effects": { "engineering": 4, "energy": -4 }
+          "effects": { "engineering": 3, "energy": -4 }
         },
         {
           "text": "等别人来拉你",
@@ -304,7 +304,7 @@
           "text": "把三人的资料统一放到移动硬盘里归档",
           "requireItem": "ssd",
           "feedback": "交付前那一晚，谁改了哪一版都查得到。",
-          "effects": { "engineering": 4, "social": 2 }
+          "effects": { "engineering": 3, "social": 2 }
         }
       ]
     },
@@ -325,13 +325,13 @@
         {
           "text": "边走边给家里打电话",
           "feedback": "你妈问你钱够不够，你说够。",
-          "effects": { "social": 3, "energy": 2 }
+          "effects": { "social": 2, "energy": 2 }
         },
         {
           "text": "还是在电话里说了实话，用备用金补上",
           "requireItem": "parents_fund",
           "feedback": "她没多问，只说了句省着点用。",
-          "effects": { "money": 1200, "social": 3 }
+          "effects": { "money": 1200, "social": 2 }
         },
         {
           "text": "在跑道边坐着看别人跑",
@@ -352,7 +352,7 @@
         {
           "text": "仔细看一遍评选标准",
           "feedback": "才发现成绩只占六成，其余看别处。",
-          "effects": { "research": 3, "social": 1 }
+          "effects": { "research": 2, "social": 1 }
         },
         {
           "text": "在心里算了下自己差多少",
@@ -362,7 +362,7 @@
         {
           "text": "跟同学吐槽两句就走",
           "feedback": "吐槽完心里舒服了，日子照过。",
-          "effects": { "social": 4 }
+          "effects": { "social": 3 }
         }
       ]
     },
@@ -381,7 +381,7 @@
         {
           "text": "从课程讲到以后能做什么",
           "feedback": "说得很具体，他们听完点了点头。",
-          "effects": { "research": 2, "social": 4, "energy": -4 },
+          "effects": { "research": 2, "social": 3, "energy": -4 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
         },
@@ -395,7 +395,7 @@
         {
           "text": "反问他们年轻时候的事",
           "feedback": "聊到了很晚，你知道了不少旧事。",
-          "effects": { "social": 3, "energy": -2 },
+          "effects": { "social": 2, "energy": -2 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
         }
@@ -415,7 +415,7 @@
         {
           "text": "讲清楚不是人人高薪",
           "feedback": "有人点头，有人没听懂，但话说清楚了。",
-          "effects": { "social": 4, "energy": -4 },
+          "effects": { "social": 3, "energy": -4 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
         },
@@ -449,7 +449,7 @@
         {
           "text": "把这几年想清楚的事说一遍",
           "feedback": "他听完说：想清楚了就去做。",
-          "effects": { "social": 5, "energy": -3 },
+          "effects": { "social": 3, "energy": -3 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
         },
@@ -463,7 +463,7 @@
         {
           "text": "问他们希望我怎样",
           "feedback": "第一次听他们认真讲自己的想法。",
-          "effects": { "social": 3, "energy": -1 },
+          "effects": { "social": 2, "energy": -1 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
         }
@@ -509,7 +509,7 @@
         {
           "text": "把假期的项目收个尾",
           "feedback": "下车前把最后一个 bug 修掉了。",
-          "effects": { "engineering": 4, "energy": -5 }
+          "effects": { "engineering": 3, "energy": -5 }
         },
         {
           "text": "补一觉",
@@ -519,13 +519,13 @@
         {
           "text": "和邻座聊起来",
           "feedback": "聊了一路，互相加了个微信。",
-          "effects": { "social": 3 }
+          "effects": { "social": 2 }
         },
         {
           "text": "翻出行测真题，做了一套",
           "requireItem": "exam_book",
           "feedback": "三个小时做完一套，正确率比想象中高。",
-          "effects": { "research": 3, "social": 1, "energy": -4 }
+          "effects": { "research": 2, "social": 1, "energy": -4 }
         }
       ]
     },
@@ -541,7 +541,7 @@
         {
           "text": "干满一个月",
           "feedback": "手被烫了两回，钱是真的到手了。",
-          "effects": { "money": 3000, "energy": -20, "social": 3 }
+          "effects": { "money": 3000, "energy": -20, "social": 2 }
         },
         {
           "text": "只干一周试试",
@@ -551,7 +551,7 @@
         {
           "text": "不去，在家自学",
           "feedback": "把拖了很久的一门课补上了。",
-          "effects": { "research": 3, "engineering": 2 }
+          "effects": { "research": 2, "engineering": 2 }
         },
         {
           "text": "不站柜台，改成跑外送",
@@ -573,12 +573,12 @@
         {
           "text": "从需求开始，完整做一遍",
           "feedback": "上线那天有三十多个人在用。",
-          "effects": { "engineering": 8, "energy": -12 }
+          "effects": { "engineering": 5, "energy": -12 }
         },
         {
           "text": "先做出能跑的版本",
           "feedback": "能跑，但只有你自己会用。",
-          "effects": { "engineering": 4, "energy": -5 }
+          "effects": { "engineering": 3, "energy": -5 }
         },
         {
           "text": "只写了份想法文档",
@@ -599,23 +599,23 @@
         {
           "text": "一起去",
           "feedback": "拍了很多照片，回来晒黑了。",
-          "effects": { "social": 6, "money": -800, "energy": 5 }
+          "effects": { "social": 4, "money": -800, "energy": 5 }
         },
         {
           "text": "去一天就回",
           "feedback": "露了个面，剩下的时间自己安排。",
-          "effects": { "social": 3, "money": -200 }
+          "effects": { "social": 2, "money": -200 }
         },
         {
           "text": "留在学校",
           "feedback": "校园空得能听见蝉。",
-          "effects": { "engineering": 3, "energy": 4 }
+          "effects": { "engineering": 2, "energy": 4 }
         },
         {
           "text": "带上吉他，夜里在操场弹几首",
           "requireItem": "guitar",
           "feedback": "有人跟着唱，那一晚认识了一多半的人。",
-          "effects": { "social": 7, "energy": 3 }
+          "effects": { "social": 4, "energy": 3 }
         }
       ]
     },
@@ -631,7 +631,7 @@
         {
           "text": "先把教材过一遍",
           "feedback": "翻完前三章，心里有点底了。",
-          "effects": { "research": 5, "energy": -6 }
+          "effects": { "research": 3, "energy": -6 }
         },
         {
           "text": "把作息调回来",
@@ -641,7 +641,7 @@
         {
           "text": "什么都不想，最后玩几天",
           "feedback": "玩得很痛快，开学第一天有点懵。",
-          "effects": { "energy": 5, "money": -100, "social": 4 }
+          "effects": { "energy": 5, "money": -100, "social": 3 }
         }
       ]
     },
@@ -664,7 +664,7 @@
         {
           "text": "随手写点代码",
           "feedback": "没什么用，但手没生。",
-          "effects": { "engineering": 3 }
+          "effects": { "engineering": 2 }
         },
         {
           "text": "出门走走",
@@ -715,7 +715,7 @@
         {
           "text": "下午就去，认真聊一节课",
           "feedback": "老师讲了他读博时踩过的坑，还留了一份书单。",
-          "effects": { "research": 4, "energy": -3 }
+          "effects": { "research": 3, "energy": -3 }
         },
         {
           "text": "去，但只待十分钟",

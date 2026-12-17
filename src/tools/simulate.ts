@@ -16,13 +16,13 @@
  */
 import { listMajorIds, readPack } from '../registry/load-node'
 import {
+  applyAction,
   availableActions,
   createInitialState,
   endTurn,
   resolveOption,
   runTurn,
   selectableOptionIndices,
-  slotOf,
 } from '../engine/resolve'
 import { judgeEnding } from '../engine/endings'
 import { evalCond } from '../engine/condition'
@@ -67,147 +67,148 @@ interface Strategy {
   preferFlag?: string
 }
 
-/** 按优先级依次取，取不到的跳过（行动有解锁回合与解锁条件） */
 /**
- * 按优先级依次取，取不到的跳过（行动有解锁回合与解锁条件）。
+ * 按偏好顺序尽量多取行动（ADR 0014：没有分层，只有精力约束）。
  *
- * 分层去重（ADR 0011）：主线与活动各最多 1 个。策略里的 order 是按偏好排的
- * 候选清单（如 ['study','coding'] 表示「优先学习，学不了就写代码」），
- * 不是「每回合都点这两个」。所以这里按 slot 去重，取到的第一个主线与
- * 第一个活动就定下来，后面的同层候选直接跳过 —— 否则 runTurn 会抛
- * 「一回合只能定一个主线」。
+ * 策略里的 order 是按偏好排的候选清单（如 `['coding','contest']`），
+ * 不是「每回合只点这两个」—— 精力还够就继续往下点，这符合
+ * 「活动不限个数、只受精力约束」的规则。
+ *
+ * **关键约束：`applyAction` 必须保持纯函数**（不改入参 `cur`，只返回新 state）。
+ * 这里为了让后面的候选看到前面候选的效果（精力扣减、解锁条件成立），
+ * 会对 `cur` 逐个真实 `applyAction` 试算。一旦 `applyAction` 加入副作用
+ * （写 `firedIds`、累计计数器、改 `pack`），这个试算就会污染真实状态 ——
+ * 而那类污染在模拟里表现为「数值对不上」，极难定位。
+ *
+ * 另一个约束：**同一个行动不能重复**（`picked.includes` 过滤）。
+ * 页面侧对应的是 `store.applyActivity` 对已参加活动的拒绝，
+ * 两边语义必须一致，否则模拟跑出的分布不代表玩家能达成的分布。
  */
-function take(order: string[], available: string[], ap: number, pack: RuntimePack): string[] {
+function planTurn(order: string[], available: string[], s: GameState, pack: RuntimePack): string[] {
   const picked: string[] = []
-  const usedSlots = new Set<string>()
+  let cur = s
+
   for (const id of order) {
-    if (picked.length >= ap) break
     if (!available.includes(id) || picked.includes(id)) continue
     const action = pack.actions.find((a) => a.id === id)
     if (!action) continue
-    const slot = slotOf(action)
-    if (usedSlots.has(slot)) continue
-    usedSlots.add(slot)
-    picked.push(id)
+    // 精力不够付这个行动就跳过（恢复型 energy > 0 永远够）
+    if (action.energy < 0 && cur.stats.energy + action.energy < 0) continue
+
+    // 用当前状态试算：解锁条件 / 精力不足都会抛错，抛了就跳过这个候选
+    try {
+      const result = applyAction(cur, id, pack, picked.length)
+      cur = result.state
+      picked.push(id)
+    } catch {
+      // 这个候选此刻不可用（条件不满足 / 精力不够），跳过继续看下一个
+    }
   }
+
   return picked
 }
 
 /**
- * 兜底补位：按槽位去重，主线与活动各取一个。
- * 与 `take()` 的区别是它不看偏好顺序，只保证「不越层」。
+ * 兜底补位：策略没给出任何行动时（例如偏好行动全被解锁条件挡住），
+ * 按槽位各取一个 —— 主线 1 个 + 第一个可用的活动。不越层，避免 runTurn 抛错。
  */
-function fillSlots(available: string[], ap: number, pack: RuntimePack): string[] {
-  const picked: string[] = []
-  const usedSlots = new Set<string>()
-  for (const id of available) {
-    if (picked.length >= ap) break
-    const action = pack.actions.find((a) => a.id === id)
-    if (!action) continue
-    const slot = slotOf(action)
-    if (usedSlots.has(slot)) continue
-    usedSlots.add(slot)
-    picked.push(id)
-  }
-  return picked
+function fillSlots(available: string[], s: GameState, pack: RuntimePack): string[] {
+  return planTurn(available, available, s, pack)
 }
 
 const STRATEGIES: Strategy[] = [
   {
-    // 分层之后 study 与 coding 同属主线，只能二选一 —— 想「上强度」就得
-    // 用主线 + 高消耗活动组合。这里用 coding（主线，−15）+ contest（活动，−20），
-    // 是全项目精力消耗最高的一对，用来压测「熬到住院」是否还可达。
+    // 「上强度」：coding（−15）+ contest（−20）是全项目精力消耗最高的一对，
+    // 用来压测「熬到住院」是否还可达。ADR 0014 之后两者都是普通活动，
+    // 会一起被点上，再加 study 把剩余精力吃掉。
     name: '全勤流',
     note: 'coding + contest，一直上强度，从不止损',
-    pick: (_t, available, s, p) => take(['coding', 'contest', 'study'], available, s.ap, p),
+    pick: (_t, available, s, p) => planTurn(['coding', 'contest', 'study'], available, s, p),
   },
   {
     name: '持续流',
     note: '重活 / 轻活交替：奇偶回合换一组',
     pick: (turn, available, s, p) =>
-      take(turn % 2 === 1 ? ['study', 'coding'] : ['club', 'rest'], available, s.ap, p),
+      planTurn(turn % 2 === 1 ? ['study', 'coding'] : ['club_join', 'ball_game'], available, s, p),
   },
   {
-    name: '摸鱼流',
-    note: 'coding + rest，靠休息保证精力档位',
-    pick: (_t, available, s, p) => take(['coding', 'rest'], available, s.ap, p),
+    // ADR 0014 删了 rest，这条策略改为「只点最省精力的一件事」，
+    // 语义从「靠休息续命」变成「低强度混日子」，对应「不太投入的那类玩家」。
+    name: '轻投入流',
+    note: '只做最省精力的事，剩下时间什么都不安排',
+    pick: (_t, available, s, p) => planTurn(['ball_game', 'study'], available, s, p),
   },
   {
+    // ADR 0014 删了 kaoyan 行动，考研只能靠事件选项累积 track_kaoyan。
+    // 行动侧改为「堆科研 + 选项偏好考研 flag」，这是现在唯一能走通的路。
     name: '考研流',
-    note: 'kaoyan + study，T11 解锁后全力堆科研',
-    pick: (_t, available, s, p) => take(['kaoyan', 'study', 'rest'], available, s.ap, p),
+    note: 'cs_read_paper + lab 堆科研，事件里优先选考研方向',
+    pick: (_t, available, s, p) => planTurn(['cs_read_paper', 'lab', 'study'], available, s, p),
+    preferFlag: 'track_kaoyan',
   },
   {
+    // 同上：考公只能靠事件选项累积 track_kaogong，行动侧堆社交。
     name: '考公流',
-    note: 'kaogong + club，堆社交',
-    pick: (_t, available, s, p) => take(['kaogong', 'club', 'rest'], available, s.ap, p),
+    note: 'club_join + volunteer 堆社交，事件里优先选考公方向',
+    pick: (_t, available, s, p) => planTurn(['club_join', 'volunteer', 'study'], available, s, p),
+    preferFlag: 'track_kaogong',
   },
   {
     name: '兼职流',
     note: 'parttime + study，先保现金再谈成长',
-    pick: (_t, available, s, p) => take(['parttime', 'study', 'rest'], available, s.ap, p),
+    pick: (_t, available, s, p) => planTurn(['parttime', 'study'], available, s, p),
   },
   {
     name: '实习流',
     note: 'intern + coding，T9 起专攻企业路线',
-    pick: (_t, available, s, p) => take(['intern', 'coding', 'rest'], available, s.ap, p),
+    pick: (_t, available, s, p) => planTurn(['intern', 'coding', 'study'], available, s, p),
   },
   {
     name: '项目流',
     note: 'cs_open_source + cs_oj，堆工程力与开源经历',
-    pick: (_t, available, s, p) => take(['cs_open_source', 'cs_oj', 'rest'], available, s.ap, p),
+    pick: (_t, available, s, p) => planTurn(['cs_open_source', 'cs_oj', 'coding'], available, s, p),
   },
   {
     // 只为覆盖「转岗产品经理」：堆社交但刻意不点考公，避免被 priority 85 的考公结局抢走
     name: '社团流',
-    note: 'club + study，只堆社交不走考公，工程力停在中等',
-    pick: (_t, available, s, p) => take(['club', 'study', 'rest'], available, s.ap, p),
+    note: 'club_join + study，只堆社交不走考公，工程力停在中等',
+    pick: (_t, available, s, p) => planTurn(['club_join', 'study', 'volunteer'], available, s, p),
   },
   {
     // 只为覆盖「宿舍修电脑传奇」：同一条行动路线，但选项偏好「帮人修电脑」。
     // 只靠行动策略无法控制选项，而这个 flag 只能从日常事件的选项里刷。
     name: '帮人流',
-    note: 'club + study，遇到帮忙的选项一律选「修电脑」',
-    pick: (_t, available, s, p) => take(['club', 'study', 'rest'], available, s.ap, p),
+    note: 'club_join + study，遇到帮忙的选项一律选「修电脑」',
+    pick: (_t, available, s, p) => planTurn(['club_join', 'study', 'volunteer'], available, s, p),
     preferFlag: 'fix_computer',
   },
   {
     // 只为覆盖「外卖骑手」（ADR 0011 §4.2 改判为「一直在打工、专业没学进去」）：
-    // 全部行动点都投在兼职上，从不碰工程类行动，工程力停在最低档。
-    // 分层之后 rest 与 parttime 都是 activity，只能二选一，所以这里优先兼职、
-    // 精力见底时才休息 —— 这恰好就是「四年都在送外卖」的真实形态。
+    // 全部精力都投在兼职上，从不碰工程类行动，工程力停在最低档。
     name: '断供流',
     note: '能兼职就兼职，从不学专业，工程力停在最低档',
-    pick: (_t, available, s, p) => {
-      const picked = take(['parttime', 'rest'], available, s.ap, p)
-      return picked
-    },
+    pick: (_t, available, s, p) => planTurn(['parttime', 'ball_game'], available, s, p),
+  },
+  {
+    // 只为覆盖「熬到住院」（ADR 0012 §8）：把所有能压精力的事都做一遍。
+    // 学期补精力到 60 之后，普通的「全勤流」最高只到 2 次透支，
+    // 必须用一条真的「往死里熬」的策略才能测到这个结局是否还可达。
+    // ADR 0014 删了 kaoyan 行动，这里换成 lab / outsource 补足消耗。
+    name: '压榨流',
+    note: '所有耗精力的活动全上，从不止损',
+    pick: (_t, available, s, p) =>
+      planTurn(['coding', 'contest', 'lab', 'outsource', 'club_join', 'parttime'], available, s, p),
   },
   {
     // 只为覆盖「负债四年」（ADR 0011 §4.3）：故意挥霍 + 缺口时借钱。
     // 这条策略不是模拟真实玩家，而是让该结局在分布里可见 —— 否则它永远是死结局。
     //
     // 关键：光「余额为负就借」不够 —— 不主动花钱的话余额根本不会为负。
-    // 所以活动位优先选最贵的 club（-100），钱不够了才借（+800）。
-    // 主线仍选 study，避免被工程类结局抢走判定。
+    // 所以活动优先选花钱的 club_join（-100），钱不够了才借（loan，+400）。
+    // ADR 0012 之后活动不限个数，planTurn 会按精力预算把它们都点上。
     name: '月光流',
-    note: '每回合都去社团（花钱），余额见底就借钱',
-    pick: (_t, available, s, p) => {
-      const picked: string[] = []
-      const usedSlots = new Set<string>()
-      // 优先顺序：主线 study → 活动 club（花钱）；club 不可用（余额<100）就借钱
-      for (const id of ['study', 'club', 'loan', 'rest']) {
-        if (picked.length >= s.ap) break
-        if (!available.includes(id)) continue
-        const a = p.actions.find((x) => x.id === id)
-        if (!a) continue
-        const slot = slotOf(a)
-        if (usedSlots.has(slot)) continue
-        usedSlots.add(slot)
-        picked.push(id)
-      }
-      return picked
-    },
+    note: '能去社团就去，没钱就借，其余照常',
+    pick: (_t, available, s, p) => planTurn(['club_join', 'loan', 'study', 'contest'], available, s, p),
   },
 ]
 
@@ -224,7 +225,8 @@ interface GameStats {
   /** 本局出现的不同事件数 */
   unique: number
   blanks: number
-  restCount: number
+  /** 本局参加过的活动总数（ADR 0014：rest 已删除，改用它衡量投入强度） */
+  activityCount: number
   finalStats: Record<string, number>
   /** 每条剧情线结束时走到第几步：0 表示没开演，-1 表示玩家主动关线 */
   lineStep: Record<string, number>
@@ -268,7 +270,7 @@ function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): Game
   const seen = new Set<string>()
   let slots = 0
   let blanks = 0
-  let restCount = 0
+  let activityCount = 0
   let exitTurn: number | null = null
 
   // guard：正常 16 回合就结束，多给一点余量兜住「回合不推进」的死循环
@@ -278,10 +280,10 @@ function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): Game
     // 所有行动都被条件挡住时退化为「第一个可用行动」，模拟不会因此中断
     const picked = strategy.pick(state.turn, available, state, pack)
     // 兜底：策略没给出任何行动时（例如所有偏好行动都被解锁条件挡住），
-    // 从可用列表里按槽位补足 —— 直接 slice(0, ap) 可能取到两个主线，
-    // runTurn 会抛「一回合只能定一个主线」。
-    const actions = picked.length > 0 ? picked : fillSlots(available, state.ap, pack)
-    restCount += actions.filter((id) => id === 'rest').length
+    // 用 planTurn 从可用列表里按精力预算补足。ADR 0014 之后没有分层，
+    // 不再需要「按槽位各取一个」的限制。
+    const actions = picked.length > 0 ? picked : fillSlots(available, state, pack)
+    activityCount += actions.length
 
     const result = runTurn(state, actions, pack)
     state = result.state
@@ -307,7 +309,7 @@ function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): Game
     slots,
     unique: seen.size,
     blanks,
-    restCount,
+    activityCount,
     finalStats: { ...state.stats },
     lineStep: { ...state.lineStep },
   }
@@ -362,7 +364,7 @@ function report(pack: RuntimePack) {
     let slots = 0
     let unique = 0
     let blanks = 0
-    let rest = 0
+    let activities = 0
     let exitSum = 0
     let finished = 0
     const closed: Record<string, number> = {}
@@ -379,7 +381,7 @@ function report(pack: RuntimePack) {
       slots += g.slots
       unique += g.unique
       blanks += g.blanks
-      rest += g.restCount
+      activities += g.activityCount
       exitSum += g.exitTurn
       if (g.exitTurn > pack.milestones.length) finished += 1
       for (const line of lineIds) {
@@ -394,7 +396,7 @@ function report(pack: RuntimePack) {
     console.log(`▌${strategy.name}　${strategy.note}`)
     console.log(
       `  平均出局回合 ${(exitSum / games.length).toFixed(1)}　完赛率 ${pct(finished, games.length)}` +
-        `　平均摸鱼 ${(rest / games.length).toFixed(2)} 次` +
+        `　平均活动 ${(activities / games.length).toFixed(1)} 次（${(activities / games.length / pack.milestones.length).toFixed(2)} 次/回合）` +
         `　唯一事件 ${(unique / games.length).toFixed(1)} / ${(slots / games.length).toFixed(1)} 槽位（重复率 ${(repeat * 100).toFixed(1)}%）`
     )
     if (blanks > 0) {

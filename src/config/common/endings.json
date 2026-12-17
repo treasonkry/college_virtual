@@ -7,7 +7,7 @@
       "name": "熬到住院",
       "abnormal": true,
       "priority": 60,
-      "condition": { "overtime": { "min": 6 } },
+      "condition": { "overtime": { "min": 4 } },
       "cardId": "card_burnout"
     },
     {

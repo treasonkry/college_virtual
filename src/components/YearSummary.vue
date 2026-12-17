@@ -1,27 +1,34 @@
 <template>
   <view class="mask">
     <view class="panel">
-      <view class="eyebrow">学年小结</view>
-      <view class="title">{{ gradeLabel }}结束了</view>
+      <!--
+        内容区单独滚动，按钮固定在外层。
+        原来按钮在滚动区里，内容一多（一学年 6~8 个事件 + 6 项属性变化）就会
+        被挤出视口，玩家找不到「进入大二」而卡住 —— 实测面板 506px 可见、内容 695px。
+      -->
+      <scroll-view scroll-y class="panel-body">
+        <view class="eyebrow">学年小结</view>
+        <view class="title">{{ gradeLabel }}结束了</view>
 
-      <view class="section">
-        <view class="section-name">这一年发生的事</view>
-        <view v-if="moments.length === 0" class="empty">这一年过得很平静。</view>
-        <view v-for="(m, i) in moments" :key="i" class="moment">
-          <text class="moment-turn">T{{ m.turn }}</text>
-          <text class="moment-title">{{ m.title }}</text>
-        </view>
-      </view>
-
-      <view class="section">
-        <view class="section-name">身上的变化</view>
-        <view class="deltas">
-          <view v-for="d in deltas" :key="d.key" class="delta-cell">
-            <text class="delta-name">{{ d.label }}</text>
-            <text class="delta-num" :class="d.dir">{{ d.text }}</text>
+        <view class="section">
+          <view class="section-name">这一年发生的事</view>
+          <view v-if="moments.length === 0" class="empty">这一年过得很平静。</view>
+          <view v-for="(m, i) in moments" :key="i" class="moment">
+            <text class="moment-turn">T{{ m.turn }}</text>
+            <text class="moment-title">{{ m.title }}</text>
           </view>
         </view>
-      </view>
+
+        <view class="section">
+          <view class="section-name">身上的变化</view>
+          <view class="deltas">
+            <view v-for="d in deltas" :key="d.key" class="delta-cell">
+              <text class="delta-name">{{ d.label }}</text>
+              <text class="delta-num" :class="d.dir">{{ d.text }}</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
 
       <button class="primary" @click="emit('close')">进入{{ nextLabel }}</button>
     </view>
@@ -141,11 +148,18 @@ const deltas = computed<Delta[]>(() => {
 .panel {
   width: 100%;
   max-height: 100%;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   background: #ffffff;
   border-radius: 24rpx;
   padding: 40rpx 32rpx 32rpx;
   box-sizing: border-box;
+}
+/* 内容区滚动，按钮固定在底部 —— 否则内容一多按钮就被挤出视口 */
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 .eyebrow {
   font-size: 22rpx;

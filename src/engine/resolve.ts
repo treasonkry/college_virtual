@@ -10,7 +10,7 @@
  */
 import type { ActionConfig, EventConfig, GameState, RuntimePack, StatKey } from './types'
 import { turnRng } from './rng'
-import { pickEvents } from './sampler'
+import { drawNextEvent, MAX_EVENTS_PER_TURN } from './sampler'
 import { evalCond } from './condition'
 import { rollCheck, rollTiers } from './check'
 
@@ -18,13 +18,35 @@ import { rollCheck, rollTiers } from './check'
  * 数值常量：全部是「建议值·待标定」，M5 由万局模拟反向定稿
  * ------------------------------------------------------------------ */
 
-/** 每回合行动点上限（ADR 0003 #2：恒定 2 点，不随属性变化） */
+/** 每回合行动点上限。ADR 0014 删掉主线层后**已无语义**（不再约束任何东西），
+ *  字段保留只为兼容旧存档 —— `platform/storage.ts` 的 `isGameState()` 会校验 `ap >= 1`，
+ *  删字段等于让所有旧存档失效。新增功能不要再读它。 */
 export const AP_PER_TURN = 2
 
-/** 每回合基础精力恢复（ADR 0003 #2） */
-const ENERGY_RECOVER = 25
+/**
+ * 每回合基础精力恢复。
+ *
+ * 原值 25（ADR 0003）。ADR 0015 把每回合事件数从固定 1（gate 回合 2）改成 1~4 件，
+ * 平均约 2.7 件 —— 事件选项普遍带 `energy -3~-12`，精力支出因此涨了约 60%，
+ * 而 `rest` 已在 ADR 0014 删除，唯一的免费恢复没有了。
+ *
+ * 实测（13 策略 ×100 局）：
+ * - 25 → 全勤流住院 46%、完赛率 49%，普通策略也被判住院（改前全勤只有 16.3%）
+ * - 35 → 见 `docs/adr/0015` 的标定记录
+ *
+ * 为什么是「调恢复」而不是「砍事件选项的 energy」：后者要改 200+ 个选项，
+ * 且会削弱「每个选择都有代价」的表达；恢复量是一个全局旋钮，语义更干净。
+ */
+const ENERGY_RECOVER = 40
 /** 吃土（账户为负）时的恢复量：减半 */
 const ENERGY_RECOVER_DEBT = 13
+/**
+ * 学期开始时的精力下限（ADR 0012 §2.6）。
+ * 进入学期回合时，精力低于这个值就补到这里；高于它不动。
+ * 取 60 而不是回满：60 是「正常档」起点，保证开学能干活，
+ * 但拿不到充沛档的加成 —— 熬夜的人开学仍然比早睡的人差一点。
+ */
+const TERM_START_ENERGY_FLOOR = 60
 /** 学期固定支出：待标定 */
 const TURN_COST_TERM = 600
 /** 大三大四学期固定支出：待标定（实习、面试、通勤） */
@@ -149,24 +171,6 @@ function eventPool(s: GameState, pack: RuntimePack): EventConfig[] {
 
 export type { ActionConfig }
 
-/**
- * 判定一个行动属于「主线」还是「活动」（ADR 0011）。
- *
- * 配置里显式写了 `slot` 就用它；没写则按 tags 推断 —— 这样存量 10 条行动
- * 只需要改配置里想明确分层的那些，其余自动归类，不会因为漏写而全部掉进同一层。
- *
- * 推断规则：带「冲刺/考研/考公/学习/项目」的算主线（它们决定这学期的主攻方向），
- * 其余（社交/竞赛/科研/恢复/赚钱/求生）算活动。
- */
-const MAINLINE_TAGS: ReadonlySet<string> = new Set(['冲刺', '考研', '考公', '学习', '项目', '课程'])
-
-export type ActionSlot = 'mainline' | 'activity'
-
-export function slotOf(action: ActionConfig): ActionSlot {
-  if (action.slot) return action.slot
-  return (action.tags ?? []).some((t) => MAINLINE_TAGS.has(t)) ? 'mainline' : 'activity'
-}
-
 /** 精力四档倍率（ADR 0003 #2）：只乘收益、扣检定，不限制能做几次行动 */
 export function energyMultiplier(energy: number): number {
   if (energy >= 70) return 1.1
@@ -202,108 +206,171 @@ export function createInitialState(seed: string, pack: RuntimePack, items: strin
 
 export interface TurnResult {
   state: GameState
-  /** 本回合要展示的事件：1 个，节点回合 2 个（gate 事件 + 一个 flavor 调剂） */
+  /** 本回合抽到的事件：最多 4 件（ADR 0016），工具侧一次抽满 */
   events: EventConfig[]
   lines: string[]
 }
 
 /**
- * 抽事件并执行本回合行动，**不推进回合**。
- * 事件先于行动抽取：被动事件看的是回合开始时的状态，玩家还没做出本回合的选择。
+ * 抽本回合的**第一件**事件，**不改任何状态**（`firedIds` 由调用方决定）。
+ *
+ * 新流程的第一步（ADR 0012）：先让玩家看到「这学期发生了什么」，再让他安排活动。
+ * 旧流程是「先行动后事件」，与叙事直觉相反 —— 你不可能先决定做什么，再知道发生了什么。
+ *
+ * ADR 0016 之后这里只抽一件：后续事件由 `nextEvent` 在玩家答完之后逐件决定，
+ * 不再一次性抽满。
+ */
+export function beginTurn(s: GameState, pack: RuntimePack): EventConfig[] {
+  const first = drawNextEvent(s, eventPool(s, pack), [])
+  return first ? [first] : []
+}
+
+/**
+ * 抽本回合的下一件事件；返回 null 表示本回合不再有事件（ADR 0016）。
+ *
+ * @param drawn 本回合已经抽到的事件，按顺序。既是去重依据，也是「是否已到上限」的依据。
+ */
+export function nextEvent(
+  s: GameState,
+  pack: RuntimePack,
+  drawn: EventConfig[]
+): EventConfig | null {
+  return drawNextEvent(s, eventPool(s, pack), drawn)
+}
+
+/**
+ * 同一回合内第 n 个活动的收益系数（ADR 0012 §3.2，ADR 0014 改阶梯）。
+ *
+ * 阶梯为 1 / 1 / 0.5 / 0.25 / 0.125，之后保底 0.1。
+ *
+ * **为什么前两个都是全额**：ADR 0011~0012 时期，主线（不参与递减）+ 第 1 个活动（×1.0）
+ * 构成「每回合两个全额行动」的基线，ADR 0004 的门槛就是按这个基线校准的。
+ * ADR 0014 删掉主线层之后，若仍从第 2 个就开始打折，每回合只剩一个全额位，
+ * 工程/科研天花板会跌破「进大厂」（engineering ≥ 85）这类门槛。
+ * 所以把原来由「主线」承载的那个全额位，改成由「第 2 个活动」承载 ——
+ * 总额度口径不变，只是不再需要「主线」这个概念来承载它。
+ *
+ * 保底 0.1 而不是归零：归零会让玩家以为「点了没反应」，而实际上精力是真扣了。
+ */
+export function activityMultiplier(index: number): number {
+  if (index <= 1) return 1
+  // 2 → 0.5 / 3 → 0.25 / 4 → 0.125，之后保底 0.1
+  return Math.max(0.1, 1 / Math.pow(2, index - 1))
+}
+
+/**
+ * 单次结算一个行动，立刻写回状态。新流程的循环体。
+ *
+ * 与 `runTurn` 的区别：
+ * - 不抽事件（事件由 `beginTurn` 负责，此时早已展示给玩家）
+ * - 校验「精力是否够付」并**明确抛错**，而不是靠 clamp 把精力压到 0
+ * - 按 `activityIndex` 递减收益（ADR 0012 §3.2 的阶梯，ADR 0014 改为前两个全额）
+ *
+ * @param activityIndex 本回合第几个活动（从 0 计）
+ */
+export function applyAction(
+  s: GameState,
+  actionId: string,
+  pack: RuntimePack,
+  activityIndex = 0
+): { state: GameState; lines: string[] } {
+  const next = cloneState(s)
+  const lines: string[] = []
+  const action = pack.actions.find((a) => a.id === actionId)
+  if (!action) throw new Error(`行动 ${actionId} 不存在`)
+  if (action.unlockTurn > next.turn) {
+    throw new Error(`行动 ${actionId} 要到第 ${action.unlockTurn} 回合才解锁`)
+  }
+  if (action.unlockCondition && !evalCond(action.unlockCondition, next)) {
+    throw new Error(`行动 ${actionId} 的解锁条件未满足`)
+  }
+
+  // 精力不足时明确拒绝。addStat 会用 clamp 把精力停在 0，玩家会以为「点成功了但没反应」；
+  // 这里抛错能让界面提前置灰，也让「为什么点不动」有可读的原因。
+  if (action.energy < 0 && next.stats.energy + action.energy < 0) {
+    throw new Error(`精力不够：${action.name} 需要 ${-action.energy} 点，当前 ${next.stats.energy}`)
+  }
+
+  // 同回合递减（ADR 0014 后只有一层，所有行动都按序号递减）
+  const mult = energyMultiplier(next.stats.energy) * activityMultiplier(activityIndex)
+
+  const energyGain = addStat(next, 'energy', action.energy, pack)
+  if (action.energy > 0 && energyGain === 0) {
+    lines.push(`${action.name}：精力已经是满的，这一项没有起作用`)
+  }
+  if (typeof action.money === 'number') addStat(next, 'money', action.money, pack)
+  applyEffects(next, action.effects, mult, pack)
+  addFlags(next, action.addFlags)
+
+  // 检定的 rng slot 用 activityIndex 区分：同一回合多个活动不会串号，
+  // 且同种子可复现。
+  const rngSlot = 10 + Math.max(0, activityIndex)
+
+  if (action.check) {
+    if (action.check.tiers && action.check.tiers.length > 0) {
+      const result = rollTiers(
+        next,
+        { stat: action.check.stat, tiers: action.check.tiers },
+        turnRng(next.seed, next.turn, rngSlot)
+      )
+      applyEffects(next, result.tier.effects, mult, pack)
+      addFlags(next, result.tier.addFlags)
+      if (typeof result.tier.money === 'number') addStat(next, 'money', result.tier.money, pack)
+      lines.push(`${action.name}：${result.tier.label}`)
+    } else {
+      const result = rollCheck(
+        next,
+        { stat: action.check.stat, difficulty: action.check.difficulty ?? 50 },
+        turnRng(next.seed, next.turn, rngSlot)
+      )
+      if (result.pass) {
+        applyEffects(next, action.check.onSuccess, mult, pack)
+        addFlags(next, action.check.addFlags)
+      }
+      lines.push(`${action.name}：${result.pass ? '成功' : '没成'}（成功率 ${Math.round(result.p * 100)}%）`)
+    }
+  }
+
+  return { state: next, lines }
+}
+
+/**
+ * 抽事件并执行本回合行动，**不推进回合**。旧入口，保留给 simulate / validate。
+ *
+ * ADR 0012 之后页面走新流程（beginTurn + 多次 applyAction + endTurn），
+ * 但工具侧仍需要「一次性跑完一回合」的便捷入口，所以保留这个函数并改为内部复用。
  */
 export function runTurn(s: GameState, actionIds: string[], pack: RuntimePack): TurnResult {
-  if (actionIds.length > s.ap) {
-    throw new Error(`一回合最多 ${s.ap} 个行动，收到 ${actionIds.length} 个`)
-  }
-  // 同一回合不能重复点同一个行动：study+study 会让 GPA 四回合见顶，
-  // parttime×2 会让期末余额翻倍。这里抛错而不是静默去重，
-  // 与下面「行动不存在 / 未解锁」保持同一风格 —— 前端 bug 要立刻暴露。
   const dup = actionIds.find((id, i) => actionIds.indexOf(id) !== i)
   if (dup) {
     throw new Error(`同一回合不能重复选择同一个行动：${dup}`)
   }
 
-  // 分层校验（ADR 0011）：主线与活动各最多 1 个。总上限仍由上面的 ap 管，
-  // 所以总收益量不变，既有的结局门槛不需要重标。
-  // 先按 id 查回 action 再判层，避免调用方传了不存在的 id 时这里先炸出一个无关的错误。
-  const slots = actionIds.map((id) => {
-    const a = pack.actions.find((x) => x.id === id)
-    return a ? slotOf(a) : 'activity'
-  })
-  if (slots.filter((x) => x === 'mainline').length > 1) {
-    throw new Error('一回合只能定一个主线')
-  }
-  if (slots.filter((x) => x === 'activity').length > 1) {
-    throw new Error('一回合只能参加一个活动')
-  }
-
-  const next = cloneState(s)
-  // lines 只放「行动结算」文本（例如检定的成败与成功率），事件内容由 event 自己带，
-  // 调用方渲染标题时不必再从 lines 里捞第一行。
+  let next = cloneState(s)
   const lines: string[] = []
 
-  // 1 抽事件
-  const events = pickEvents(next, eventPool(next, pack), turnRng(s.seed, s.turn, 0))
-  for (const e of events) {
+  // 1 抽事件：ADR 0016 之后是惰性逐件抽取，这里循环抽满（工具侧拿不到玩家选择，
+  //   无法让前序选项影响后续抽取，这个偏差在 ADR 0015 时期就已存在，见 ADR 0016 §2.4）
+  const events: EventConfig[] = []
+  for (let i = 0; i < MAX_EVENTS_PER_TURN; i++) {
+    const e = nextEvent(next, pack, events)
+    if (!e) break
+    events.push(e)
     if (!next.firedIds.includes(e.id)) next.firedIds.push(e.id)
   }
 
-  // 2 执行行动
-  const mult = energyMultiplier(next.stats.energy)
+  // 2 逐个执行行动，按数组顺序递减（ADR 0014 后没有分层，全部按活动序号结算）
   for (let i = 0; i < actionIds.length; i++) {
     const id = actionIds[i]
     const action = pack.actions.find((a) => a.id === id)
     if (!action) throw new Error(`行动 ${id} 不存在`)
-    if (action.unlockTurn > next.turn) {
-      throw new Error(`行动 ${id} 要到第 ${action.unlockTurn} 回合才解锁`)
-    }
-    if (action.unlockCondition && !evalCond(action.unlockCondition, next)) {
-      throw new Error(`行动 ${id} 的解锁条件未满足`)
-    }
-
-    // 恢复型行动（a.energy > 0）遇到满精力时，增量会被上限吃掉。
-    // 正常路径下 availableActions 已经不提供这种行动，这里是防御层：
-    // 若某条路径绕过了过滤（例如续玩老存档、或将来新增别的入口），玩家也该看到原因。
-    const energyGain = addStat(next, 'energy', action.energy, pack)
-    if (action.energy > 0 && energyGain === 0) {
-      lines.push(`${action.name}：精力已经是满的，这一项没有起作用`)
-    }
-    if (typeof action.money === 'number') addStat(next, 'money', action.money, pack)
-    applyEffects(next, action.effects, mult, pack)
-    addFlags(next, action.addFlags)
-
-    // 需要检定的行动。slot = 1 + 行动下标，保证同一回合的多次检定互不串号，
-    // 且同种子可复现。两种形态二选一：
-    //   tiers —— 分档结果（竞赛/评奖），报「三等奖」而不是「成功/没成」
-    //   difficulty —— 成败二元（实习/进实验室），成功才给 onSuccess
-    if (action.check) {
-      if (action.check.tiers && action.check.tiers.length > 0) {
-        const result = rollTiers(
-          next,
-          { stat: action.check.stat, tiers: action.check.tiers },
-          turnRng(s.seed, s.turn, 1 + i)
-        )
-        // 档位收益与二元成功一样，乘精力倍率；money 在 applyEffects 里自动免乘
-        applyEffects(next, result.tier.effects, mult, pack)
-        addFlags(next, result.tier.addFlags)
-        if (typeof result.tier.money === 'number') addStat(next, 'money', result.tier.money, pack)
-        lines.push(`${action.name}：${result.tier.label}`)
-      } else {
-        const result = rollCheck(
-          next,
-          { stat: action.check.stat, difficulty: action.check.difficulty ?? 50 },
-          turnRng(s.seed, s.turn, 1 + i)
-        )
-        if (result.pass) {
-          applyEffects(next, action.check.onSuccess, mult, pack)
-          addFlags(next, action.check.addFlags)
-        }
-        lines.push(`${action.name}：${result.pass ? '成功' : '没成'}（成功率 ${Math.round(result.p * 100)}%）`)
-      }
-    }
+    const result = applyAction(next, id, pack, i)
+    next = result.state
+    lines.push(...result.lines)
   }
 
-  // 3 主线保底计数（sampler 第 4 步读它决定是否强制主线）；本回合只要有一个主线事件就清零
+  // 3 主线事件计数（ADR 0015 删掉了「主线保底」抽样步骤，这个字段已无人读取，
+  //   保留仅为存档兼容与历史数据分析；新增功能不要再依赖它）
   next.turnsSinceMain = events.some((e) => e.priority === 'main') ? 0 : next.turnsSinceMain + 1
 
   // 4 记录本回合：每个事件一条日志，行动只记在第一条上，选项下标由 resolveOption 补
@@ -401,6 +468,14 @@ export function endTurn(s: GameState, pack: RuntimePack): GameState {
 
   // 3 精力恢复：吃土时减半（见 stats.json 里 money 的 hint）
   addStat(next, 'energy', next.stats.money < 0 ? ENERGY_RECOVER_DEBT : ENERGY_RECOVER, pack)
+
+  // 3.5 学期开始补到下限（ADR 0012 §2.6）。
+  //     看的是「下一回合」的 term：本回合结束时，玩家即将进入的那个回合是学期吗？
+  //     只有学期才补 —— 假期本来就轻松，再补会让「假期休息」失去意义。
+  const nextM = pack.milestones.find((x) => x.turn === next.turn + 1)
+  if (nextM?.term === 'term' && next.stats.energy < TERM_START_ENERGY_FLOOR) {
+    next.stats.energy = TERM_START_ENERGY_FLOOR
+  }
 
   // 4 固定支出：假期便宜，大三大四更贵
   const cost = m.term !== 'term' ? TURN_COST_VACATION : m.grade >= 3 ? TURN_COST_LATE : TURN_COST_TERM

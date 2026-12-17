@@ -16,7 +16,7 @@
         {
           "text": "咬牙站完整个方阵",
           "feedback": "教官点名表扬了你，晚上躺下时腿一直在抖。",
-          "effects": { "social": 4, "energy": -12 }
+          "effects": { "social": 3, "energy": -12 }
         },
         {
           "text": "打报告去医务室",
@@ -44,7 +44,7 @@
         {
           "text": "直接开口说一次",
           "feedback": "他愣了一下，说不好意思，之后确实小了声。",
-          "effects": { "social": 3, "energy": -3 }
+          "effects": { "social": 2, "energy": -3 }
         },
         {
           "text": "塞上耳机，忍着",
@@ -72,7 +72,7 @@
         {
           "text": "去，钱交了就交了吧",
           "feedback": "一桌人聊得很热，你加了不少微信。",
-          "effects": { "social": 4, "money": -100, "energy": -4 }
+          "effects": { "social": 3, "money": -100, "energy": -4 }
         },
         {
           "text": "婉拒，说这学期课太满",
@@ -100,7 +100,7 @@
         {
           "text": "把两个专业的培养方案都翻一遍",
           "feedback": "对比完发现差别没有他说的那么大，但你清楚了自己要什么。",
-          "effects": { "research": 3, "energy": -4 }
+          "effects": { "research": 2, "gpa": 0.05, "energy": -4 }
         },
         {
           "text": "一口回绝",
@@ -128,7 +128,7 @@
         {
           "text": "写邮件问对方哪里不合适",
           "feedback": "意外收到回复，说项目描述太笼统。这句话值很多。",
-          "effects": { "social": 3, "energy": -3 }
+          "effects": { "social": 2, "energy": -3 }
         },
         {
           "text": "不问了，直接投下一家",
@@ -138,7 +138,7 @@
         {
           "text": "停两天，把简历推倒重写",
           "feedback": "删掉两个凑数的项目，剩下的写得更实。",
-          "effects": { "engineering": 4, "energy": -6 }
+          "effects": { "engineering": 3, "energy": -6 }
         }
       ]
     },
@@ -156,12 +156,12 @@
         {
           "text": "接下来，熬两晚做完",
           "feedback": "活交上去，内推码也发来了，但你已经很累了。",
-          "effects": { "engineering": 3, "energy": -8 }
+          "effects": { "engineering": 2, "energy": -8 }
         },
         {
           "text": "先问清楚内推到底有多大概率",
           "feedback": "他被问住了，说「至少能进面试」。你觉得这话有水分。",
-          "effects": { "social": 3, "energy": -4 }
+          "effects": { "social": 2, "energy": -4 }
         },
         {
           "text": "婉拒，自己投",
@@ -184,7 +184,7 @@
         {
           "text": "顺着他们，说会考虑",
           "feedback": "她很高兴，挂电话前又叮嘱了一遍。你把这事记在了心里。",
-          "effects": { "social": 3, "research": -1 }
+          "effects": { "social": 2, "research": -1 }
         },
         {
           "text": "把自己的规划讲清楚",
@@ -212,7 +212,7 @@
         {
           "text": "去找他聊聊",
           "feedback": "在楼下坐了半个多小时。他说了很多，你听着。",
-          "effects": { "social": 4, "energy": -3 }
+          "effects": { "social": 3, "energy": -3 }
         },
         {
           "text": "帮他收拾东西",
@@ -235,7 +235,7 @@
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
-      "cooldown": 5,
+      "cooldown": 3,
       "options": [
         {
           "text": "老实说还没有工作，不知道",
@@ -263,17 +263,17 @@
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
-      "cooldown": 5,
+      "cooldown": 3,
       "options": [
         {
           "text": "去，坐到最后",
           "feedback": "聊到散场，有人去了专科，有人已经工作两年。",
-          "effects": { "social": 5, "money": -150, "energy": -3 }
+          "effects": { "social": 3, "money": -150, "energy": -3 }
         },
         {
           "text": "不去，在家看书",
           "feedback": "群里刷了很多照片，你把手机翻过去继续看。",
-          "effects": { "research": 3, "social": -3 }
+          "effects": { "research": 2, "social": -3 }
         },
         {
           "text": "去露个面，半小时就走",
@@ -291,7 +291,7 @@
       "priority": "flavor",
       "weight": 2,
       "repeatable": true,
-      "cooldown": 6,
+      "cooldown": 3,
       "options": [
         {
           "text": "报名，整个假期泡在驾校",
@@ -301,7 +301,7 @@
         {
           "text": "先不学，假期想干自己的事",
           "feedback": "她没说什么，只是把那本驾校简章收进了抽屉。",
-          "effects": { "research": 3, "social": -2 }
+          "effects": { "research": 2, "social": -2 }
         },
         {
           "text": "只去把科目一考了",
@@ -319,7 +319,7 @@
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
-      "cooldown": 5,
+      "cooldown": 3,
       "options": [
         {
           "text": "干满整个假期",
@@ -329,7 +329,7 @@
         {
           "text": "不去，在家学点技术",
           "feedback": "把一门公开课刷完了，做出来一个能跑的东西。",
-          "effects": { "research": 4, "engineering": 2, "energy": -3 }
+          "effects": { "research": 3, "engineering": 2, "energy": -3 }
         },
         {
           "text": "什么都不干，好好休息",
@@ -347,17 +347,17 @@
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
-      "cooldown": 6,
+      "cooldown": 3,
       "options": [
         {
           "text": "一起做，分工合作",
           "feedback": "上线第一个月有两百个用户，你们谁也没赚到钱。",
-          "effects": { "engineering": 5, "social": 3, "energy": -10 }
+          "effects": { "engineering": 3, "social": 2, "energy": -10 }
         },
         {
           "text": "自己单干，不合伙",
           "feedback": "一个人写完了，但没人推广，最后只有你自己在用。",
-          "effects": { "engineering": 6, "energy": -8, "social": -2 }
+          "effects": { "engineering": 4, "energy": -8, "social": -2 }
         },
         {
           "text": "不参与，假期想歇着",
@@ -375,12 +375,12 @@
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
-      "cooldown": 5,
+      "cooldown": 3,
       "options": [
         {
           "text": "留下来，整个假期跟着做",
           "feedback": "第一次知道一篇论文要改十几遍。",
-          "effects": { "research": 6, "energy": -10 }
+          "effects": { "research": 4, "energy": -10 }
         },
         {
           "text": "只留两周，看看是什么",
@@ -403,7 +403,7 @@
       "priority": "flavor",
       "weight": 2,
       "repeatable": true,
-      "cooldown": 5,
+      "cooldown": 3,
       "options": [
         {
           "text": "把作息调回来，每天跑步",
@@ -431,12 +431,12 @@
       "priority": "flavor",
       "weight": 2,
       "repeatable": true,
-      "cooldown": 8,
+      "cooldown": 4,
       "options": [
         {
           "text": "马上买票赶回去",
           "feedback": "在医院陪了一周，来回的车票和花销都不少。",
-          "effects": { "social": 4, "money": -400, "energy": -6 }
+          "effects": { "social": 3, "money": -400, "energy": -6 }
         },
         {
           "text": "电话里先问清楚情况",
@@ -447,6 +447,202 @@
           "text": "让家里先应付，自己这边走不开",
           "feedback": "挂了电话，你盯着屏幕很久，一行代码也没写进去。",
           "effects": { "energy": 2, "social": -4 }
+        }
+      ]
+    },
+    {
+      "id": "rand_term_burnout",
+      "title": "这学期有点顶不住了",
+      "description": "连着两周都在赶，早上起不来，上课也听不进去。桌上还堆着三件没做的事。",
+      "termType": "term",
+      "turnRange": [3, 15],
+      "priority": "flavor",
+      "weight": 4,
+      "repeatable": true,
+      "cooldown": 2,
+      "options": [
+        {
+          "text": "推掉一天，什么都不做，先补觉",
+          "feedback": "睡了整整十二个小时，醒来时人还有点懵，但脑子清楚了。",
+          "effects": { "energy": 14, "research": -1 }
+        },
+        {
+          "text": "硬扛过去，事情总得有人做",
+          "feedback": "熬到三点把活干完了，第二天靠咖啡撑着。",
+          "effects": { "energy": -6, "engineering": 2 }
+        },
+        {
+          "text": "出去走一圈，顺便把情绪理一理",
+          "feedback": "绕操场走了四圈，回来把事情重新排了个顺序。",
+          "effects": { "energy": 6, "social": -1 }
+        }
+      ]
+    },
+    {
+      "id": "rand_exam_grind",
+      "title": "自习室里的倒计时",
+      "description": "自习室后墙贴了张纸，有人用红笔写着日期，一天划掉一格。离考试还有不到两个月。",
+      "turnRange": [8, 14],
+      "priority": "flavor",
+      "weight": 6,
+      "repeatable": true,
+      "cooldown": 1,
+      "options": [
+        {
+          "text": "把复习计划再压紧一档",
+          "feedback": "每天多两个小时，进度条终于开始往前走了。",
+          "effects": { "energy": -22, "research": 5 },
+          "addFlags": { "track_kaoyan": 1 }
+        },
+        {
+          "text": "先保证作息，别把身体熬坏",
+          "feedback": "十一点睡，六点起，效率反而稳住了。",
+          "effects": { "energy": 8, "gpa": 0.05 }
+        },
+        {
+          "text": "算了一下还剩多少时间，心里没底",
+          "feedback": "算完更慌了，但至少知道差在哪里。",
+          "effects": { "energy": -4, "research": 2 }
+        }
+      ]
+    },
+    {
+      "id": "rand_civil_prep",
+      "title": "一整套行测真题",
+      "description": "打印店老板说这套卷子最近卖得最好，问你要不要一起复印。厚得像一本小册子。",
+      "turnRange": [8, 14],
+      "priority": "flavor",
+      "weight": 6,
+      "repeatable": true,
+      "cooldown": 1,
+      "options": [
+        {
+          "text": "一整套做完，掐着时间",
+          "feedback": "两个半小时坐下来，正确率比想的低，但知道该练哪儿了。",
+          "effects": { "energy": -18, "social": 4 },
+          "addFlags": { "track_kaogong": 1 }
+        },
+        {
+          "text": "只做自己最弱的那部分",
+          "feedback": "专攻一个模块，错的题抄了两页。",
+          "effects": { "energy": -10, "research": 2 }
+        },
+        {
+          "text": "先不买，问问家里人的意思",
+          "feedback": "你妈说「考不考都行，别太累」，你反而更犹豫了。",
+          "effects": { "energy": 4, "social": 1 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_relatives_compare",
+      "title": "饭桌上的比较",
+      "description": "舅妈说表哥今年考进了事业单位，问你在学校排第几。桌上的人都在等你的回答。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "老实说排不到前面",
+          "feedback": "桌上安静了一下，你妈夹了块排骨放到你碗里。",
+          "effects": { "social": -3, "energy": 2 }
+        },
+        {
+          "text": "把话岔到表哥的工作上",
+          "feedback": "话题顺利转走了，但你心里清楚刚才躲了什么。",
+          "effects": { "social": 2, "energy": -3 }
+        },
+        {
+          "text": "说这学期在补基础，讲了自己的打算",
+          "feedback": "说得比预想中清楚，舅妈听完点了点头。",
+          "effects": { "social": 1, "research": 2, "energy": -4 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_room_decorate",
+      "title": "旧房间要腾出来",
+      "description": "家里说你那间屋要改给弟弟用，让你趁假期把东西收一收。柜子里是高中三年的卷子和一摞旧书。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "一天清完，该扔的扔",
+          "feedback": "清出六个纸箱，人累得不想说话，但屋子空出来了。",
+          "effects": { "energy": -8, "social": 3 }
+        },
+        {
+          "text": "慢慢收，顺便把卷子翻一遍",
+          "feedback": "翻到高三的错题本，看了两个小时。",
+          "effects": { "energy": -4, "research": 2 }
+        },
+        {
+          "text": "说这些还想留着，先搬一部分",
+          "feedback": "你妈没说什么，只是把柜门关上了。",
+          "effects": { "social": -2, "energy": 3 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_old_friend_drift",
+      "title": "话题对不上了",
+      "description": "高中最好的朋友没上大学，现在在厂里做技术员。他讲车间的事，你讲课表的事，两边都听不太懂。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "认真听他讲车间的事",
+          "feedback": "听到不少学校里不会讲的东西，你反而开了点眼界。",
+          "effects": { "social": 3, "research": 1, "energy": -2 }
+        },
+        {
+          "text": "试着讲自己的课，发现讲不明白",
+          "feedback": "讲到一半自己先卡住了，才知道还没真学懂。",
+          "effects": { "research": 2, "social": -1, "energy": -3 }
+        },
+        {
+          "text": "喝酒，别聊这些",
+          "feedback": "喝到很晚，他讲了不少以前的事，谁也没提以后。",
+          "effects": { "social": 4, "energy": -6 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_new_year_money",
+      "title": "压岁钱",
+      "description": "一沓红包放在桌上，你妈说「先替你收着」，语气和往年一样。今年你已经二十岁了。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "让她收着",
+          "feedback": "她把钱叠好放进抽屉，说下学期生活费会多给点。",
+          "effects": { "social": 2, "energy": 2 }
+        },
+        {
+          "text": "说这次想自己留着",
+          "feedback": "她愣了一下，还是把钱推给了你。",
+          "effects": { "money": 600, "social": -2 }
+        },
+        {
+          "text": "留一半，另一半给她",
+          "feedback": "她把那一半又塞回你口袋，说不用。",
+          "effects": { "money": 300, "social": 2, "energy": -2 }
         }
       ]
     }

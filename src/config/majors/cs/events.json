@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "计算机专业专属事件。节点回合由 4 个中立事件承接（T7 node_week15_deadline / T11 node_track_form / T13 node_result_board / T15 node_defense_schedule），剧情线只剩 step1 认领自己的开线节点（T3 / T9）。学业线与职业线的 step2、step3 一律不带 gateTurn：它们的 turnRange 落在节点回合上，由 pickEvents 的第二槽位（线锁）承接，这样玩家 close 之后那一幕才真的不演。阈值与收益为建议值·待标定。",
+  "note": "计算机专业专属事件。节点回合由 4 个中立事件承接（T7 node_week15_deadline / T11 node_track_form / T13 node_result_board / T15 node_defense_schedule），剧情线只剩 step1 认领自己的开线节点（T3 / T9）。学业线与职业线的 step2、step3 一律不带 gateTurn：它们的 turnRange 落在节点回合上，由 drawNextEvent 的后续事件位（线锁优先）承接，这样玩家 close 之后那一幕才真的不演。阈值与收益为建议值·待标定。",
   "events": [
     {
       "id": "node_week15_deadline",
@@ -15,17 +15,17 @@
         {
           "text": "按截止时间倒排一遍",
           "feedback": "排完发现有一份能提前两天交。",
-          "effects": { "research": 3, "energy": -3 }
+          "effects": { "research": 2, "energy": -3 }
         },
         {
           "text": "先去实验室占个位置",
           "feedback": "晚上十点，机房里还剩一半人。",
-          "effects": { "engineering": 4, "energy": -5 }
+          "effects": { "engineering": 3, "energy": -5 }
         },
         {
           "text": "问助教能不能缓一天",
           "feedback": "助教说要问任课老师，但口气不硬。",
-          "effects": { "social": 3, "energy": -2 }
+          "effects": { "social": 2, "energy": -2 }
         }
       ]
     },
@@ -42,12 +42,12 @@
         {
           "text": "把四栏的要求各查一遍",
           "feedback": "查完发现保研和考研的准备是两套。",
-          "effects": { "research": 3, "energy": -3 }
+          "effects": { "research": 2, "energy": -3 }
         },
         {
           "text": "问上一届的人当时怎么填",
           "feedback": "学长说填错了也能改，别太紧张。",
-          "effects": { "social": 3, "energy": -2 }
+          "effects": { "social": 2, "energy": -2 }
         },
         {
           "text": "先存下来，等想清楚再说",
@@ -74,7 +74,7 @@
         {
           "text": "先回宿舍把简历再改一遍",
           "feedback": "改到第三版，比原来具体多了。",
-          "effects": { "engineering": 3, "energy": -4 }
+          "effects": { "engineering": 2, "energy": -4 }
         },
         {
           "text": "拍张照，回去再看",
@@ -96,17 +96,17 @@
         {
           "text": "把讲稿压到八分钟",
           "feedback": "删掉一半页，反而讲得更清楚。",
-          "effects": { "social": 3, "energy": -3 }
+          "effects": { "social": 2, "energy": -3 }
         },
         {
           "text": "把演示环境再跑一遍",
           "feedback": "又发现一个只在别人电脑上出的错。",
-          "effects": { "engineering": 3, "energy": -4 }
+          "effects": { "engineering": 2, "energy": -4 }
         },
         {
           "text": "找同学当评委试讲一次",
           "feedback": "被问到两个没准备的问题。",
-          "effects": { "research": 3, "social": 2, "energy": -4 }
+          "effects": { "research": 2, "social": 2, "energy": -4 }
         }
       ]
     },
@@ -125,19 +125,19 @@
         {
           "text": "按题型把错的地方整理一遍",
           "feedback": "整理出两页纸，再遇到同类的心里有底。",
-          "effects": { "research": 5, "energy": -6 },
+          "effects": { "research": 3, "energy": -6 },
           "lineAction": "advance"
         },
         {
           "text": "去找老师问评分标准",
           "feedback": "老师说过程分给得不少，你松了口气。",
-          "effects": { "social": 3, "gpa": 0.1 },
+          "effects": { "social": 2, "gpa": 0.1 },
           "lineAction": "advance"
         },
         {
           "text": "考完先不管，去打球",
           "feedback": "出了一身汗，暂时把成绩忘了。",
-          "effects": { "energy": 8, "social": 3 },
+          "effects": { "energy": 8, "social": 2 },
           "lineAction": "close"
         }
       ]
@@ -156,19 +156,19 @@
         {
           "text": "先把实验做完再说",
           "feedback": "调度器跑通了，作业欠了两份。",
-          "effects": { "engineering": 7, "energy": -14 },
+          "effects": { "engineering": 4, "energy": -14 },
           "lineAction": "advance"
         },
         {
           "text": "按重要程度排优先级",
           "feedback": "每周清掉一半，勉强跟得上。",
-          "effects": { "research": 4, "gpa": 0.1, "energy": -5 },
+          "effects": { "research": 3, "gpa": 0.1, "energy": -5 },
           "lineAction": "advance"
         },
         {
           "text": "找同学组队分工",
           "feedback": "有人帮你看代码，效率高了不少。",
-          "effects": { "social": 4, "engineering": 4, "energy": -6 },
+          "effects": { "social": 3, "engineering": 3, "energy": -6 },
           "lineAction": "advance"
         },
         {
@@ -193,19 +193,19 @@
         {
           "text": "把设计里的取舍讲清楚",
           "feedback": "有位老师追问了三个问题，都答上来了。",
-          "effects": { "research": 5, "social": 3 },
+          "effects": { "research": 3, "social": 2 },
           "lineAction": "advance"
         },
         {
           "text": "把系统现场跑一遍",
           "feedback": "演示很顺利，尖锐的问题被绕过去了。",
-          "effects": { "engineering": 4, "social": 2 },
+          "effects": { "engineering": 3, "social": 2 },
           "lineAction": "advance"
         },
         {
           "text": "老实说哪些地方没做完",
           "feedback": "评委提了修改意见，分数不高但过了。",
-          "effects": { "research": 3, "gpa": 0.1 },
+          "effects": { "research": 2, "gpa": 0.1 },
           "lineAction": "advance"
         }
       ]
@@ -225,19 +225,19 @@
         {
           "text": "把项目写具体，投三家",
           "feedback": "简历改了三版，投出去两家有回音。",
-          "effects": { "social": 3, "engineering": 3 },
+          "effects": { "social": 2, "engineering": 2 },
           "lineAction": "advance"
         },
         {
           "text": "先补一个小项目再投",
           "feedback": "赶在截止前一晚交上去了。",
-          "effects": { "engineering": 5, "energy": -8 },
+          "effects": { "engineering": 3, "energy": -8 },
           "lineAction": "advance"
         },
         {
           "text": "这轮先不投，时间挪去复习",
           "feedback": "把准备实习的时间换成了刷题。",
-          "effects": { "research": 4 },
+          "effects": { "research": 3 },
           "addFlags": { "track_kaoyan": 1 },
           "lineAction": "close"
         }
@@ -257,20 +257,20 @@
         {
           "text": "写就业",
           "feedback": "表格交上去，心里大概有了数。",
-          "effects": { "engineering": 4 },
+          "effects": { "engineering": 3 },
           "lineAction": "advance"
         },
         {
           "text": "写考研 / 保研",
           "feedback": "图书馆六楼多了个固定座位。",
-          "effects": { "research": 5 },
+          "effects": { "research": 3 },
           "addFlags": { "track_kaoyan": 1 },
           "lineAction": "advance"
         },
         {
           "text": "写考公 / 国企",
           "feedback": "开始研究行测到底考什么。",
-          "effects": { "social": 5 },
+          "effects": { "social": 3 },
           "addFlags": { "track_kaogong": 1 },
           "lineAction": "advance"
         },
@@ -296,7 +296,7 @@
         {
           "text": "继续投，能投的都投一遍",
           "feedback": "面到第五家，终于有个二面。",
-          "effects": { "social": 4, "engineering": 3, "energy": -8 },
+          "effects": { "social": 3, "engineering": 2, "energy": -8 },
           "lineAction": "advance"
         },
         {
@@ -309,7 +309,7 @@
         {
           "text": "专心准备复试和考试",
           "feedback": "专业课过了一遍，心里稳一点。",
-          "effects": { "research": 5, "energy": -6 },
+          "effects": { "research": 3, "energy": -6 },
           "addFlags": { "track_kaoyan": 1 },
           "condition": { "flag": "track_kaoyan", "min": 1 },
           "lineAction": "advance"
@@ -334,17 +334,17 @@
         {
           "text": "传到开源平台，写清楚怎么用",
           "feedback": "有人点了星，还提了一个问题。",
-          "effects": { "engineering": 5, "energy": -5 }
+          "effects": { "engineering": 3, "energy": -5 }
         },
         {
           "text": "先放着，等做得更好再说",
           "feedback": "你把代码又读了一遍，改了命名。",
-          "effects": { "research": 3 }
+          "effects": { "research": 2 }
         },
         {
           "text": "给室友演示一下",
           "feedback": "室友问能不能加个功能。",
-          "effects": { "social": 4, "engineering": 2 }
+          "effects": { "social": 3, "engineering": 2 }
         }
       ]
     },
@@ -360,17 +360,17 @@
         {
           "text": "熬夜补完",
           "feedback": "补完了，最后一天睡到中午。",
-          "effects": { "engineering": 6, "energy": -12 }
+          "effects": { "engineering": 4, "energy": -12 }
         },
         {
           "text": "只做自己会的那类",
           "feedback": "稳住了擅长的题型。",
-          "effects": { "research": 3, "energy": -4 }
+          "effects": { "research": 2, "energy": -4 }
         },
         {
           "text": "和队友对一遍思路",
           "feedback": "有个思路是别人提醒的。",
-          "effects": { "social": 4, "engineering": 3 }
+          "effects": { "social": 3, "engineering": 2 }
         }
       ]
     },
@@ -388,18 +388,18 @@
         {
           "text": "准备材料，申请夏令营",
           "feedback": "推荐信跑了两趟办公室，总算齐了。",
-          "effects": { "research": 6, "energy": -8 },
+          "effects": { "research": 4, "energy": -8 },
           "addFlags": { "track_baoyan": 1 }
         },
         {
           "text": "去公司实习两个月",
           "feedback": "第一次看到真实的需求文档。",
-          "effects": { "engineering": 6, "social": 3, "energy": -8 }
+          "effects": { "engineering": 4, "social": 2, "energy": -8 }
         },
         {
           "text": "留在学校跟项目",
           "feedback": "每周组会，进度被推着走。",
-          "effects": { "research": 5, "engineering": 2, "energy": -6 }
+          "effects": { "research": 3, "engineering": 2, "energy": -6 }
         }
       ]
     },
@@ -422,13 +422,13 @@
         {
           "text": "开始准备考研",
           "feedback": "买了全套真题，从数学开始。",
-          "effects": { "research": 5 },
+          "effects": { "research": 3 },
           "addFlags": { "track_kaoyan": 1 }
         },
         {
           "text": "投简历，先找实习",
           "feedback": "面了三家，有一家让等消息。",
-          "effects": { "engineering": 5, "social": 2, "energy": -6 }
+          "effects": { "engineering": 3, "social": 2, "energy": -6 }
         }
       ]
     },
@@ -450,12 +450,12 @@
         {
           "text": "留下来",
           "feedback": "整理了两周数据，知道论文怎么写了。",
-          "effects": { "research": 6, "energy": -10 }
+          "effects": { "research": 4, "energy": -10 }
         },
         {
           "text": "每周去两天",
           "feedback": "进度慢，但没耽误别的事。",
-          "effects": { "research": 3, "energy": -3 }
+          "effects": { "research": 2, "energy": -3 }
         },
         {
           "text": "婉拒，把时间留给自己的计划",
@@ -476,12 +476,12 @@
         {
           "text": "接了",
           "feedback": "交付前两晚没怎么睡。",
-          "effects": { "money": 1500, "engineering": 4, "energy": -12 }
+          "effects": { "money": 1500, "engineering": 3, "energy": -12 }
         },
         {
           "text": "谈价再决定",
           "feedback": "对方同意了，但要求加功能。",
-          "effects": { "money": 2200, "social": 3, "energy": -10 }
+          "effects": { "money": 2200, "social": 2, "energy": -10 }
         },
         {
           "text": "不接",
@@ -502,17 +502,17 @@
         {
           "text": "把手上的项目收个尾",
           "feedback": "文档补全了，算是给自己一个交代。",
-          "effects": { "engineering": 4, "energy": -4 }
+          "effects": { "engineering": 3, "energy": -4 }
         },
         {
           "text": "约还留校的人吃顿饭",
           "feedback": "聊到很晚，谁都没提以后。",
-          "effects": { "social": 5, "energy": 3 }
+          "effects": { "social": 3, "energy": 3 }
         },
         {
           "text": "提前去公司熟悉环境",
           "feedback": "通勤路线先摸熟了。",
-          "effects": { "engineering": 3, "social": 2, "energy": -6 }
+          "effects": { "engineering": 2, "social": 2, "energy": -6 }
         }
       ]
     },
@@ -528,12 +528,12 @@
         {
           "text": "去听",
           "feedback": "认识两个同专业的人。",
-          "effects": { "engineering": 3, "social": 4, "energy": -5 }
+          "effects": { "engineering": 2, "social": 3, "energy": -5 }
         },
         {
           "text": "线上看回放",
           "feedback": "省了路，但没人可以问。",
-          "effects": { "engineering": 3, "energy": -2 }
+          "effects": { "engineering": 2, "energy": -2 }
         },
         {
           "text": "不去",
@@ -556,12 +556,12 @@
         {
           "text": "按周看完",
           "feedback": "看完三分之一，已经能看懂报错。",
-          "effects": { "research": 4, "engineering": 3, "energy": -8 }
+          "effects": { "research": 3, "engineering": 2, "energy": -8 }
         },
         {
           "text": "只看自己需要的部分",
           "feedback": "够用了，剩下的以后再说。",
-          "effects": { "engineering": 3, "energy": -4 }
+          "effects": { "engineering": 2, "energy": -4 }
         },
         {
           "text": "先收藏",
@@ -582,17 +582,17 @@
         {
           "text": "上午看考试科目，下午做设计",
           "feedback": "两头都推进了一点。",
-          "effects": { "research": 5, "engineering": 2, "energy": -10 }
+          "effects": { "research": 3, "engineering": 2, "energy": -10 }
         },
         {
           "text": "全力准备考试",
           "feedback": "专业课过完一轮。",
-          "effects": { "research": 6, "energy": -8 }
+          "effects": { "research": 4, "energy": -8 }
         },
         {
           "text": "先做完设计",
           "feedback": "设计交了，书还没翻开。",
-          "effects": { "engineering": 5, "energy": -6 }
+          "effects": { "engineering": 3, "energy": -6 }
         }
       ]
     },
@@ -608,12 +608,12 @@
         {
           "text": "写脚本，一次解决",
           "feedback": "跑通那一刻挺爽。",
-          "effects": { "engineering": 4, "energy": -6 }
+          "effects": { "engineering": 3, "energy": -6 }
         },
         {
           "text": "手动整理",
           "feedback": "慢，但家里觉得你踏实。",
-          "effects": { "energy": -3, "social": 3 }
+          "effects": { "energy": -3, "social": 2 }
         },
         {
           "text": "拖到最后一天",
@@ -637,14 +637,14 @@
         {
           "text": "进学生会，做学院的信息化系统",
           "feedback": "第一次开会就排到了三次值班。",
-          "effects": { "social": 6, "engineering": 3, "energy": -6 },
+          "effects": { "social": 4, "engineering": 2, "energy": -6 },
           "addFlags": { "student_cadre": 1 },
           "lineAction": "advance"
         },
         {
           "text": "进集训队，暑假留下来刷题",
           "feedback": "第一天就发了一百页的题单。",
-          "effects": { "engineering": 6, "research": 3, "energy": -8 },
+          "effects": { "engineering": 4, "research": 2, "energy": -8 },
           "addFlags": { "acm_team": 1 },
           "lineAction": "advance"
         },
@@ -677,7 +677,7 @@
         {
           "text": "把事情做完，别欠着",
           "feedback": "学期末收尾时，你发现自己熟练了不少。",
-          "effects": { "engineering": 4, "social": 3, "energy": -8 },
+          "effects": { "engineering": 3, "social": 2, "energy": -8 },
           "lineAction": "advance"
         },
         {
@@ -714,7 +714,7 @@
         {
           "text": "把这段经历讲清楚",
           "feedback": "面试官问得比想象中细，你答得上来。",
-          "effects": { "social": 4, "research": 2 },
+          "effects": { "social": 3, "research": 2 },
           "lineAction": "advance"
         },
         {
@@ -739,19 +739,47 @@
         {
           "text": "拆开看看，顺手清了灰",
           "feedback": "装回去能开机了，他连说了三次谢谢。",
-          "effects": { "social": 4, "engineering": 2, "energy": -4 },
+          "effects": { "social": 3, "engineering": 2, "energy": -4 },
           "addFlags": { "fix_computer": 1 }
         },
         {
           "text": "让他先备份，重装系统",
           "feedback": "重装完干干净净，数据还在。",
-          "effects": { "social": 3, "engineering": 1, "energy": -3 },
+          "effects": { "social": 2, "engineering": 1, "energy": -3 },
           "addFlags": { "fix_computer": 1 }
         },
         {
           "text": "说这不是本专业的事",
           "feedback": "他愣了一下，抱着电脑走了。",
           "effects": { "energy": 2 }
+        }
+      ]
+    },
+    {
+      "id": "rand_course_project",
+      "title": "课程设计",
+      "description": "一门课的期末要求交一个完整系统：选题、实现、文档、答辩，一样都不能少。助教在群里说，下周五截止。",
+      "termType": "term",
+      "turnRange": [3, 15],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 4,
+      "options": [
+        {
+          "text": "一个人从头做到尾",
+          "feedback": "交上去那天有点舍不得，但确实是自己写出来的。",
+          "effects": { "engineering": 4, "gpa": 0.06, "energy": -16 }
+        },
+        {
+          "text": "拉两个人一起分工",
+          "feedback": "接口对了两晚，进度快，但你也说不清是谁做得多。",
+          "effects": { "social": 3, "engineering": 2, "energy": -10 }
+        },
+        {
+          "text": "能跑就行，文档抄模板",
+          "feedback": "勉强过了，答辩时被问住两个问题。",
+          "effects": { "engineering": 1, "gpa": -0.05, "energy": 2 }
         }
       ]
     }

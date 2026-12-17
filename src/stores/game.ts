@@ -10,10 +10,13 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { ActionConfig, EndingConfig, EventConfig, GameState, RuntimePack } from '../engine/types'
 import {
+  applyAction,
   availableActions as pickAvailableActions,
+  beginTurn,
   createInitialState,
   endTurn,
   energyMultiplier,
+  nextEvent,
   resolveOption,
   runTurn,
 } from '../engine/resolve'
@@ -39,17 +42,13 @@ export const useGameStore = defineStore('game', () => {
 
   /**
    * 当前正在读的那个事件。答完最后一个后仍然指向它（用于显示最后的反馈），
-   * 直到 nextStep 把回合推进、队列清空 —— 否则 phase 会瞬间跳回「选行动」。
+   * 直到 advanceEvent 决定不再抽新事件、清空队列为止 —— 否则 phase 会瞬间跳回「选行动」。
    */
   const currentEvent = computed<EventConfig | null>(() => {
     const list = currentEvents.value
     if (list.length === 0) return null
     return list[Math.min(answered.value, list.length - 1)] ?? null
   })
-  /** 本回合事件总数与当前序号，页面用来显示「1/2」 */
-  const eventTotal = computed(() => currentEvents.value.length)
-  const eventStep = computed(() => Math.min(answered.value + 1, currentEvents.value.length || 1))
-  const isLastEvent = computed(() => answered.value >= currentEvents.value.length - 1)
 
   const phase = computed<GamePhase>(() => {
     if (!state.value) return 'idle'
@@ -138,6 +137,142 @@ export const useGameStore = defineStore('game', () => {
     }
   }
 
+  /* ------------------------------------------------------------------
+   * 新流程（ADR 0012）：先抽事件 → 选选项 → 反复参加活动 → 结束本学期
+   *
+   * 与 playTurn 的区别：行动不再一次性提交，而是每次调用 applyActivity
+   * 立刻结算一个，界面能马上看到精力与属性变化。这样「按精力连点」才成立。
+   *
+   * ADR 0014 之后没有「主线」了：turnActivities 是唯一的活动记录，
+   * 原来那条「一回合只能定一个主线」的互斥规则随主线层一起删除。
+   * ------------------------------------------------------------------ */
+
+  /** 本回合已参加的活动 id（按顺序），用于递减计数与结束时汇总 */
+  const turnActivities = ref<string[]>([])
+
+  /**
+   * 抽本回合的**第一件**事件并进入选项阶段。新流程的第一步。
+   * 幂等：已经抽过（currentEvents 非空）就不重复抽，避免页面 onMounted 重复调用导致跳事件。
+   *
+   * ADR 0016 之后这里只抽一件，后续事件由 `advanceEvent()` 在玩家答完之后逐件决定。
+   */
+  function drawTurn() {
+    if (!pack.value || !state.value) return
+    if (currentEvents.value.length > 0) return
+    error.value = ''
+    try {
+      const events = beginTurn(state.value, pack.value)
+      markFired(events)
+      currentEvents.value = events
+      answered.value = 0
+      chosenOption.value = null
+      lines.value = []
+      turnActivities.value = []
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+    }
+  }
+
+  /** 把抽到的事件写进 firedIds：保证「一局只出一次」的事件不会重复抽到 */
+  function markFired(events: EventConfig[]) {
+    if (!state.value || events.length === 0) return
+    const fired = new Set(state.value.firedIds)
+    for (const e of events) fired.add(e.id)
+    state.value = { ...state.value, firedIds: [...fired] }
+  }
+
+  /**
+   * 答完当前事件后推进：掷骰决定是否抽下一件（ADR 0016）。
+   *
+   * 这是「惰性抽取」在页面侧的落点 —— 玩家点「继续」之前，
+   * 连代码都不知道本回合还有没有下一件事。
+   *
+   * @returns true = 抽到了下一件；false = 本回合事件已结束，phase 已切到 action
+   */
+  function advanceEvent(): boolean {
+    if (!pack.value || !state.value) return false
+    // 还没选选项就点「继续」属于异常操作，静默忽略（按钮本身也是 disabled 的）
+    if (chosenOption.value === null) return false
+    error.value = ''
+    try {
+      const next = nextEvent(state.value, pack.value, currentEvents.value)
+      if (!next) {
+        clearEvents()
+        return false
+      }
+      markFired([next])
+      currentEvents.value = [...currentEvents.value, next]
+      answered.value += 1
+      chosenOption.value = null
+      return true
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+      return false
+    }
+  }
+
+  /**
+   * 结算一个活动，立刻写回 state。
+   *
+   * ADR 0014 之后没有分层：索引恒为本回合已参加的活动数，
+   * 同一项一学期只能参加一次。
+   *
+   * @returns 是否成功（精力不够 / 未解锁 / 重复参加都返回 false，原因写进 error）
+   */
+  function applyActivity(actionId: string): boolean {
+    if (!pack.value || !state.value) return false
+    const action = pack.value.actions.find((a) => a.id === actionId)
+    if (!action) {
+      error.value = `行动 ${actionId} 不存在`
+      return false
+    }
+    error.value = ''
+    try {
+      // 同一活动一学期只能参加一次。递减机制只负责「参加多个不同活动时收益衰减」，
+      // 不负责挡住「把同一个活动连点三次」—— 那既没有叙事意义（同一件事发生三遍），
+      // 也会让汇总文案出现「参加社团活动、参加社团活动、参加社团活动」。
+      if (turnActivities.value.includes(actionId)) {
+        error.value = `这学期已经参加过「${action.name}」了`
+        return false
+      }
+      const index = turnActivities.value.length
+      const result = applyAction(state.value, actionId, pack.value, index)
+      state.value = result.state
+      lines.value = [...lines.value, ...result.lines]
+      turnActivities.value = [...turnActivities.value, actionId]
+      return true
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+      return false
+    }
+  }
+
+  /**
+   * 结束本学期：推进回合。活动已在 applyActivity 里逐个结算过，这里不再重复执行。
+   * 页面在调用前会先弹汇总层让玩家确认。
+   */
+  function finishTurn() {
+    if (!pack.value || !state.value) return
+    error.value = ''
+    try {
+      const next = endTurn(state.value, pack.value)
+      state.value = next
+      currentEvents.value = []
+      answered.value = 0
+      chosenOption.value = null
+      lines.value = []
+      turnActivities.value = []
+      if (next.turn > pack.value.milestones.length) {
+        ending.value = judgeEnding(next, pack.value)
+        clearState()
+      } else {
+        saveState(next)
+      }
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+    }
+  }
+
   function chooseOption(index: number) {
     if (!pack.value || !state.value || !currentEvent.value || chosenOption.value !== null) return
     error.value = ''
@@ -150,8 +285,19 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /**
+   * 清空本回合的事件队列，进入「安排活动」阶段（ADR 0012）。
+   * 与 nextStep 的区别：nextStep 会推进回合，这个只切阶段，让玩家接着安排活动。
+   */
+  function clearEvents() {
+    currentEvents.value = []
+    answered.value = 0
+    chosenOption.value = null
+  }
+
+  /**
    * 本回合的「下一步」：队列里还有事件就翻到下一个，否则推进回合。
    * 页面只调这一个，避免「答完最后一个但还没推进」这种中间态被误判。
+   * @deprecated 页面已改用 clearEvents + finishTurn（ADR 0012）；保留给旧路径。
    */
   function nextStep() {
     if (!pack.value || !state.value || chosenOption.value === null) return
@@ -187,9 +333,6 @@ export const useGameStore = defineStore('game', () => {
     currentEvent,
     currentEvents,
     answered,
-    eventTotal,
-    eventStep,
-    isLastEvent,
     chosenOption,
     ending,
     lines,
@@ -198,11 +341,19 @@ export const useGameStore = defineStore('game', () => {
     actions,
     turnLabel,
     multiplier,
+    /** 新流程（ADR 0012，ADR 0014 后是唯一的活动记录） */
+    turnActivities,
     start,
     resume,
     playTurn,
     chooseOption,
     nextStep,
+    /** 新流程的动作：抽首件 / 答完再抽 / 结算活动 / 结束学期 */
+    drawTurn,
+    advanceEvent,
+    applyActivity,
+    finishTurn,
+    clearEvents,
     reset,
   }
 })
