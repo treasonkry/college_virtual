@@ -86,8 +86,10 @@ const hint = computed(() => {
 
 <style scoped>
 .gauge {
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--card);
+  border: var(--line);
+  border-radius: 8rpx;
+  box-shadow: var(--shadow);
   padding: 20rpx 24rpx;
   margin-bottom: 24rpx;
 }
@@ -97,55 +99,76 @@ const hint = computed(() => {
 }
 .label {
   font-size: 24rpx;
-  color: #8a8f99;
+  font-weight: 700;
+  color: var(--muted);
   margin-right: 12rpx;
 }
 .tier {
   font-size: 26rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .balance {
   margin-left: auto;
   font-size: 26rpx;
-  font-weight: 600;
-  color: #1f2329;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--ginkgo);
+  border: 3rpx solid var(--ink);
+  padding: 0 10rpx;
+  box-shadow: 3rpx 3rpx 0 var(--ink);
 }
 .tier.good {
-  color: #1a7f37;
+  color: var(--board);
 }
 .tier.normal {
-  color: #1f2329;
+  color: var(--ink);
 }
 .tier.tight {
   color: #b25a00;
 }
 .tier.danger {
-  color: #d93025;
+  color: var(--stamp);
 }
 .bar {
   position: relative;
-  height: 12rpx;
-  border-radius: 6rpx;
-  background: #eef0f4;
+  height: 16rpx;
+  border-radius: 0;
+  border: 2rpx solid var(--ink);
+  background: var(--paper);
   margin: 14rpx 0 10rpx;
   overflow: hidden;
+  box-sizing: border-box;
 }
 .fill {
   height: 100%;
-  border-radius: 6rpx;
+  border-radius: 0;
   transition: width 0.3s ease;
 }
 .fill.good {
-  background: #1a7f37;
+  background-color: var(--ginkgo);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(42, 36, 28, 0.28),
+    rgba(42, 36, 28, 0.28) 3rpx,
+    transparent 3rpx,
+    transparent 7rpx
+  );
 }
 .fill.normal {
-  background: #1f2329;
+  background-color: var(--ink);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(231, 178, 60, 0.7),
+    rgba(231, 178, 60, 0.7) 3rpx,
+    transparent 3rpx,
+    transparent 7rpx
+  );
 }
 .fill.tight {
   background: #b25a00;
 }
 .fill.danger {
-  background: #d93025;
+  background: var(--stamp);
 }
 .bottom {
   display: flex;
@@ -154,11 +177,11 @@ const hint = computed(() => {
 }
 .num {
   font-size: 22rpx;
-  color: #5f6673;
+  color: var(--muted);
 }
 .hint {
   font-size: 22rpx;
-  color: #8a8f99;
+  color: var(--muted);
 }
 .hint.warn {
   color: #b25a00;

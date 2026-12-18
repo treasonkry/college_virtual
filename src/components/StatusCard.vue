@@ -103,15 +103,17 @@ const hint = computed(() => {
 
 <style scoped>
 .status {
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--card);
+  border: var(--line);
+  border-radius: 8rpx;
+  box-shadow: var(--shadow);
   padding: 16rpx 20rpx;
   margin-bottom: 20rpx;
 }
 .row {
   display: flex;
   align-items: center;
-  height: 40rpx;
+  min-height: 48rpx;
 }
 .row + .row {
   margin-top: 8rpx;
@@ -120,57 +122,83 @@ const hint = computed(() => {
   width: 76rpx;
   flex: none;
   font-size: 22rpx;
-  color: #8a8f99;
+  font-weight: 700;
+  color: var(--muted);
 }
 .tier {
   width: 52rpx;
   flex: none;
   font-size: 22rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .tier.good {
-  color: #1a7f37;
+  color: var(--board);
 }
 .tier.normal {
-  color: #1f2329;
+  color: var(--ink);
 }
 .tier.tired {
   color: #b25a00;
 }
 .tier.danger {
-  color: #d93025;
+  color: var(--stamp);
 }
 .bar {
   flex: 1;
-  height: 10rpx;
-  border-radius: 5rpx;
-  background: #eef0f4;
+  height: 14rpx;
+  border-radius: 0;
+  border: 2rpx solid var(--ink);
+  background: var(--paper);
   margin: 0 16rpx;
   overflow: hidden;
+  box-sizing: border-box;
 }
 .fill {
   height: 100%;
-  border-radius: 5rpx;
+  border-radius: 0;
   transition: width 0.3s ease;
 }
 .fill.good {
-  background: #1a7f37;
+  background-color: var(--board);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 253, 248, 0.45),
+    rgba(255, 253, 248, 0.45) 3rpx,
+    transparent 3rpx,
+    transparent 7rpx
+  );
 }
 .fill.normal {
-  background: #1f2329;
+  background-color: var(--ink);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 253, 248, 0.28),
+    rgba(255, 253, 248, 0.28) 3rpx,
+    transparent 3rpx,
+    transparent 7rpx
+  );
 }
 .fill.tired {
   background: #b25a00;
 }
 .fill.danger {
-  background: #d93025;
+  background: var(--stamp);
 }
 .num {
   flex: none;
   min-width: 110rpx;
   text-align: right;
   font-size: 22rpx;
-  color: #5f6673;
+  font-weight: 700;
+  color: var(--ink);
+}
+.row + .row .num {
+  display: inline-block;
+  min-width: 0;
+  padding: 0 8rpx;
+  background: var(--ginkgo);
+  border: 2rpx solid var(--ink);
+  color: var(--ink);
 }
 .hint {
   margin-top: 10rpx;

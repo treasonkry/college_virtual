@@ -137,7 +137,7 @@ const deltas = computed<Delta[]>(() => {
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(31, 35, 41, 0.45);
+  background: rgba(42, 36, 28, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -150,8 +150,10 @@ const deltas = computed<Delta[]>(() => {
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  border-radius: 24rpx;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 8rpx;
+  box-shadow: 8rpx 8rpx 0 var(--ink);
   padding: 40rpx 32rpx 32rpx;
   box-sizing: border-box;
 }
@@ -162,45 +164,59 @@ const deltas = computed<Delta[]>(() => {
   overflow-y: auto;
 }
 .eyebrow {
+  display: inline-block;
   font-size: 22rpx;
+  font-weight: 700;
   letter-spacing: 4rpx;
-  color: #8a8f99;
+  color: var(--stamp);
+  border: 3rpx solid var(--stamp);
+  border-radius: 4rpx;
+  padding: 4rpx 12rpx;
+  transform: rotate(-6deg);
 }
 .title {
-  margin-top: 12rpx;
+  margin-top: 16rpx;
   font-size: 44rpx;
   font-weight: 700;
-  color: #1f2329;
+  color: var(--ink);
 }
 .section {
   margin-top: 32rpx;
 }
 .section-name {
+  display: inline-block;
   font-size: 24rpx;
-  color: #8a8f99;
+  font-weight: 700;
+  color: var(--ink);
   letter-spacing: 2rpx;
   margin-bottom: 12rpx;
+  padding: 0 4rpx;
+  background-image: linear-gradient(var(--ginkgo), var(--ginkgo));
+  background-size: 100% 10rpx;
+  background-position: 0 88%;
+  background-repeat: no-repeat;
 }
 .empty {
   font-size: 26rpx;
-  color: #a6abb5;
+  color: var(--faint);
 }
 .moment {
   display: flex;
   align-items: baseline;
   padding: 10rpx 0;
-  border-bottom: 2rpx solid #f2f3f5;
+  border-bottom: 2rpx solid rgba(42, 36, 28, 0.18);
 }
 .moment-turn {
   width: 72rpx;
   flex-shrink: 0;
   font-size: 22rpx;
-  color: #a6abb5;
+  font-weight: 700;
+  color: var(--stamp);
 }
 .moment-title {
   font-size: 26rpx;
   line-height: 1.6;
-  color: #1f2329;
+  color: var(--ink);
 }
 .deltas {
   display: flex;
@@ -208,35 +224,40 @@ const deltas = computed<Delta[]>(() => {
 }
 .delta-cell {
   width: 33.33%;
-  padding: 12rpx 0;
+  padding: 12rpx 8rpx 12rpx 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
 }
 .delta-name {
   font-size: 22rpx;
-  color: #8a8f99;
+  color: var(--muted);
 }
 .delta-num {
   margin-top: 4rpx;
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .delta-num.up {
-  color: #1a7f37;
+  color: var(--board);
 }
 .delta-num.down {
-  color: #d93025;
+  color: var(--stamp);
 }
 .primary {
   width: 100%;
   height: 92rpx;
-  line-height: 92rpx;
+  line-height: 84rpx;
+  box-sizing: border-box;
+  padding: 0;
   margin-top: 40rpx;
-  border-radius: 16rpx;
-  background: #1f2329;
-  color: #ffffff;
+  border-radius: 8rpx;
+  border: 4rpx solid var(--stamp);
+  background: var(--ink);
+  color: var(--card);
   font-size: 30rpx;
+  font-weight: 700;
+  box-shadow: 6rpx 6rpx 0 var(--stamp);
 }
 .primary::after {
   border: none;

@@ -23,7 +23,14 @@ const modules = import.meta.glob('../config/majors/*/*.json', { eager: true }) a
   { default: unknown }
 >
 
-/** 当前可用的全部专业 id，排序后返回，封面页直接用 */
+/** 封面和图鉴用的专业条目：只读 meta，不装整包事件 */
+export interface MajorCatalogEntry {
+  id: string
+  name: string
+  tagline: string
+}
+
+/** 当前可用的全部专业 id，排序后返回 */
 export function listMajors(): string[] {
   const ids = new Set<string>()
   for (const path of Object.keys(modules)) {
@@ -32,6 +39,27 @@ export function listMajors(): string[] {
     if (seg.length >= 5) ids.add(seg[3])
   }
   return [...ids].sort()
+}
+
+/**
+ * 专业目录。meta 缺 name 或 tagline 的目录跳过，避免封面出现空白专业。
+ * 新增专业只要目录和 meta 完整，就会出现在这里，页面不用再登记。
+ */
+export function listMajorCatalog(): MajorCatalogEntry[] {
+  const entries: MajorCatalogEntry[] = []
+  for (const id of listMajors()) {
+    const meta = modules[`../config/majors/${id}/meta.json`]?.default as
+      | { name?: unknown; tagline?: unknown }
+      | undefined
+    const name = typeof meta?.name === 'string' ? meta.name.trim() : ''
+    const tagline = typeof meta?.tagline === 'string' ? meta.tagline.trim() : ''
+    if (!name || !tagline) {
+      console.warn(`[registry] 专业 ${id} 的 meta 缺少 name 或 tagline，封面已跳过。请跑 npm run validate`)
+      continue
+    }
+    entries.push({ id, name, tagline })
+  }
+  return entries
 }
 
 /**
@@ -53,6 +81,8 @@ export function loadPack(id: string): RuntimePack | null {
 
   const bad =
     !meta ||
+    typeof meta.name !== 'string' ||
+    typeof meta.tagline !== 'string' ||
     !Array.isArray(courses?.rows) ||
     !Array.isArray(actions?.actions) ||
     !Array.isArray(events?.events) ||

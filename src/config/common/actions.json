@@ -11,14 +11,6 @@
       "tags": ["学习", "课程"]
     },
     {
-      "id": "coding",
-      "name": "敲代码 / 做项目",
-      "energy": -15,
-      "unlockTurn": 1,
-      "effects": { "engineering": 8 },
-      "tags": ["项目", "工程"]
-    },
-    {
       "id": "club_join",
       "name": "参加社团活动",
       "energy": -10,
@@ -46,7 +38,7 @@
     },
     {
       "id": "outsource",
-      "name": "接个外包小活",
+      "name": "接点零活",
       "energy": -15,
       "unlockTurn": 3,
       "effects": { "money": 500, "engineering": 3 },

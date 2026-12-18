@@ -83,10 +83,10 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /**
-   * 开新局。
+   * 开新局。major 必须是 majors/<id>/ 的目录名，由封面选中后传进来。
    * @param items 打包页选中的行李 id；不传即空手开局
    */
-  function start(seed: string, major = 'cs', items: string[] = []): boolean {
+  function start(seed: string, major: string, items: string[] = []): boolean {
     reset()
     const loaded = loadPack(major)
     if (!loaded) {

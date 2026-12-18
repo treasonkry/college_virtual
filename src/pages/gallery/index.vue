@@ -5,6 +5,18 @@
       <view class="sub">已解锁 {{ unlockedCount }} / {{ total }} 种结局</view>
     </view>
 
+    <view v-if="catalog.length" class="majors">
+      <view
+        v-for="item in catalog"
+        :key="item.id"
+        class="major"
+        :class="{ on: item.id === selectedId }"
+        @click="pick(item.id)"
+      >
+        {{ item.name }}
+      </view>
+    </view>
+
     <view class="list">
       <view v-for="e in endingList" :key="e.id" class="card" :class="{ locked: !isUnlocked(e.id) }">
         <view class="row">
@@ -31,7 +43,7 @@
  */
 import { computed, onMounted, ref } from 'vue'
 import { useGameStore } from '../../stores/game'
-import { loadPack } from '../../registry/load'
+import { listMajorCatalog, loadPack } from '../../registry/load'
 import { getUnlockedEndings } from '../../platform/storage'
 import type { EndingConfig, RuntimePack } from '../../engine/types'
 
@@ -39,11 +51,26 @@ const store = useGameStore()
 const unlocked = ref<string[]>([])
 /** 本页自己持有一份配置包：从分享链接直接进来时 store 里可能没有牌局 */
 const pack = ref<RuntimePack | null>(null)
+/** 与封面同一份目录。切换只换展示的包，不清解锁记录 */
+const catalog = listMajorCatalog()
+const selectedId = ref('')
 
 onMounted(() => {
-  pack.value = store.pack ?? loadPack('cs')
   unlocked.value = getUnlockedEndings()
+  const preferred = store.pack?.major
+  const loaded = (preferred && loadPack(preferred)) || (catalog[0] ? loadPack(catalog[0].id) : null)
+  if (loaded) {
+    pack.value = loaded
+    selectedId.value = loaded.major
+  }
 })
+
+function pick(id: string) {
+  const loaded = loadPack(id)
+  if (!loaded) return
+  pack.value = loaded
+  selectedId.value = id
+}
 
 const endingList = computed<EndingConfig[]>(() => {
   const list = pack.value?.endings ?? []
@@ -90,7 +117,9 @@ function home() {
   min-height: 100vh;
   padding: 48rpx 40rpx 64rpx;
   box-sizing: border-box;
-  background: #f5f6f8;
+  background-color: var(--paper);
+  background-image: radial-gradient(rgba(42, 36, 28, 0.08) 1.2rpx, transparent 1.4rpx);
+  background-size: 18rpx 18rpx;
 }
 .head {
   margin-bottom: 32rpx;
@@ -98,24 +127,47 @@ function home() {
 .title {
   font-size: 44rpx;
   font-weight: 700;
-  color: #1f2329;
+  color: var(--ink);
 }
 .sub {
   margin-top: 12rpx;
   font-size: 26rpx;
-  color: #8a8f99;
+  color: var(--muted);
+}
+.majors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 28rpx;
+}
+.major {
+  padding: 12rpx 20rpx;
+  font-size: 26rpx;
+  color: var(--ink);
+  background: transparent;
+  border: 4rpx solid var(--ink);
+  border-radius: 8rpx;
+}
+.major.on {
+  color: var(--card);
+  background: var(--ink);
 }
 .list {
   margin-bottom: 24rpx;
 }
 .card {
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--card);
+  border: var(--line);
+  border-radius: 8rpx;
+  box-shadow: 4rpx 4rpx 0 var(--ink);
   padding: 24rpx;
   margin-bottom: 16rpx;
 }
 .card.locked {
-  background: #eff1f4;
+  background-color: var(--paper);
+  background-image: radial-gradient(var(--ink) 1.2rpx, transparent 1.5rpx);
+  background-size: 8rpx 8rpx;
+  box-shadow: none;
 }
 .row {
   display: flex;
@@ -124,39 +176,51 @@ function home() {
 }
 .name {
   font-size: 30rpx;
-  font-weight: 600;
-  color: #1f2329;
+  font-weight: 700;
+  color: var(--ink);
 }
 .card.locked .name {
-  color: #a6abb5;
+  color: var(--faint);
 }
 .tag {
+  flex: none;
+  margin-left: 12rpx;
   font-size: 20rpx;
-  color: #b25a00;
-  border: 2rpx solid #e2c08a;
-  border-radius: 8rpx;
+  font-weight: 700;
+  color: var(--card);
+  background: var(--ink);
+  border: 3rpx solid var(--ink);
+  border-radius: 4rpx;
   padding: 2rpx 10rpx;
+  transform: rotate(8deg);
 }
 .line {
   margin-top: 10rpx;
   font-size: 24rpx;
   line-height: 1.7;
-  color: #8a8f99;
+  color: var(--muted);
+}
+.card.locked .line {
+  color: var(--faint);
 }
 .foot {
   margin: 24rpx 0 40rpx;
   font-size: 24rpx;
-  color: #a6abb5;
+  color: var(--faint);
   text-align: center;
 }
 .ghost {
   width: 100%;
   height: 88rpx;
-  line-height: 88rpx;
-  border-radius: 16rpx;
+  line-height: 80rpx;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 8rpx;
+  border: 4rpx solid var(--ink);
   background: transparent;
-  color: #5f6673;
+  color: var(--ink);
   font-size: 28rpx;
+  box-shadow: 4rpx 4rpx 0 var(--ink);
 }
 .ghost::after {
   border: none;

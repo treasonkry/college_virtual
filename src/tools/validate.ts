@@ -142,6 +142,20 @@ for (const [id, p] of Object.entries(packs)) {
   }
 }
 
+// 收集墙按结局 id 去重，不带专业。两个专业写出同一个 id，后一个会把前一个的解锁当成自己的。
+const endingOwners = new Map<string, string>()
+for (const [id, p] of Object.entries(packs)) {
+  for (const ending of p.endings?.endings ?? []) {
+    if (typeof ending?.id !== 'string' || !ending.id) continue
+    const prev = endingOwners.get(ending.id)
+    if (prev) {
+      fail(`结局 id "${ending.id}" 同时出现在 majors/${prev} 与 majors/${id}，收集墙会串台。请给专属结局加上专业前缀`)
+    } else {
+      endingOwners.set(ending.id, id)
+    }
+  }
+}
+
 /** 用与页面完全相同的装配逻辑构建运行时包，后面的检查都基于它 */
 const runtime: Record<string, RuntimePack> = {}
 for (const [id, p] of Object.entries(packs)) {
@@ -517,10 +531,17 @@ for (const [id, p] of Object.entries(packs)) {
     }
   }
 
-  // 科普卡：每个结局必须挂卡（产品硬约束），卡必须存在且被引用
+  // 科普卡：每个结局必须挂卡。common 与专业包按 id 合并，同 id 是覆盖不是重复
+  // （与 assemble.ts 一致）。同一份文件里的 id 仍然不能撞。
   const cardIds = new Set<string>()
-  for (const c of [...((commonCards as any)?.cards ?? []), ...(majorCards[id]?.cards ?? [])]) {
+  for (const c of (commonCards as any)?.cards ?? []) {
     if (cardIds.has(c.id)) fail(`${id}: 科普卡 id 重复 —— ${c.id}`)
+    cardIds.add(c.id)
+  }
+  const majorCardIds = new Set<string>()
+  for (const c of majorCards[id]?.cards ?? []) {
+    if (majorCardIds.has(c.id)) fail(`${id}: 科普卡 id 重复 —— ${c.id}`)
+    majorCardIds.add(c.id)
     cardIds.add(c.id)
   }
   const referencedCards = new Set<string>()

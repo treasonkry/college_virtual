@@ -2,6 +2,7 @@
   <view class="page">
     <view class="head">
       <view class="title">行李打包</view>
+      <view v-if="majorName" class="major-name">{{ majorName }}</view>
       <view class="hint">只能带 4 件。带什么，决定你这四年能少踩几个坑。</view>
     </view>
 
@@ -48,28 +49,40 @@ const MAX_PICK = 4
 const store = useGameStore()
 const picked = ref<string[]>([])
 const pool = ref<ItemDef[]>([])
-/** 由封面页带过来；缺失时回封面，不在这里编造种子 */
+/** 由封面页带过来；缺失时回封面，不在这里编造种子或专业 */
 const seed = ref('')
+const major = ref('')
+const majorName = ref('')
 /** 本页自己的错误提示：不要往 store 上写，那是全局状态 */
 const error = ref('')
+
+function decodeQuery(raw: unknown): string {
+  if (typeof raw !== 'string' || !raw) return ''
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
 
 onLoad((query) => {
   // 封面页用 encodeURIComponent 传过来，这里必须显式解码：
   // uni-app 不保证自动解码，不解会把编码串当成种子，同种子重放就失效了。
-  const raw = query?.seed
-  try {
-    seed.value = typeof raw === 'string' ? decodeURIComponent(raw) : ''
-  } catch {
-    seed.value = typeof raw === 'string' ? raw : ''
-  }
+  seed.value = decodeQuery(query?.seed)
+  major.value = decodeQuery(query?.major)
 })
 
 onMounted(() => {
-  const pack = loadPack('cs')
+  if (!major.value) {
+    error.value = '没有拿到专业，请回到封面重新选择'
+    return
+  }
+  const pack = loadPack(major.value)
   if (!pack) {
     error.value = '专业包加载失败，先跑 npm run validate 看内容有没有问题'
     return
   }
+  majorName.value = pack.name
   pool.value = pack.items
 })
 
@@ -107,7 +120,11 @@ function confirm() {
     error.value = '没有拿到种子，请回到封面重新开始'
     return
   }
-  if (!store.start(seed.value, 'cs', [...picked.value])) {
+  if (!major.value) {
+    error.value = '没有拿到专业，请回到封面重新选择'
+    return
+  }
+  if (!store.start(seed.value, major.value, [...picked.value])) {
     error.value = store.error || '开局失败'
     return
   }
@@ -126,7 +143,9 @@ function toHome() {
   min-height: 100vh;
   padding: 48rpx 40rpx 200rpx;
   box-sizing: border-box;
-  background: #f5f6f8;
+  background-color: var(--paper);
+  background-image: radial-gradient(rgba(42, 36, 28, 0.08) 1.2rpx, transparent 1.4rpx);
+  background-size: 18rpx 18rpx;
 }
 .head {
   margin-bottom: 32rpx;
@@ -134,22 +153,35 @@ function toHome() {
 .title {
   font-size: 44rpx;
   font-weight: 700;
-  color: #1f2329;
+  color: var(--ink);
+}
+.major-name {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: var(--stamp);
 }
 .hint {
   margin-top: 12rpx;
   font-size: 26rpx;
   line-height: 1.7;
-  color: #8a8f99;
+  color: var(--muted);
 }
 .group {
   margin-bottom: 32rpx;
 }
 .group-name {
-  font-size: 24rpx;
-  color: #8a8f99;
+  display: inline-block;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: var(--ink);
   letter-spacing: 2rpx;
   margin-bottom: 16rpx;
+  padding: 0 4rpx 2rpx;
+  background-image: linear-gradient(var(--ginkgo), var(--ginkgo));
+  background-size: 100% 10rpx;
+  background-position: 0 88%;
+  background-repeat: no-repeat;
 }
 .list {
   display: flex;
@@ -157,30 +189,53 @@ function toHome() {
   justify-content: space-between;
 }
 .card {
+  position: relative;
   width: 48.5%;
   box-sizing: border-box;
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--card);
+  border-radius: 8rpx;
   padding: 24rpx;
-  margin-bottom: 16rpx;
-  border: 2rpx solid transparent;
+  margin-bottom: 20rpx;
+  border: var(--line);
+  box-shadow: 4rpx 4rpx 0 var(--ink);
 }
 .card.picked {
-  border-color: #1f2329;
+  border-color: var(--stamp);
+  box-shadow: 4rpx 4rpx 0 var(--stamp);
+}
+.card.picked::after {
+  content: '已选';
+  position: absolute;
+  top: 12rpx;
+  right: 10rpx;
+  padding: 2rpx 8rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  color: var(--stamp);
+  background: rgba(255, 253, 248, 0.92);
+  border: 3rpx solid var(--stamp);
+  border-radius: 4rpx;
+  transform: rotate(-14deg);
 }
 .card.dim {
-  opacity: 0.4;
+  opacity: 0.55;
+  background-color: var(--card);
+  background-image: radial-gradient(var(--ink) 1.2rpx, transparent 1.5rpx);
+  background-size: 10rpx 10rpx;
+  box-shadow: none;
 }
 .item-name {
   font-size: 28rpx;
-  font-weight: 600;
-  color: #1f2329;
+  font-weight: 700;
+  color: var(--ink);
+  padding-right: 56rpx;
 }
 .item-hint {
   margin-top: 10rpx;
   font-size: 22rpx;
   line-height: 1.6;
-  color: #8a8f99;
+  color: var(--muted);
 }
 .bar {
   display: flex;
@@ -190,37 +245,54 @@ function toHome() {
 }
 .count {
   font-size: 26rpx;
-  color: #5f6673;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--ginkgo);
+  border: 4rpx solid var(--ink);
+  border-radius: 4rpx;
+  padding: 6rpx 16rpx;
+  box-shadow: 4rpx 4rpx 0 var(--ink);
 }
 .error {
   font-size: 24rpx;
-  color: #d93025;
+  color: var(--stamp);
 }
 .primary {
   width: 100%;
   height: 92rpx;
-  line-height: 92rpx;
-  border-radius: 16rpx;
-  background: #1f2329;
-  color: #ffffff;
+  line-height: 84rpx;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 8rpx;
+  border: 4rpx solid var(--stamp);
+  background: var(--ink);
+  color: var(--card);
   font-size: 30rpx;
+  font-weight: 700;
+  box-shadow: 6rpx 6rpx 0 var(--stamp);
 }
 .primary::after {
   border: none;
 }
 .primary[disabled] {
-  background: #c9ced8;
-  color: #ffffff;
+  background: #e6dcc8;
+  color: var(--faint);
+  border-color: var(--faint);
+  box-shadow: none;
 }
 .ghost {
   width: 100%;
   height: 88rpx;
-  line-height: 88rpx;
-  margin-top: 16rpx;
-  border-radius: 16rpx;
+  line-height: 80rpx;
+  box-sizing: border-box;
+  padding: 0;
+  margin-top: 20rpx;
+  border-radius: 8rpx;
+  border: 4rpx solid var(--ink);
   background: transparent;
-  color: #5f6673;
+  color: var(--ink);
   font-size: 28rpx;
+  box-shadow: 4rpx 4rpx 0 var(--ink);
 }
 .ghost::after {
   border: none;

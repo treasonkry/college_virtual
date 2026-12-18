@@ -3,6 +3,14 @@
   "note": "计算机专业专属行动，与 common/actions.json 合并使用。新增专业时只填这个文件，不动 common。ADR 0014 之后没有「主线 / 活动」两层，这里的行动和 common 的一样是普通活动（不限个数，只受精力约束，同回合递减）。cs_open_source 的 github_project 是「独立开发者」结局的唯一写入方，删它会让结局不可达。",
   "actions": [
     {
+      "id": "coding",
+      "name": "敲代码 / 做项目",
+      "energy": -15,
+      "unlockTurn": 1,
+      "effects": { "engineering": 8 },
+      "tags": ["项目", "工程"]
+    },
+    {
       "id": "cs_oj",
       "name": "刷题库",
       "energy": -12,

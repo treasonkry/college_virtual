@@ -4,8 +4,8 @@
   "turns": [
     { "turn": 1, "grade": 1, "term": "term", "label": "大一上学期", "gate": "开学与室友初见", "allowance": 550 },
     { "turn": 2, "grade": 1, "term": "winter", "label": "大一寒假", "gate": "寒假回家第一顿", "allowance": 400 },
-    { "turn": 3, "grade": 1, "term": "term", "label": "大一下学期", "gate": "高数与程序设计期末", "allowance": 550 },
-    { "turn": 4, "grade": 1, "term": "summer", "label": "大一暑假", "gate": "社团与集训队的选择", "allowance": 400 },
+    { "turn": 3, "grade": 1, "term": "term", "label": "大一下学期", "gate": "核心课期末", "allowance": 550 },
+    { "turn": 4, "grade": 1, "term": "summer", "label": "大一暑假", "gate": "社团与方向选择", "allowance": 400 },
     { "turn": 5, "grade": 2, "term": "term", "label": "大二上学期", "gate": "四六级与专业分流宣讲", "allowance": 550 },
     { "turn": 6, "grade": 2, "term": "winter", "label": "大二寒假", "allowance": 400 },
     { "turn": 7, "grade": 2, "term": "term", "label": "大二下学期", "gate": "核心专业课压力测试", "allowance": 550 },

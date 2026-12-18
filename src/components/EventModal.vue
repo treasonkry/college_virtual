@@ -99,8 +99,8 @@ function onChoose(index: number) {
   right: 0;
   top: 0;
   bottom: 0;
-  /* 高不透明度：不剧透背后的活动列表 */
-  background: rgba(31, 35, 41, 0.92);
+  /* 不透明米纸：不剧透背后的活动列表 */
+  background: var(--paper);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -113,8 +113,10 @@ function onChoose(index: number) {
   max-height: 100%;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  border-radius: 24rpx;
+  background: var(--card);
+  border: var(--line);
+  border-radius: 8rpx;
+  box-shadow: 8rpx 8rpx 0 var(--ink);
   padding: 40rpx 32rpx 32rpx;
   box-sizing: border-box;
 }
@@ -125,7 +127,8 @@ function onChoose(index: number) {
 }
 .tag {
   font-size: 22rpx;
-  color: #8a8f99;
+  font-weight: 700;
+  color: var(--stamp);
   letter-spacing: 2rpx;
 }
 .title {
@@ -133,27 +136,32 @@ function onChoose(index: number) {
   font-size: 40rpx;
   font-weight: 700;
   line-height: 1.35;
-  color: #1f2329;
+  color: var(--ink);
 }
 .desc {
   margin-top: 16rpx;
+  padding: 20rpx 24rpx;
   font-size: 28rpx;
   line-height: 1.75;
-  color: #5f6673;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
 }
 .options {
   margin-top: 32rpx;
 }
 .option {
-  background: #f7f8fa;
-  border-radius: 16rpx;
+  background: var(--card);
+  border-radius: 28rpx 28rpx 28rpx 8rpx;
   padding: 24rpx;
   margin-bottom: 16rpx;
-  border: 2rpx solid transparent;
+  border: var(--line);
+  box-shadow: 4rpx 4rpx 0 var(--ink);
 }
 .option.picked {
-  border-color: #1f2329;
-  background: #ffffff;
+  border-color: var(--stamp);
+  box-shadow: 4rpx 4rpx 0 var(--stamp);
+  background: var(--card);
 }
 .option.dim {
   opacity: 0.45;
@@ -161,15 +169,16 @@ function onChoose(index: number) {
 .option-text {
   font-size: 28rpx;
   line-height: 1.6;
-  color: #1f2329;
+  color: var(--ink);
 }
 .option-tag {
   margin-top: 10rpx;
   font-size: 20rpx;
   line-height: 1.6;
-  color: #5f6673;
-  background: #eef0f4;
-  border-radius: 8rpx;
+  color: var(--ink);
+  background: var(--ginkgo);
+  border: 2rpx solid var(--ink);
+  border-radius: 0;
   padding: 2rpx 10rpx;
   display: inline-block;
 }
@@ -180,36 +189,45 @@ function onChoose(index: number) {
 .result {
   margin-top: 8rpx;
   padding: 20rpx 24rpx;
-  border-left: 4rpx solid #1f2329;
-  background: #ffffff;
-  border-radius: 0 12rpx 12rpx 0;
+  border: var(--line);
+  border-left-width: 8rpx;
+  background: var(--card);
+  border-radius: 0 8rpx 8rpx 0;
 }
 .result-label {
   font-size: 20rpx;
+  font-weight: 700;
   letter-spacing: 2rpx;
-  color: #8a8f99;
+  color: var(--muted);
   margin-bottom: 8rpx;
 }
 .result-text {
   font-size: 26rpx;
   line-height: 1.7;
-  color: #1f2329;
+  color: var(--ink);
 }
 .primary {
   width: 100%;
   height: 92rpx;
-  line-height: 92rpx;
+  line-height: 84rpx;
+  box-sizing: border-box;
+  padding: 0;
   margin-top: 32rpx;
-  border-radius: 16rpx;
-  background: #1f2329;
-  color: #ffffff;
+  border-radius: 8rpx;
+  border: 4rpx solid var(--stamp);
+  background: var(--ink);
+  color: var(--card);
   font-size: 30rpx;
+  font-weight: 700;
+  box-shadow: 6rpx 6rpx 0 var(--stamp);
 }
 .primary::after {
   border: none;
 }
 .primary[disabled] {
-  background: #c9ced8;
-  color: #ffffff;
+  background: #e6dcc8;
+  color: var(--faint);
+  border-color: var(--faint);
+  box-shadow: none;
 }
 </style>

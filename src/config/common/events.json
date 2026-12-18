@@ -5,7 +5,7 @@
     {
       "id": "dorm_step1",
       "title": "报到那天",
-      "description": "宿舍四个人陆续到齐。有人扛着台式机主机上楼，有人只拎了一个行李箱，还有人一进门就问 WiFi 密码。",
+      "description": "宿舍四个人陆续到齐。有人搬了一大箱东西上楼，有人只拎了一个行李箱，还有人一进门就问 WiFi 密码。",
       "line": "dorm",
       "step": 1,
       "gateTurn": 1,
@@ -29,8 +29,8 @@
           "lineAction": "close"
         },
         {
-          "text": "掏出笔记本先把开发环境装好",
-          "feedback": "环境配好了，室友说你挺硬核。",
+          "text": "先把这学期要用的东西准备好",
+          "feedback": "该带的都齐了，室友觉得你心里有数。",
           "effects": { "engineering": 3 },
           "addFlags": { "roommate_bro": 1 },
           "lineAction": "advance"
@@ -134,7 +134,7 @@
           "effects": { "energy": 3 }
         },
         {
-          "text": "打完饭回宿舍写代码",
+          "text": "打完饭回宿舍把作业往前赶",
           "feedback": "多写了一晚上，进度超前了一点。",
           "effects": { "engineering": 2, "energy": -4 }
         },
@@ -195,8 +195,8 @@
           "effects": { "energy": 4 }
         },
         {
-          "text": "起来把白天的代码再看一遍",
-          "feedback": "发现一个边界没处理，改到两点。",
+          "text": "起来把白天没做完的再看一遍",
+          "feedback": "发现一处没弄完，改到两点。",
           "effects": { "engineering": 3, "energy": -7 }
         },
         {
@@ -247,20 +247,20 @@
     {
       "id": "daily_roommate_help",
       "title": "室友卡住了",
-      "description": "室友的编译环境一直报同一个错，他试了一晚上，回头问你能不能看看。",
+      "description": "室友一份作业卡了一晚上，回头问你能不能看看。",
       "termType": "term",
       "turnRange": [1, 16],
       "priority": "flavor",
       "weight": 3,
       "options": [
         {
-          "text": "坐下来一起查",
-          "feedback": "是路径里有个空格，十分钟解决。",
+          "text": "坐下来一起看",
+          "feedback": "是一个步骤写反了，十分钟解决。",
           "effects": { "social": 3, "engineering": 2, "energy": -3 }
         },
         {
-          "text": "让他把报错贴过来，远程看",
-          "feedback": "你在他屏幕上指出了那一行。",
+          "text": "让他把卡住的地方发过来",
+          "feedback": "你指出了那一步。",
           "effects": { "social": 2, "engineering": 1 }
         },
         {
@@ -269,9 +269,9 @@
           "effects": { "energy": 3 }
         },
         {
-          "text": "用自己的机器复现一遍，直接定位",
+          "text": "用自己的材料对照一遍",
           "requireItem": "laptop",
-          "feedback": "本地跑起来就复现了，是依赖版本对不上。",
+          "feedback": "对照之后找到了差在哪。",
           "effects": { "social": 3, "engineering": 2, "energy": -4 }
         }
       ]
@@ -369,7 +369,7 @@
     {
       "id": "family_step1",
       "title": "回家第一顿",
-      "description": "腊月的家里，饭桌上多了一副碗筷。你妈把菜往你面前推，你爸问了一句：学计算机到底学什么？",
+      "description": "腊月的家里，饭桌上多了一副碗筷。你妈把菜往你面前推，你爸问了一句：你这个专业到底学什么？",
       "line": "family",
       "step": 1,
       "gateTurn": 2,
@@ -386,7 +386,7 @@
           "lineAction": "advance"
         },
         {
-          "text": "说就是天天对着电脑",
+          "text": "说就是天天赶作业",
           "feedback": "他们没再追问，气氛松了下来。",
           "effects": { "energy": 4 },
           "addFlags": { "family_pressure": 1 },
@@ -404,7 +404,7 @@
     {
       "id": "family_step2",
       "title": "过年被问前途",
-      "description": "亲戚围在客厅，话题绕到「学计算机以后是不是年薪百万」。你妈在旁边笑着没说话。",
+      "description": "亲戚围在客厅，话题绕到「你这个专业以后是不是很好找工作」。你妈在旁边笑着没说话。",
       "line": "family",
       "step": 2,
       "termType": "winter",
@@ -564,7 +564,7 @@
     {
       "id": "vac_summer_project",
       "title": "一个人的项目",
-      "description": "你想做一个真有人用的小工具：查课表、记账，或者别的什么。暑假还有两个月。",
+      "description": "你想把一件自己的事做完：整理一份能给人看的作品，或者别的什么。暑假还有两个月。",
       "termType": "summer",
       "turnRange": [4, 16],
       "priority": "flavor",
@@ -572,12 +572,12 @@
       "options": [
         {
           "text": "从需求开始，完整做一遍",
-          "feedback": "上线那天有三十多个人在用。",
+          "feedback": "做完给别人看的那天，有三十多个人用上了。",
           "effects": { "engineering": 5, "energy": -12 }
         },
         {
-          "text": "先做出能跑的版本",
-          "feedback": "能跑，但只有你自己会用。",
+          "text": "先做出能交差的版本",
+          "feedback": "交差了，但只有你自己会用。",
           "effects": { "engineering": 3, "energy": -5 }
         },
         {
@@ -662,7 +662,7 @@
           "effects": { "energy": 8 }
         },
         {
-          "text": "随手写点代码",
+          "text": "随手练点专业上的事",
           "feedback": "没什么用，但手没生。",
           "effects": { "engineering": 2 }
         },

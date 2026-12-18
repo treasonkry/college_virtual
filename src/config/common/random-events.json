@@ -229,7 +229,7 @@
     {
       "id": "rand_winter_salary_ask",
       "title": "饭桌上问起以后",
-      "description": "一桌人围着火锅，舅舅把话题转到你身上：「你们学计算机的，毕业起薪多少啊？」碗里的肉还在冒热气。",
+      "description": "一桌人围着火锅，舅舅把话题转到你身上：「你们这个专业，毕业好找工作吗？」碗里的肉还在冒热气。",
       "termType": "winter",
       "turnRange": [2, 14],
       "priority": "flavor",
@@ -327,8 +327,8 @@
           "effects": { "money": 1200, "energy": -15 }
         },
         {
-          "text": "不去，在家学点技术",
-          "feedback": "把一门公开课刷完了，做出来一个能跑的东西。",
+          "text": "不去，在家把一门课补上",
+          "feedback": "把拖着的内容补完了。",
           "effects": { "research": 3, "engineering": 2, "energy": -3 }
         },
         {
@@ -341,7 +341,7 @@
     {
       "id": "rand_summer_partner_startup",
       "title": "同学拉你合伙",
-      "description": "高中同学说想做个校园跑腿的小程序，他负责找人推广，你负责写。「做成了五五分。」",
+      "description": "高中同学说想做个校园小生意，他负责拉人，你负责把东西做出来。「做成了五五分。」",
       "termType": "summer",
       "turnRange": [4, 16],
       "priority": "flavor",
@@ -356,7 +356,7 @@
         },
         {
           "text": "自己单干，不合伙",
-          "feedback": "一个人写完了，但没人推广，最后只有你自己在用。",
+          "feedback": "一个人做完了，但没人推广，最后只有你自己在用。",
           "effects": { "engineering": 4, "energy": -8, "social": -2 }
         },
         {
@@ -445,7 +445,7 @@
         },
         {
           "text": "让家里先应付，自己这边走不开",
-          "feedback": "挂了电话，你盯着屏幕很久，一行代码也没写进去。",
+          "feedback": "挂了电话，你盯着屏幕很久，一件事也没做成。",
           "effects": { "energy": 2, "social": -4 }
         }
       ]

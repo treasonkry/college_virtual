@@ -204,6 +204,9 @@ export interface ScienceCard {
 /** 装配后的运行时形态：common + 当前专业，页面只认这个 */
 export interface RuntimePack {
   major: string
+  /** 来自 majors/<id>/meta.json，封面与图鉴直接显示 */
+  name: string
+  tagline: string
   stats: StatDef[]
   milestones: Milestone[]
   actions: ActionConfig[]

@@ -13,8 +13,8 @@
  * 它承担的是「翻页」的节拍：没有它，上一回合的汇总弹窗关掉后事件弹层会立刻压上来，
  * 玩家分不清自己是不是进了新回合。
  *
- * 为什么用深色底：事件弹层的遮罩是 rgba(31, 35, 41, 0.92)。这里用同一个色值 #1f2329，
- * 淡出后玩家看到的是「同一片深色里浮出一张白卡」，比「浅色屏 → 深色遮罩」的跳变自然。
+ * 为什么用米纸底：事件弹层的遮罩也是不透明米纸。这里用同一底色，
+ * 淡出后玩家看到的是「同一张纸上浮出事件页」，不会从深色跳到浅色。
  *
  * 为什么允许点击跳过：16 回合 × 约 1.3 秒 ≈ 21 秒。第二次开局的玩家不该被迫看完。
  * 时序完全由组件自己管，父组件只接 `done`。
@@ -89,8 +89,10 @@ onBeforeUnmount(clearTimers)
   right: 0;
   top: 0;
   bottom: 0;
-  /* 与 EventModal 的遮罩同色，淡出时不会出现色差 */
-  background: #1f2329;
+  /* 与事件弹层同为米纸，淡出时不会跳成另一块底色 */
+  background-color: var(--paper);
+  background-image: radial-gradient(rgba(42, 36, 28, 0.1) 1.2rpx, transparent 1.4rpx);
+  background-size: 18rpx 18rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -115,15 +117,18 @@ onBeforeUnmount(clearTimers)
   }
 }
 .label {
-  font-size: 56rpx;
+  font-size: 72rpx;
   font-weight: 700;
   letter-spacing: 4rpx;
-  color: #ffffff;
+  color: var(--ink);
+  padding-bottom: 12rpx;
+  border-bottom: 8rpx solid var(--ink);
 }
 .sub {
   margin-top: 20rpx;
   font-size: 26rpx;
+  font-weight: 700;
   letter-spacing: 2rpx;
-  color: #8a8f99;
+  color: var(--stamp);
 }
 </style>

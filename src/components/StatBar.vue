@@ -133,21 +133,24 @@ function display(key: StatKey): string {
 .stats {
   display: flex;
   flex-wrap: wrap;
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--card);
+  border: var(--line);
+  border-radius: 8rpx;
+  box-shadow: var(--shadow);
   padding: 8rpx 0;
   margin-bottom: 32rpx;
 }
 .stat {
   width: 33.33%;
-  padding: 16rpx 24rpx;
+  padding: 16rpx 20rpx;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
 }
 .stat-name {
   font-size: 22rpx;
-  color: #8a8f99;
+  font-weight: 700;
+  color: var(--muted);
 }
 .num-row {
   display: flex;
@@ -156,27 +159,29 @@ function display(key: StatKey): string {
 }
 .stat-num {
   font-size: 32rpx;
-  font-weight: 600;
-  color: #1f2329;
+  font-weight: 700;
+  color: var(--ink);
   transition: color 0.3s ease;
 }
 .stat-num.flash-up {
-  color: #1a7f37;
+  color: var(--board);
 }
 .stat-num.flash-down {
-  color: #d93025;
+  color: var(--stamp);
 }
 .delta {
   margin-left: 8rpx;
   font-size: 22rpx;
-  font-weight: 600;
+  font-weight: 700;
   animation: float-up 0.9s ease-out;
 }
-.delta.up {
-  color: #1a7f37;
+.delta.up,
+.delta.flash-up {
+  color: var(--board);
 }
-.delta.down {
-  color: #d93025;
+.delta.down,
+.delta.flash-down {
+  color: var(--stamp);
 }
 @keyframes float-up {
   0% {
@@ -194,15 +199,24 @@ function display(key: StatKey): string {
 }
 .bar {
   margin-top: 10rpx;
-  height: 6rpx;
-  border-radius: 3rpx;
-  background: #eef0f4;
+  height: 12rpx;
+  border: 2rpx solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
   overflow: hidden;
+  box-sizing: border-box;
 }
 .bar-fill {
   height: 100%;
-  border-radius: 3rpx;
-  background: #1f2329;
+  border-radius: 0;
+  background-color: var(--board);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 253, 248, 0.55),
+    rgba(255, 253, 248, 0.55) 3rpx,
+    transparent 3rpx,
+    transparent 8rpx
+  );
   transition: width 0.3s ease;
 }
 </style>

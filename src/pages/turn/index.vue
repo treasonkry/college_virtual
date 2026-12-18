@@ -309,7 +309,9 @@ onMounted(() => {
   min-height: 100vh;
   padding: 40rpx 40rpx 64rpx;
   box-sizing: border-box;
-  background: #f5f6f8;
+  background-color: var(--paper);
+  background-image: radial-gradient(rgba(42, 36, 28, 0.08) 1.2rpx, transparent 1.4rpx);
+  background-size: 18rpx 18rpx;
 }
 /*
   活动阶段的容器要额外留出底部操作条的高度，否则最后一行卡片会被固定条压住。
@@ -329,24 +331,29 @@ onMounted(() => {
   right: 0;
   bottom: 0;
   padding: 16rpx 40rpx calc(16rpx + env(safe-area-inset-bottom));
-  background: #f5f6f8;
-  border-top: 1rpx solid #eef0f4;
+  background: var(--paper);
+  border-top: 4rpx solid var(--ink);
   z-index: 10;
 }
 .head {
   display: flex;
   align-items: baseline;
   margin-bottom: 24rpx;
+  padding: 12rpx 20rpx;
+  background: var(--stamp);
+  border: var(--line);
+  box-shadow: var(--shadow);
+  transform: rotate(-1deg);
 }
 .head-turn {
   font-size: 40rpx;
   font-weight: 700;
-  color: #1f2329;
+  color: var(--card);
   margin-right: 16rpx;
 }
 .head-label {
   font-size: 28rpx;
-  color: #8a8f99;
+  color: var(--card);
 }
 .ended {
   padding-top: 160rpx;
@@ -354,35 +361,46 @@ onMounted(() => {
 .ended-title {
   font-size: 34rpx;
   font-weight: 700;
-  color: #1f2329;
+  color: var(--ink);
   margin-bottom: 48rpx;
   text-align: center;
 }
 .primary {
   width: 100%;
   height: 92rpx;
-  line-height: 92rpx;
-  border-radius: 16rpx;
-  background: #1f2329;
-  color: #ffffff;
+  line-height: 84rpx;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 8rpx;
+  border: 4rpx solid var(--stamp);
+  background: var(--ink);
+  color: var(--card);
   font-size: 30rpx;
+  font-weight: 700;
+  box-shadow: 6rpx 6rpx 0 var(--stamp);
 }
 .primary::after {
   border: none;
 }
 .primary[disabled] {
-  background: #c9ced8;
-  color: #ffffff;
+  background: #e6dcc8;
+  color: var(--faint);
+  border-color: var(--faint);
+  box-shadow: none;
 }
 .ghost {
   width: 100%;
   height: 88rpx;
-  line-height: 88rpx;
-  margin-top: 16rpx;
-  border-radius: 16rpx;
+  line-height: 80rpx;
+  box-sizing: border-box;
+  padding: 0;
+  margin-top: 20rpx;
+  border-radius: 8rpx;
+  border: 4rpx solid var(--ink);
   background: transparent;
-  color: #5f6673;
+  color: var(--ink);
   font-size: 28rpx;
+  box-shadow: 4rpx 4rpx 0 var(--ink);
 }
 .ghost::after {
   border: none;
@@ -390,6 +408,6 @@ onMounted(() => {
 .error {
   margin-top: 20rpx;
   font-size: 26rpx;
-  color: #d93025;
+  color: var(--stamp);
 }
 </style>

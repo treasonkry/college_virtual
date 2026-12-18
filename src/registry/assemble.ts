@@ -35,7 +35,11 @@ export interface CommonRaw {
 
 /** 一个专业包解包后的形状（去掉 schemaVersion 外壳） */
 export interface MajorRaw {
-  meta: { statsLabelOverride?: Partial<Record<string, string>> }
+  meta: {
+    name: string
+    tagline: string
+    statsLabelOverride?: Partial<Record<string, string>>
+  }
   courses: CourseRow[]
   actions: ActionConfig[]
   events: EventConfig[]
@@ -70,6 +74,8 @@ export function assemblePack(id: string, common: CommonRaw, major: MajorRaw): Ru
 
   return {
     major: id,
+    name: major.meta.name,
+    tagline: major.meta.tagline,
     stats,
     milestones: common.milestones.turns,
     actions: [...common.actions.actions, ...major.actions],

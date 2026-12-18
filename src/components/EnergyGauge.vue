@@ -97,8 +97,10 @@ const hint = computed(() => {
 
 <style scoped>
 .gauge {
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--card);
+  border: var(--line);
+  border-radius: 8rpx;
+  box-shadow: var(--shadow);
   padding: 20rpx 24rpx;
   margin-bottom: 24rpx;
 }
@@ -108,49 +110,66 @@ const hint = computed(() => {
 }
 .label {
   font-size: 24rpx;
-  color: #8a8f99;
+  font-weight: 700;
+  color: var(--muted);
   margin-right: 12rpx;
 }
 .tier {
   font-size: 26rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 .tier.good {
-  color: #1a7f37;
+  color: var(--board);
 }
 .tier.normal {
-  color: #1f2329;
+  color: var(--ink);
 }
 .tier.tired {
   color: #b25a00;
 }
 .tier.danger {
-  color: #d93025;
+  color: var(--stamp);
 }
 .bar {
   position: relative;
-  height: 12rpx;
-  border-radius: 6rpx;
-  background: #eef0f4;
+  height: 16rpx;
+  border-radius: 0;
+  border: 2rpx solid var(--ink);
+  background: var(--paper);
   margin: 14rpx 0 10rpx;
   overflow: hidden;
+  box-sizing: border-box;
 }
 .fill {
   height: 100%;
-  border-radius: 6rpx;
+  border-radius: 0;
   transition: width 0.3s ease;
 }
 .fill.good {
-  background: #1a7f37;
+  background-color: var(--board);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 253, 248, 0.45),
+    rgba(255, 253, 248, 0.45) 3rpx,
+    transparent 3rpx,
+    transparent 7rpx
+  );
 }
 .fill.normal {
-  background: #1f2329;
+  background-color: var(--ink);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 253, 248, 0.28),
+    rgba(255, 253, 248, 0.28) 3rpx,
+    transparent 3rpx,
+    transparent 7rpx
+  );
 }
 .fill.tired {
   background: #b25a00;
 }
 .fill.danger {
-  background: #d93025;
+  background: var(--stamp);
 }
 /* 刻线压在填充层之上：用极细白线区分三档，颜色由填充层负责 */
 .tick {
@@ -158,7 +177,7 @@ const hint = computed(() => {
   top: 0;
   width: 2rpx;
   height: 100%;
-  background: #ffffff;
+  background: var(--card);
   opacity: 0.9;
 }
 .bottom {
@@ -168,10 +187,11 @@ const hint = computed(() => {
 }
 .num {
   font-size: 22rpx;
-  color: #5f6673;
+  font-weight: 700;
+  color: var(--ink);
 }
 .hint {
   font-size: 22rpx;
-  color: #8a8f99;
+  color: var(--muted);
 }
 </style>

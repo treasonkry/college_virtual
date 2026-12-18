@@ -106,11 +106,16 @@ function onToggle(id: string) {
 .title {
   font-size: 30rpx;
   font-weight: 700;
-  color: #1f2329;
+  color: var(--ink);
+  padding: 0 4rpx 2rpx;
+  background-image: linear-gradient(var(--ginkgo), var(--ginkgo));
+  background-size: 100% 10rpx;
+  background-position: 0 90%;
+  background-repeat: no-repeat;
 }
 .note {
   font-size: 22rpx;
-  color: #a6abb5;
+  color: var(--muted);
 }
 .grid {
   display: flex;
@@ -118,26 +123,49 @@ function onToggle(id: string) {
   justify-content: space-between;
 }
 .card {
+  position: relative;
   width: calc(50% - 8rpx);
   box-sizing: border-box;
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--card);
+  border-radius: 8rpx;
   padding: 20rpx;
   margin-bottom: 16rpx;
-  border: 2rpx solid transparent;
-}
-.card.taken {
-  background: #f2f3f5;
-  border-color: #c9ced8;
+  border: var(--line);
+  box-shadow: 4rpx 4rpx 0 var(--ink);
 }
 .card.dim {
-  opacity: 0.45;
+  background-color: var(--card);
+  background-image: radial-gradient(var(--ink) 1.2rpx, transparent 1.5rpx);
+  background-size: 8rpx 8rpx;
+  box-shadow: none;
+  opacity: 0.72;
+}
+.card.taken {
+  background-image: none;
+  background-color: var(--paper);
+  opacity: 1;
+}
+.card.taken::after {
+  content: '已参加';
+  position: absolute;
+  right: 8rpx;
+  top: 36rpx;
+  z-index: 1;
+  padding: 2rpx 8rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  color: var(--stamp);
+  background: rgba(255, 253, 248, 0.88);
+  border: 3rpx solid var(--stamp);
+  border-radius: 4rpx;
+  transform: rotate(-16deg);
 }
 .name {
   font-size: 28rpx;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.4;
-  color: #1f2329;
+  color: var(--ink);
   /* 名称最多两行，超出省略：名称长短不一时卡片高度仍对齐 */
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -153,22 +181,25 @@ function onToggle(id: string) {
 .tag {
   font-size: 20rpx;
   line-height: 1.5;
-  color: #5f6673;
-  background: #eef0f4;
-  border-radius: 6rpx;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--ginkgo);
+  border: 2rpx solid var(--ink);
+  border-radius: 0;
   padding: 0 8rpx;
   margin-right: 8rpx;
 }
 .cost {
   font-size: 22rpx;
-  color: #8a8f99;
+  color: var(--muted);
 }
 .warn {
   margin-top: 8rpx;
   font-size: 20rpx;
-  color: #d93025;
+  font-weight: 700;
+  color: var(--stamp);
 }
 .taken-warn {
-  color: #8a8f99;
+  color: var(--muted);
 }
 </style>

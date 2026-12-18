@@ -58,7 +58,7 @@
     },
     {
       "id": "ending_engineer_path",
-      "name": "工程方向站稳",
+      "name": "专业能力站稳",
       "priority": 35,
       "condition": {
         "all": [

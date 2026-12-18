@@ -89,8 +89,9 @@ function toGallery() {
  */
 function replay() {
   const seed = store.state?.seed
+  const major = store.state?.major
   const items = store.state?.items ?? []
-  if (seed && store.start(seed, 'cs', [...items])) {
+  if (seed && major && store.start(seed, major, [...items])) {
     uni.redirectTo({ url: '/pages/turn/index' })
   } else {
     home()
@@ -108,25 +109,37 @@ function home() {
   min-height: 100vh;
   padding: 120rpx 48rpx 64rpx;
   box-sizing: border-box;
-  background: #f5f6f8;
+  background-color: var(--paper);
+  background-image: radial-gradient(rgba(42, 36, 28, 0.08) 1.2rpx, transparent 1.4rpx);
+  background-size: 18rpx 18rpx;
 }
 .badge {
   display: inline-block;
   font-size: 22rpx;
-  letter-spacing: 4rpx;
-  color: #8a8f99;
+  font-weight: 700;
+  letter-spacing: 6rpx;
+  color: var(--stamp);
+  border: 4rpx solid var(--stamp);
+  border-radius: 6rpx;
+  padding: 8rpx 18rpx;
+  transform: rotate(-8deg);
 }
 .ending-name {
-  margin-top: 16rpx;
+  margin-top: 28rpx;
   font-size: 60rpx;
   font-weight: 700;
   line-height: 1.25;
-  color: #1f2329;
+  color: var(--ink);
+  padding-bottom: 14rpx;
+  background-image: linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink));
+  background-size: 100% 4rpx, 56% 4rpx;
+  background-position: left bottom, left calc(100% - 12rpx);
+  background-repeat: no-repeat;
 }
 .seed {
   margin-top: 16rpx;
   font-size: 24rpx;
-  color: #a6abb5;
+  color: var(--faint);
 }
 /* StatBar 自带宽高与内边距，这里只补结局页需要的上下留白 */
 .stat-block {
@@ -135,31 +148,40 @@ function home() {
 .note {
   font-size: 26rpx;
   line-height: 1.7;
-  color: #8a8f99;
+  color: var(--muted);
   margin-bottom: 48rpx;
 }
 .card {
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--card);
+  border: var(--line);
+  border-radius: 8rpx;
+  box-shadow: var(--shadow);
   padding: 32rpx;
   margin-bottom: 32rpx;
 }
 .card-label {
+  display: inline-block;
   font-size: 22rpx;
+  font-weight: 700;
   letter-spacing: 4rpx;
-  color: #8a8f99;
+  color: var(--ink);
+  padding: 0 4rpx;
+  background-image: linear-gradient(var(--ginkgo), var(--ginkgo));
+  background-size: 100% 10rpx;
+  background-position: 0 88%;
+  background-repeat: no-repeat;
 }
 .card-title {
   margin-top: 12rpx;
   font-size: 34rpx;
   font-weight: 700;
-  color: #1f2329;
+  color: var(--ink);
 }
 .card-body {
   margin-top: 16rpx;
   font-size: 28rpx;
   line-height: 1.75;
-  color: #5f6673;
+  color: var(--muted);
 }
 .card-mis {
   margin-top: 16rpx;
@@ -171,29 +193,37 @@ function home() {
   margin-top: 16rpx;
   font-size: 22rpx;
   line-height: 1.6;
-  color: #a6abb5;
+  color: var(--faint);
 }
 .course-row {
   margin-top: 20rpx;
+  padding-top: 16rpx;
+  border-top: 2rpx solid rgba(42, 36, 28, 0.16);
 }
 .course-term {
   font-size: 24rpx;
-  color: #8a8f99;
+  font-weight: 700;
+  color: var(--stamp);
 }
 .course-names {
   margin-top: 6rpx;
   font-size: 26rpx;
   line-height: 1.7;
-  color: #1f2329;
+  color: var(--ink);
 }
 .primary {
   width: 100%;
   height: 92rpx;
-  line-height: 92rpx;
-  border-radius: 16rpx;
-  background: #1f2329;
-  color: #ffffff;
+  line-height: 84rpx;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 8rpx;
+  border: 4rpx solid var(--stamp);
+  background: var(--ink);
+  color: var(--card);
   font-size: 30rpx;
+  font-weight: 700;
+  box-shadow: 6rpx 6rpx 0 var(--stamp);
 }
 .primary::after {
   border: none;
@@ -201,12 +231,16 @@ function home() {
 .ghost {
   width: 100%;
   height: 88rpx;
-  line-height: 88rpx;
-  margin-top: 16rpx;
-  border-radius: 16rpx;
+  line-height: 80rpx;
+  box-sizing: border-box;
+  padding: 0;
+  margin-top: 20rpx;
+  border-radius: 8rpx;
+  border: 4rpx solid var(--ink);
   background: transparent;
-  color: #5f6673;
+  color: var(--ink);
   font-size: 28rpx;
+  box-shadow: 4rpx 4rpx 0 var(--ink);
 }
 .ghost::after {
   border: none;
