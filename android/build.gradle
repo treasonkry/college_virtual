@@ -1,0 +1,17 @@
+// 顶层构建脚本。
+//
+// 为什么用 buildscript + classpath 而不是 plugins {}：
+// plugins 语法会去解析 `com.android.application:com.android.application.gradle.plugin`
+// 这个 marker 工件，而本机 Gradle 缓存里只有 AGP 的库本体、没有 marker。
+// 离线构建下 marker 解析必然失败，改用 classpath 直接引用库本体即可。
+//
+// 版本选 7.2.2：本机缓存里有 3.3.2 / 7.0.4 / 7.2.2，只有 7.2.2 能配 Gradle 8.5 + JDK 17。
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:7.2.2'
+    }
+}

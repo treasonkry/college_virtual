@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- windowLightStatusBar 从 API 23 起才有，单独放一份避免低版本解析失败 -->
+    <style name="Theme.CollegeVirtual" parent="Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#F5F6F8</item>
+        <item name="android:navigationBarColor">#F5F6F8</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

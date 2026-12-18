@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      基于 Material 浅色主题：游戏界面本身是浅灰底（#f5f6f8），
+      用 NoActionBar 让 WebView 铺满，避免顶部多一条系统标题栏。
+    -->
+    <style name="Theme.CollegeVirtual" parent="Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#F5F6F8</item>
+        <item name="android:navigationBarColor">#F5F6F8</item>
+    </style>
+</resources>

@@ -1,0 +1,50 @@
+apply plugin: 'com.android.application'
+
+android {
+    compileSdkVersion 34
+
+    defaultConfig {
+        applicationId "com.wengyq.collegevirtual"
+        minSdkVersion 21
+        targetSdkVersion 34
+        versionCode 100
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        debug {
+            // 调试包直接可装，不需要签名配置
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // H5 产物（html/js/css/字体/图片）必须原样打进 APK。
+    // 若被 aapt 压缩，WebView 通过 InputStream 读 assets 时拿到的会是压缩流而解析失败。
+    aaptOptions {
+        noCompress 'html', 'js', 'css', 'png', 'jpg', 'jpeg', 'svg', 'woff', 'woff2', 'ttf'
+    }
+
+    sourceSets {
+        main {
+            // 保持默认结构：java / res / assets 都在 src/main 下
+            java.srcDirs = ['src/main/java']
+            res.srcDirs = ['src/main/res']
+            assets.srcDirs = ['src/main/assets']
+            manifest.srcFile 'src/main/AndroidManifest.xml'
+        }
+    }
+}
+
+dependencies {
+    // 壳工程只用系统 WebView，唯一依赖是 AppCompat（提供 AppCompatActivity）。
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+}
