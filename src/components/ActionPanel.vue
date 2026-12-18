@@ -18,7 +18,7 @@
         :class="{ dim: isDim(a), taken: isTaken(a) }"
         @click="onToggle(a.id)"
       >
-        <view class="name">{{ a.name }}</view>
+        <view class="name">{{ localize(a.name, glossary) }}</view>
         <view class="meta">
           <text v-if="tagOf(a)" class="tag">{{ tagOf(a) }}</text>
           <text class="cost">{{ costText(a) }}</text>
@@ -44,7 +44,9 @@
  * 分类标签取 `tags[0]`（学习 / 项目 / 社交 / 科研 / 竞赛 …）：它回答的是
  * 「这件事属于哪一类」，不是「选它有什么好处」，所以不违反 ADR 0010。
  */
+import { computed } from 'vue'
 import type { ActionConfig } from '../engine/types'
+import { localize } from './display'
 
 const props = defineProps<{
   actions: ActionConfig[]
@@ -52,9 +54,14 @@ const props = defineProps<{
   picked: string[]
   /** 当前精力：用于判断还能不能参加某个活动 */
   energy: number
+  /** 专业术语替换表（ADR 0018）；不传即不替换 */
+  glossary?: Record<string, string>
 }>()
 
 const emit = defineEmits<{ (e: 'toggle', id: string): void }>()
+
+/** 术语表。用 computed 而不是直接读 props：专业切换后要跟着重算 */
+const glossary = computed(() => props.glossary ?? {})
 
 /** 精力不够付这个行动（只对消耗型判断；恢复型 energy > 0 永远够） */
 function lacksEnergy(a: ActionConfig): boolean {

@@ -16,6 +16,7 @@ import {
   createInitialState,
   endTurn,
   energyMultiplier,
+  isTermTurn,
   nextEvent,
   resolveOption,
   runTurn,
@@ -24,8 +25,8 @@ import { judgeEnding } from '../engine/endings'
 import { loadPack } from '../registry/load'
 import { clearState, loadState, saveState } from '../platform/storage'
 
-/** idle=还没开局 action=在选行动 option=在选事件选项 ended=已出结局 */
-export type GamePhase = 'idle' | 'action' | 'option' | 'ended'
+/** idle=还没开局 action=在选行动 option=在选事件选项 vacationEnd=假期事件答完待推进 ended=已出结局 */
+export type GamePhase = 'idle' | 'action' | 'option' | 'vacationEnd' | 'ended'
 
 export const useGameStore = defineStore('game', () => {
   const pack = ref<RuntimePack | null>(null)
@@ -54,6 +55,8 @@ export const useGameStore = defineStore('game', () => {
     if (!state.value) return 'idle'
     if (ending.value) return 'ended'
     if (currentEvents.value.length > 0) return 'option'
+    // 假期：事件答完不安排活动，直接进「这个假期过去了」卡片（ADR 0018）
+    if (pack.value && !isTermTurn(state.value, pack.value)) return 'vacationEnd'
     return 'action'
   })
 
@@ -248,10 +251,13 @@ export const useGameStore = defineStore('game', () => {
   }
 
   /**
-   * 结束本学期：推进回合。活动已在 applyActivity 里逐个结算过，这里不再重复执行。
-   * 页面在调用前会先弹汇总层让玩家确认。
+   * 推进回合的内部实现（ADR 0018 抽出）。
+   *
+   * `finishTurn`（学期结束）与 `finishVacation`（假期结束）除了入口语义不同，
+   * 内部完全一样：endTurn → 清队列 → 判结局 / 存档。抽出来避免复制粘贴 ——
+   * 复制之后一旦「清队列」漏掉一个字段，就会出现「假期结束后活动阶段还显示上学期的记录」。
    */
-  function finishTurn() {
+  function advanceTurn() {
     if (!pack.value || !state.value) return
     error.value = ''
     try {
@@ -271,6 +277,22 @@ export const useGameStore = defineStore('game', () => {
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e)
     }
+  }
+
+  /**
+   * 结束本学期：推进回合。活动已在 applyActivity 里逐个结算过，这里不再重复执行。
+   * 页面在调用前会先弹汇总层让玩家确认。
+   */
+  function finishTurn() {
+    advanceTurn()
+  }
+
+  /**
+   * 结束假期（ADR 0018）：假期没有活动可安排，事件答完点一下「继续」就推进。
+   * 不弹汇总 —— 没有活动可汇总，弹一个空面板只会多一次点击。
+   */
+  function finishVacation() {
+    advanceTurn()
   }
 
   function chooseOption(index: number) {
@@ -314,7 +336,7 @@ export const useGameStore = defineStore('game', () => {
       answered.value = 0
       chosenOption.value = null
       lines.value = []
-      // 走完 16 回合（endTurn 后 turn 变成 17）就判结局，同时清档
+      // 走完 15 回合（endTurn 后 turn 变成 16）就判结局，同时清档
       if (next.turn > pack.value.milestones.length) {
         ending.value = judgeEnding(next, pack.value)
         clearState()
@@ -353,6 +375,7 @@ export const useGameStore = defineStore('game', () => {
     advanceEvent,
     applyActivity,
     finishTurn,
+    finishVacation,
     clearEvents,
     reset,
   }

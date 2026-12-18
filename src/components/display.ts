@@ -5,14 +5,42 @@
  * 用于在行动卡片和选项上显示「工程 +8.8」「成功率 31%」。
  * ADR 0010 决定不再向玩家预告收益（那会让选择退化成算账），那批函数随之删除。
  *
- * 现在只剩「行李名」：它服务于「需要：xx」提示，用来解释某个选项为什么出现，
- * 属于可见性说明，不是收益暗示。
+ * 现在只剩三样：行李名、术语替换、主角表情。
  */
 import type { ItemDef, StatKey } from '../engine/types'
 
 /** 行李名；找不到时退回 id，绝不显示空白（玩家会以为是显示 bug） */
 export function itemName(id: string, items: ItemDef[]): string {
   return items.find((i) => i.id === id)?.name ?? id
+}
+
+/**
+ * 按专业术语表替换文案里的通用叫法（ADR 0018）。
+ *
+ * 为什么用「字符串替换」而不是「按 key 查表」：事件文案是自由散文，
+ * 不可能为每个名词都预留占位符。替换是最轻的做法 —— 命中就换、没命中原样返回。
+ *
+ * 为什么这个函数以前不存在：`glossary` 一直装进了 `RuntimePack.glossary`
+ * 但没有任何地方读它，等于死数据。新增专业时写了术语表也不会生效。
+ *
+ * **风险**：替换可能误伤（比如「社团」出现在「社团活动中心」这个专有名词里）。
+ * 缓解办法：术语表的 key 限定为 2~4 字，且 `validate` 会提示出现次数过多的 key。
+ *
+ * @param text     原文
+ * @param glossary 专业术语表，`{ 通用叫法: 本专业叫法 }`
+ */
+export function localize(text: string, glossary: Record<string, string>): string {
+  if (!text) return text
+  const keys = Object.keys(glossary)
+  if (keys.length === 0) return text
+  let out = text
+  for (const key of keys) {
+    const value = glossary[key]
+    if (!key || !value || key === value) continue
+    // split/join 而不是 replace：replace 只换第一处，且 value 里的 `$&` 会被当成替换模式
+    out = out.split(key).join(value)
+  }
+  return out
 }
 
 /** 主角表情。只做三档：待机、高兴、低落 */

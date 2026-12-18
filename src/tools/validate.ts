@@ -14,17 +14,19 @@ import {
 } from '../registry/pack.schema'
 import { listMajorIds, readCommonRaw, readMajorRaw } from '../registry/load-node'
 import { assemblePack } from '../registry/assemble'
-import type { EventConfig, GameState, RuntimePack } from '../engine/types'
+import type { EventConfig, GameState, RuntimePack, StatKey } from '../engine/types'
 import {
   availableActions,
   createInitialState,
   endTurn,
+  isTermTurn,
   resolveOption,
   runTurn,
   selectableOptionIndices,
 } from '../engine/resolve'
 import { filterEvents } from '../engine/sampler'
 import { hashSeed, mulberry32 } from '../engine/rng'
+import { fillTurn } from './plan'
 
 /**
  * 内容校验器 —— 整套方案里性价比最高的一段代码。
@@ -179,11 +181,13 @@ console.log('[4/6] 剧情线、节点闸门与空池')
 /**
  * 允许「有 gate 声明但没有事件认领」的回合。
  *
- * T16「终局结算」由 judgeEnding 承接：那一回合不再抽事件，直接按条件判结局，
- * 所以没有也不该有 gateTurn 认领方。这是唯一的豁免项 —— 不要因为「补个事件也行」
- * 就把它扩成通用规则，否则真正的漏事件会被这条口子静默吞掉。
+ * **ADR 0019 之后为空集**：原本只为 T16「终局结算」开的口子，因为删掉 T16 后
+ * 所有 11 个 gate 回合（T1/2/3/4/5/7/9/11/12/13/15）都必须有事件认领。
+ *
+ * 保留这个常量的形式而不是删掉整个判断，是为了让「将来确实需要豁免某回合」时有地方加 ——
+ * 但**不要因为「补个事件也行」就把它扩成通用规则**，否则真正的漏事件会被这条口子静默吞掉。
  */
-const GATE_EXEMPT_TURNS = new Set<number>([16])
+const GATE_EXEMPT_TURNS = new Set<number>([])
 
 const gates = new Set<number>(
   (milestones?.turns ?? [])
@@ -309,11 +313,14 @@ for (const [id, pack] of Object.entries(runtime)) {
  * `daily_canteen` / `daily_library` 就这么在 1200 局里 0 次触发，而 validate 报 0 错。
  */
 const SIM_GAMES = 120
-const SIM_STRATEGIES: string[][] = [
-  ['study', 'coding'],
-  ['coding', 'cs_oj', 'parttime'],
-  ['intern', 'contest', 'outsource'],
-]
+/**
+ * 模拟策略：声明「想练什么属性」，由共享的 `fillTurn` 自己找对应行动（ADR 0018）。
+ *
+ * 这里原先写死了 `['study', 'coding']` 这类 cs 专属 id —— 新增专业时那些 id 不存在，
+ * 策略会静默退化成「什么都不做」，而这段模拟正是用来判断「事件能不能抽到」的依据，
+ * 退化的结果是**误报死内容**，且不报任何错。
+ */
+const SIM_STRATEGIES: StatKey[][] = [['engineering'], ['research'], ['social']]
 for (const [id, pack] of Object.entries(runtime)) {
   const seen = new Set<string>()
   const reachRng = mulberry32(hashSeed(`reach:${id}`))
@@ -324,22 +331,15 @@ for (const [id, pack] of Object.entries(runtime)) {
       let guard = 0
       while (st.turn <= pack.milestones.length && guard++ < 40) {
         const avail = availableActions(st, pack).map((a) => a.id)
-        // 按策略顺序取前 ap 个可用行动。ADR 0014 之后没有分层，
-        // 不再需要「按槽位各取一个」的去重逻辑。
-        // 但仍要排除「精力不够付」的候选：availableActions 只看解锁条件，
-        // 而 runTurn 里精力不足会直接抛错（ADR 0012 §3.3 的明确拒绝）。
-        const acts: string[] = []
-        let energy = st.stats.energy
-        for (const x of strategy) {
-          if (acts.length >= st.ap) break
-          if (!avail.includes(x)) continue
-          const a = pack.actions.find((y) => y.id === x)
-          if (!a) continue
-          if (a.energy < 0 && energy + a.energy < 0) continue
-          acts.push(x)
-          energy += a.energy
-        }
-        const result = runTurn(st, acts.length > 0 ? acts : [avail[0]], pack)
+        // 假期不安排活动（ADR 0018）：`availableActions` 已按 term 过滤，
+        // 假期只剩 `vacationOk` 的行动（目前只有 loan）。
+        const acts = isTermTurn(st, pack)
+          ? fillTurn(strategy, avail, st, pack)
+          : avail.filter((id) => {
+              const a = pack.actions.find((x) => x.id === id)
+              return !!a && a.vacationOk
+            })
+        const result = runTurn(st, acts, pack)
         st = result.state
         for (const e of result.events) {
           seen.add(e.id)
@@ -418,6 +418,9 @@ for (const [id, p] of Object.entries(packs)) {
 
   for (const e of events) {
     collectFlags(e.condition, referenced)
+    // weightFlag 是读取方：推掉兼职后靠它压低权重。漏计会把这条 flag 报成只写不读，
+    // 或者反过来，事件引用了从没写入的 flag 却不报错。
+    if (typeof e.weightFlag?.flag === 'string' && e.weightFlag.flag) referenced.add(e.weightFlag.flag)
     // 选项级条件也要算引用方，否则「只在选项条件里读的 flag」会被误报成死线索
     for (const o of e.options) collectFlags((o as any).condition, referenced)
   }
@@ -567,6 +570,36 @@ for (const iid of itemPool) {
 }
 
 /**
+ * 术语表的误伤检查（ADR 0018）。
+ *
+ * `localize()` 是字符串替换：命中就换、没命中原样返回。
+ * 代价是可能误伤 —— 「社团」出现在「社团活动中心」这个专有名词里也会被换掉。
+ *
+ * 这里只报 warn 不 fail：误伤是内容问题，不是结构错误，而且是否真的误伤
+ * 需要人读一遍文案才能判断。出现次数是唯一的量化信号。
+ */
+for (const [id, raw] of Object.entries(packs)) {
+  const glossary: Record<string, string> = (raw as any).glossary?.map ?? {}
+  const keys = Object.keys(glossary)
+  if (keys.length === 0) continue
+  const texts: string[] = []
+  for (const e of [...(commonEvents?.events ?? []), ...(raw as any).events.events]) {
+    texts.push(e.title, e.description)
+    for (const o of e.options) texts.push(o.text, o.feedback)
+  }
+  const haystack = texts.join('\n')
+  for (const key of keys) {
+    if (key.length < 2 || key.length > 4) {
+      warn(`${id}: 术语表的 key "${key}" 长度 ${key.length}，建议 2~4 字（太短易误伤、太长难命中）`)
+    }
+    const hits = haystack.split(key).length - 1
+    if (hits > 20) {
+      warn(`${id}: 术语表的 key "${key}" 在文案里出现 ${hits} 次，可能误伤专有名词，考虑换更精确的词`)
+    }
+  }
+}
+
+/**
  * 条件是否「恒真」（不需要任何状态就成立）。
  * 只认 `{ all: [] }` 这一种写法 —— 它是配置里约定的兜底形态；
  * `{ any: [] }` 恒假、嵌套里的空集合不做推断，避免误判。
@@ -649,8 +682,13 @@ function collectStatConds(c: any, out: { stat: string; op: string; value: number
 
 // ---------- 6. 汇总 ----------
 console.log('')
-// 把豁免项显式说出来：否则后来者看到 T16 有 gate 却没事件，会误判成漏了内容
-console.log(`说明：T${[...GATE_EXEMPT_TURNS].sort((a, b) => a - b).join(' / T')} 的 gate 由结局判定承接，不要求事件认领`)
+// 豁免项非空时显式说出来：否则后来者看到某回合有 gate 却没事件，会误判成漏了内容。
+// ADR 0019 之后这个集合是空的（删掉 T16 后所有 gate 都必须有认领方），所以默认不打印。
+if (GATE_EXEMPT_TURNS.size > 0) {
+  console.log(
+    `说明：T${[...GATE_EXEMPT_TURNS].sort((a, b) => a - b).join(' / T')} 的 gate 由结局判定承接，不要求事件认领`
+  )
+}
 if (errors === 0) {
   console.log(`通过：${majors.length} 个专业，${warns} 条提醒`)
   process.exit(0)

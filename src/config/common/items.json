@@ -57,12 +57,6 @@
       "hint": "弹三首，室友就认识你了。"
     },
     {
-      "id": "exam_book",
-      "name": "行测真题",
-      "kind": "fun",
-      "hint": "大四才想起来翻开。"
-    },
-    {
       "id": "helmet",
       "name": "外卖头盔",
       "kind": "fun",

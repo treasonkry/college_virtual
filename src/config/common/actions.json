@@ -124,6 +124,7 @@
       "unlockCondition": { "stat": "money", "op": "<", "value": 100 },
       "effects": { "social": -3 },
       "addFlags": { "loan_count": 1 },
+      "vacationOk": true,
       "tags": ["求生"]
     }
   ]

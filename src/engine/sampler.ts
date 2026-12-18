@@ -113,16 +113,19 @@ function recentThemes(s: GameState, pool: EventConfig[]): StatKey[] {
   return out
 }
 
-/** 把「最高 / 最低属性」与「同主题近 2 回合」折算成权重系数 */
+/** 把「最高 / 最低属性」、「同主题近 2 回合」与 weightFlag 折算成权重系数 */
 function contextWeight(e: EventConfig, s: GameState, pool: EventConfig[]): number {
-  const theme = themeOf(e)
-  if (!theme) return 1
   let w = 1
-  const { high, low } = extremeStats(s)
-  if (theme === high) w *= 1.3
-  if (theme === low) w *= 1.2
-  // EventConfig 暂无 tags 字段，用事件主题近似「同 tag」
-  if (recentThemes(s, pool).includes(theme)) w *= 0.6
+  const theme = themeOf(e)
+  if (theme) {
+    const { high, low } = extremeStats(s)
+    if (theme === high) w *= 1.3
+    if (theme === low) w *= 1.2
+    // EventConfig 暂无 tags 字段，用事件主题近似「同 tag」
+    if (recentThemes(s, pool).includes(theme)) w *= 0.6
+  }
+  // 没有成长主题的事件也要吃到这条，否则「推掉之后互动变少」对纯金钱事件不生效
+  if (e.weightFlag && (s.flags[e.weightFlag.flag] ?? 0) >= 1) w *= e.weightFlag.mult
   return w
 }
 
@@ -137,13 +140,13 @@ function pickWeighted(cands: EventConfig[], s: GameState, pool: EventConfig[], r
 
 /**
  * 候选池为空时的空白事件。走到这里说明该回合确实没有可用内容
- * （典型情况：假期回合还没填事件），但要保证 16 回合一定走得完。
+ * （典型情况：假期回合还没填事件），但要保证 15 回合一定走得完。
  */
 export const FALLBACK_EVENT: EventConfig = {
   id: 'fallback_blank',
   title: '平常的一周',
   description: '没有什么特别的事发生，日子按部就班地过去了。',
-  turnRange: [1, 16],
+  turnRange: [1, 15],
   priority: 'flavor',
   weight: 1,
   repeatable: true,

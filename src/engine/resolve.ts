@@ -155,8 +155,19 @@ function addFlags(s: GameState, flags: Record<string, number> | undefined): void
 
 function currentMilestone(s: GameState, pack: RuntimePack) {
   const m = pack.milestones.find((x) => x.turn === s.turn)
-  if (!m) throw new Error(`第 ${s.turn} 回合不在 milestones 表里（16 回合是固定结构）`)
+  if (!m) throw new Error(`第 ${s.turn} 回合不在 milestones 表里（15 回合是固定结构）`)
   return m
+}
+
+/**
+ * 本回合是否学期（ADR 0018）。
+ *
+ * 假期不安排活动，只走随机事件 —— 假期里你不在学校，没有「这学期做什么」这回事。
+ * 放在引擎而不是页面：`simulate` / `validate` 也要用同一个判断，
+ * 页面、模拟器、校验器各写一遍必然漂移（一边把假期当学期、一边当假期）。
+ */
+export function isTermTurn(s: GameState, pack: RuntimePack): boolean {
+  return currentMilestone(s, pack).term === 'term'
 }
 
 /** 假期不该抽到「宿舍深夜被室友吵」，所以先按当前回合的 term 筛一遍 */
@@ -444,10 +455,10 @@ export function resolveOption(
   return next
 }
 
-/** 回合收尾：恢复精力、扣固定支出、推进回合。第 16 回合调用后 turn 变成 17。 */
+/** 回合收尾：恢复精力、扣固定支出、推进回合。第 15 回合调用后 turn 变成 16。 */
 export function endTurn(s: GameState, pack: RuntimePack): GameState {
   if (s.turn > pack.milestones.length) {
-    throw new Error('16 回合已经走完，应进入结局判定，不能再 endTurn')
+    throw new Error('15 回合已经走完，应进入结局判定，不能再 endTurn')
   }
 
   const next = cloneState(s)
@@ -504,7 +515,11 @@ export function endTurn(s: GameState, pack: RuntimePack): GameState {
  */
 export function availableActions(s: GameState, pack: RuntimePack): ActionConfig[] {
   const energyFull = isEnergyFull(s, pack)
+  // 假期只留「求生类」行动（ADR 0018）：没钱了不该因为放寒假就没法借。
+  // 其余行动在假期不出现 —— 假期的语义是「你不在学校」，能做的事通过事件表达。
+  const term = isTermTurn(s, pack)
   return pack.actions.filter((a) => {
+    if (!term && !a.vacationOk) return false
     if (a.unlockTurn > s.turn) return false
     if (a.unlockCondition && !evalCond(a.unlockCondition, s)) return false
     // 只看「净恢复精力」的行动，不会误伤 study 这类消耗型（energy 为负）

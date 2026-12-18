@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 /**
- * 学年小结：在跨年那一刻插一屏回顾，把连续 16 回合切成 4 段。
+ * 学年小结：在跨年那一刻插一屏回顾，把连续 15 回合切成 4 段。
  *
  * 数据全部从 GameState.log 反查，不新增任何快照字段：
  * log 每回合记了 { turn, eventId, optionIndex }，按回合区间筛一遍就是「这一年遇到了什么」。
@@ -49,6 +49,7 @@
  */
 import { computed } from 'vue'
 import type { GameState, RuntimePack } from '../engine/types'
+import { localize } from './display'
 
 const props = defineProps<{
   /** 刚结束的学年：1=大一 / 2=大二 / 3=大三 */
@@ -100,7 +101,8 @@ const moments = computed<Moment[]>(() => {
     if (!event) continue
     if (seen.has(event.title)) continue
     seen.add(event.title)
-    out.push({ turn: entry.turn, title: event.title })
+    // 术语替换（ADR 0018）：新专业的「社团」可能叫「实验室」之类
+    out.push({ turn: entry.turn, title: localize(event.title, pack.glossary ?? {}) })
   }
   return out
 })

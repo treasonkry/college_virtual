@@ -8,7 +8,7 @@
 | 路径 | 内容 | 谁维护 |
 | --- | --- | --- |
 | `common/stats.json` | 六维属性定义（初值、范围、叫法） | 架构，改动需全员同意 |
-| `common/milestones.json` | 16 回合结构表（学期/寒假/暑假 + 节点 `gate`） | 架构，基本不动 |
+| `common/milestones.json` | **15 回合**结构表（学期/寒假/暑假 + 节点 `gate`） | 架构，基本不动 |
 | `common/actions.json` | 所有专业共用的行动 | 内容 |
 | `common/items.json` | 共用道具 | 内容 |
 | `common/events.json` | 共用事件（宿舍/家庭/社交/假期 + 剧情线 + 节点事件） | 内容 |
@@ -16,12 +16,12 @@
 | `common/endings.json` | 共用结局（翻车/彩蛋/兜底） | 内容 |
 | `common/cards.json` | 结局页科普卡（通用） | 内容（**`source` 必须可溯源**） |
 | `majors/<id>/meta.json` | 专业名、一句话定位、属性叫法覆盖 | 内容 |
-| `majors/<id>/courses.json` | 16 行课程表，第 i 行对应第 i 回合 | 内容（**先写这个**） |
+| `majors/<id>/courses.json` | 15 行课程表，第 i 行对应第 i 回合 | 内容（**先写这个**） |
 | `majors/<id>/actions.json` | 专业专属行动 | 内容 |
 | `majors/<id>/events.json` | 专业专属事件 | 内容 |
 | `majors/<id>/endings.json` | 专业专属结局 | 内容 |
 | `majors/<id>/cards.json` | 专业专属科普卡（**可选文件**） | 内容 |
-| `majors/<id>/glossary.json` | 术语替换表 | 内容 |
+| `majors/<id>/glossary.json` | 术语替换表（**已被界面读取**，ADR 0018：事件/行动文案里的通用叫法会按此替换） | 内容 |
 
 ## 事件字段速查
 
@@ -58,6 +58,7 @@
 | `check` |  | 检定行动。两种形态二选一：`{stat, difficulty, onSuccess, addFlags}` 是成败二元，**成功才结算后两项**；`{stat, tiers}` 是分档结果（竞赛），按档结算 |
 | `addFlags` |  | 无论成败都写入的 flag（例如「投递过」） |
 | `tags` |  | 供抽样权重用，**不再影响分层**（ADR 0014 已删 `slot`） |
+| `vacationOk` |  | 假期也能用（ADR 0018）。**默认不要打开** —— 假期的语义是「你不在学校」，能做的事应通过事件表达。目前只有 `loan` 打开 |
 
 **别把「成功了才发生」的 flag 写在行动级 `addFlags` 上** —— 那会在检定失败时也写入，
 用它判结局就会把失败当成成功。
@@ -88,7 +89,7 @@
 ## 新增一个专业
 
 1. 复制 `majors/cs/` 改名成新 id（如 `is`），清空事件与结局；
-2. 先写 `courses.json`（16 行课程表，最能体现专业差异）；
+2. 先写 `courses.json`（15 行课程表，最能体现专业差异）；
 3. 写 `actions.json` 3~5 个专属行动；
 4. 写 `events.json` 约 20 个（含 1~2 条剧情线，每条 3 步且收口）；
 5. 写 `endings.json` 3 个，每个都写 `cardId`；
@@ -102,7 +103,7 @@
 ## 三条硬规矩
 
 1. **六维属性不可新增**。`engineering` 的玩家叫法是「专业能力」。专业包只能改显示名（`meta.statsLabelOverride`），不能加字段。
-2. **16 回合不可改**。这是 5~8 分钟单局的成本底线。
+2. **15 回合不可改**（ADR 0019 从 16 改为 15）。这是单局的成本底线。
 3. **数值一律标「待标定」**。这里的数值都是初稿，最终以万局模拟的分布反过来定。
 
 `common/` 里的事件不要点名某一个专业。专业自己的场景、行动和科普，写在 `majors/<id>/`。同 id 的科普卡由专业包覆盖通用卡。

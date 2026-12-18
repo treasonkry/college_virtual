@@ -303,7 +303,10 @@
           "text": "把手上的 offer 挑一个签了",
           "feedback": "签字那一刻，反而有点恍惚。",
           "effects": { "social": 2, "energy": 2 },
-          "condition": { "flag": "intern_offer", "min": 1 },
+          "condition": {
+            "flag": "intern_offer",
+            "min": 1
+          },
           "lineAction": "advance"
         },
         {
@@ -311,7 +314,10 @@
           "feedback": "专业课过了一遍，心里稳一点。",
           "effects": { "research": 3, "energy": -6 },
           "addFlags": { "track_kaoyan": 1 },
-          "condition": { "flag": "track_kaoyan", "min": 1 },
+          "condition": {
+            "flag": "track_kaoyan",
+            "min": 1
+          },
           "lineAction": "advance"
         },
         {
@@ -383,7 +389,11 @@
       "turnRange": [12, 12],
       "priority": "main",
       "weight": 10,
-      "condition": { "stat": "gpa", "op": ">=", "value": 3.4 },
+      "condition": {
+        "stat": "gpa",
+        "op": ">=",
+        "value": 3.4
+      },
       "options": [
         {
           "text": "准备材料，申请夏令营",
@@ -412,7 +422,11 @@
       "turnRange": [12, 12],
       "priority": "main",
       "weight": 10,
-      "condition": { "stat": "gpa", "op": "<", "value": 3.4 },
+      "condition": {
+        "stat": "gpa",
+        "op": "<",
+        "value": 3.4
+      },
       "options": [
         {
           "text": "把剩下的课重修一遍",
@@ -442,8 +456,16 @@
       "weight": 5,
       "condition": {
         "any": [
-          { "stat": "gpa", "op": ">=", "value": 3.2 },
-          { "stat": "research", "op": ">=", "value": 25 }
+          {
+            "stat": "gpa",
+            "op": ">=",
+            "value": 3.2
+          },
+          {
+            "stat": "research",
+            "op": ">=",
+            "value": 25
+          }
         ]
       },
       "options": [
@@ -469,7 +491,7 @@
       "title": "一个外包单子",
       "description": "有人在群里发了个需求：做一个报名系统，两周交付，价格写得不算高。",
       "termType": "summer",
-      "turnRange": [8, 16],
+      "turnRange": [8, 15],
       "priority": "flavor",
       "weight": 4,
       "options": [
@@ -491,37 +513,11 @@
       ]
     },
     {
-      "id": "cs_vac_last_summer",
-      "title": "毕业前的最后一个暑假",
-      "description": "宿舍楼里人少了一半。有人已经去上班，有人还在等结果。你坐在空了一半的房间里。",
-      "termType": "summer",
-      "turnRange": [16, 16],
-      "priority": "flavor",
-      "weight": 6,
-      "options": [
-        {
-          "text": "把手上的项目收个尾",
-          "feedback": "文档补全了，算是给自己一个交代。",
-          "effects": { "engineering": 3, "energy": -4 }
-        },
-        {
-          "text": "约还留校的人吃顿饭",
-          "feedback": "聊到很晚，谁都没提以后。",
-          "effects": { "social": 3, "energy": 3 }
-        },
-        {
-          "text": "提前去公司熟悉环境",
-          "feedback": "通勤路线先摸熟了。",
-          "effects": { "engineering": 2, "social": 2, "energy": -6 }
-        }
-      ]
-    },
-    {
       "id": "cs_vac_tech_meetup",
       "title": "线下的技术分享",
       "description": "本地有个技术社区办分享会，主题是「怎么读源码」。报名免费，但要坐一小时地铁。",
       "termType": "summer",
-      "turnRange": [4, 16],
+      "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 4,
       "options": [
@@ -547,7 +543,7 @@
       "title": "一门没排进课表的课",
       "description": "培养方案里没有，但你听说做后端绕不开它。网上的公开课有四十多个小时。",
       "termType": "summer",
-      "turnRange": [4, 16],
+      "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
@@ -668,9 +664,18 @@
       "weight": 8,
       "condition": {
         "any": [
-          { "flag": "student_cadre", "min": 1 },
-          { "flag": "acm_team", "min": 1 },
-          { "flag": "lone_wolf", "min": 1 }
+          {
+            "flag": "student_cadre",
+            "min": 1
+          },
+          {
+            "flag": "acm_team",
+            "min": 1
+          },
+          {
+            "flag": "lone_wolf",
+            "min": 1
+          }
         ]
       },
       "options": [
@@ -705,9 +710,18 @@
       "weight": 8,
       "condition": {
         "any": [
-          { "flag": "student_cadre", "min": 1 },
-          { "flag": "acm_team", "min": 1 },
-          { "flag": "lone_wolf", "min": 1 }
+          {
+            "flag": "student_cadre",
+            "min": 1
+          },
+          {
+            "flag": "acm_team",
+            "min": 1
+          },
+          {
+            "flag": "lone_wolf",
+            "min": 1
+          }
         ]
       },
       "options": [
@@ -730,7 +744,7 @@
       "title": "同学的电脑又不行了",
       "description": "隔壁寝室的人抱着笔记本过来：开机黑屏、蓝屏、风扇响得像吹风机。他已经问过三个人了。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 4,
       "repeatable": true,

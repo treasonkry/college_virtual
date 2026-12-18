@@ -1,7 +1,7 @@
 {
     "name" : "计算机专业四年生存模拟器",
     "appid" : "TODO",
-    "description" : "把大学四年压缩成 16 个回合的计算机专业体验（H5 + 微信小程序）",
+    "description" : "把大学四年压缩成 15 个回合的计算机专业体验（H5 + 微信小程序）",
     "versionName" : "1.0.0",
     "versionCode" : "100",
     "transformPx" : false,

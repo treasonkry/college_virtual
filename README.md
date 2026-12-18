@@ -1,6 +1,6 @@
 # 计算机专业四年生存模拟器
 
-把大学四年压缩成 16 个回合的轻量互动模拟，一套代码同时出 **网页版（H5）** 和 **微信小程序**。
+把大学四年压缩成 15 个回合的轻量互动模拟，一套代码同时出 **网页版（H5）** 和 **微信小程序**。
 
 这份文档只干一件事：**让完全没碰过前端的人，在自己的电脑上把它跑起来，并且能改东西看到效果。**
 
@@ -261,7 +261,7 @@ npm run validate
 | 剧情、选项、事件 | `src/config/common/events.json`、`src/config/majors/cs/events.json` |
 | 行动（每回合能做什么） | `src/config/common/actions.json` |
 | 结局、结局条件 | `src/config/common/endings.json`、`src/config/majors/cs/endings.json` |
-| 16 回合结构 | `src/config/common/milestones.json` |
+| 15 回合结构 | `src/config/common/milestones.json` |
 | 结局页的「专业真相」科普卡 | `src/config/common/cards.json` |
 | 六维属性初值与叫法 | `src/config/common/stats.json` |
 

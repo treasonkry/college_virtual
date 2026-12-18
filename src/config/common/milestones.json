@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "16 回合固定结构，专业包不得改动。gate 表示该回合必须有事件接住，校验器会检查有没有人认领（gateTurn）。allowance 是这一回合家里给的生活费（正数），由 endTurn 加进 money —— 学期紧、假期松，所以逐回合配置。设计目标：不乱花时整局下来余额仍为正（期末约 1600），可选消费才是真正的缺口来源。数值待标定。",
+  "note": "15 回合固定结构（ADR 0019 从 16 改为 15），专业包不得改动。gate 表示该回合必须有事件接住，校验器会检查有没有人认领（gateTurn）。allowance 是这一回合家里给的生活费（正数），由 endTurn 加进 money —— 学期紧、假期松，所以逐回合配置。设计目标：不乱花时整局下来余额仍为正（期末约 1500），可选消费才是真正的缺口来源。数值待标定。",
   "turns": [
     { "turn": 1, "grade": 1, "term": "term", "label": "大一上学期", "gate": "开学与室友初见", "allowance": 550 },
     { "turn": 2, "grade": 1, "term": "winter", "label": "大一寒假", "gate": "寒假回家第一顿", "allowance": 400 },
@@ -16,7 +16,6 @@
     { "turn": 12, "grade": 3, "term": "summer", "label": "大三暑假", "gate": "保研夏令营与暑期方向选择", "allowance": 400 },
     { "turn": 13, "grade": 4, "term": "term", "label": "大四上学期", "gate": "秋招与保研结果", "allowance": 650 },
     { "turn": 14, "grade": 4, "term": "winter", "label": "大四寒假", "allowance": 400 },
-    { "turn": 15, "grade": 4, "term": "term", "label": "大四下学期", "gate": "毕业设计答辩", "allowance": 650 },
-    { "turn": 16, "grade": 4, "term": "summer", "label": "毕业", "gate": "终局结算", "allowance": 400 }
+    { "turn": 15, "grade": 4, "term": "term", "label": "大四下学期", "gate": "毕业设计答辩", "allowance": 650 }
   ]
 }

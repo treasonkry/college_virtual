@@ -8,7 +8,7 @@
       <scroll-view scroll-y class="panel-body">
         <!--
           只显示「现在在哪」，不显示「还剩几件」（ADR 0016）。
-          遮罩不透明，页面头部的「第 N / 16 回合」被完全遮住，
+          遮罩不透明，页面头部的「第 N / 15 回合」被完全遮住，
           这行标签是玩家在事件期间的唯一位置感。
         -->
         <view class="tag-row">
@@ -16,8 +16,8 @@
           <!-- 主角放在标签右侧的空白里，不占选项的宽度 -->
           <Protagonist class="tag-hero" :mood="mood" size="sm" />
         </view>
-        <view class="title">{{ title }}</view>
-        <view class="desc">{{ description }}</view>
+        <view class="title">{{ localize(title, glossary) }}</view>
+        <view class="desc">{{ localize(description, glossary) }}</view>
 
         <view class="options">
           <view
@@ -28,7 +28,7 @@
             :style="{ animationDelay: i * 50 + 'ms' }"
             @click="onChoose(o.index)"
           >
-            <view class="option-text">{{ o.text }}</view>
+            <view class="option-text">{{ localize(o.text, glossary) }}</view>
             <!-- 「需要：xx」解释这个选项为什么出现，属于可见性提示，不是收益暗示 -->
             <view v-if="o.needItem" class="option-tag">需要：{{ o.needItem }}</view>
           </view>
@@ -40,7 +40,7 @@
         -->
         <view v-if="feedback" class="result">
           <view class="result-label">结果</view>
-          <view class="result-text">{{ feedback }}</view>
+          <view class="result-text">{{ localize(feedback, glossary) }}</view>
         </view>
       </scroll-view>
 
@@ -67,6 +67,8 @@
  * 这里只负责渲染与派发事件 —— 与 EventCard 的分工一致。
  */
 import Protagonist from './Protagonist.vue'
+import { computed } from 'vue'
+import { localize } from './display'
 import type { Mood } from './display'
 
 interface ModalOption {
@@ -88,7 +90,15 @@ const props = defineProps<{
   feedback: string
   /** 主角表情：选之前是待机，选完按结算方向换 */
   mood: Mood
+  /** 专业术语替换表（ADR 0018）；不传即不替换 */
+  glossary?: Record<string, string>
 }>()
+
+/**
+ * 术语表（ADR 0018）。用 computed 而不是直接读 props：
+ * 专业切换后 glossary 会变，模板里的替换要跟着重算。
+ */
+const glossary = computed(() => props.glossary ?? {})
 
 const emit = defineEmits<{
   (e: 'choose', index: number): void

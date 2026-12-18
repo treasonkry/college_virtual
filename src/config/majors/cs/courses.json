@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "第 i 行对应第 i 回合（见 common/milestones.json）。假期回合留空数组，表示没有课程压力。当前内容为草稿，落地前需与真实培养方案核对后再定稿。",
+  "note": "第 i 行对应第 i 回合（见 common/milestones.json，共 15 回合）。假期回合留空数组，表示没有课程压力。当前内容为草稿，落地前需与真实培养方案核对后再定稿。",
   "rows": [
     { "turn": 1, "courses": ["高等数学（上）", "C 语言程序设计", "计算机导论", "大学英语"] },
     { "turn": 2, "courses": [] },
@@ -16,7 +16,6 @@
     { "turn": 12, "courses": [] },
     { "turn": 13, "courses": ["毕业设计（选题与开题）"] },
     { "turn": 14, "courses": [] },
-    { "turn": 15, "courses": ["毕业设计（实现与答辩）"] },
-    { "turn": 16, "courses": [] }
+    { "turn": 15, "courses": ["毕业设计（实现与答辩）"] }
   ]
 }

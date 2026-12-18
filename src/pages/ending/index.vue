@@ -53,7 +53,7 @@ const card = computed(() => {
 
 /**
  * 课程清单：只列有课的学期（假期行为空数组），并配上里程碑的学期名。
- * 不铺满 16 行：结局页已经很长，铺满会让玩家直接跳过上面的科普卡。
+ * 不铺满 15 行：结局页已经很长，铺满会让玩家直接跳过上面的科普卡。
  */
 const coursesByTerm = computed(() => {
   const rows = store.pack?.courses ?? []

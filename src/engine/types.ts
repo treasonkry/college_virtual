@@ -1,7 +1,8 @@
 /**
  * 领域类型 —— 双端共用，不依赖任何框架、DOM 或小程序 API。
  * 这里是所有 JSON 配置的「形状真相」，改它等于改契约：先跟队友对齐再动。
- * 与 docs/adr/0002 配套，三条边界（六维固定 / 16 回合固定 / 无插件系统）见该文件。
+ * 与 docs/adr/0002 配套，三条边界（六维固定 / 回合数固定 / 无插件系统）见该文件。
+ * 回合数在 ADR 0019 里从 16 改成 15。
  */
 
 /** 六维属性固定，专业只能改叫法与阈值，不允许新增（新增会让结局判定、UI、平衡全部重做） */
@@ -10,7 +11,7 @@ export type StatKey = 'gpa' | 'energy' | 'money' | 'engineering' | 'research' | 
 /** 回合类型：学期 / 寒假 / 暑假。决定事件池——寒假不该抽到「宿舍深夜被室友吵」 */
 export type TermType = 'term' | 'winter' | 'summer'
 
-/** 16 回合里的一格 */
+/** 一个回合（ADR 0019 之后共 15 个） */
 export interface Milestone {
   turn: number
   grade: 1 | 2 | 3 | 4
@@ -74,6 +75,12 @@ export interface EventConfig {
   turnRange: [number, number]
   priority: 'main' | 'flavor'
   weight: number
+  /**
+   * 持有该 flag 时，抽样权重乘以 mult。
+   * 只作用于加权随机，剧情线锁不看权重。
+   * 用来表达「推掉某件事后，后续同类互动更少出现」。
+   */
+  weightFlag?: { flag: string; mult: number }
   repeatable?: boolean
   cooldown?: number
   /** 共享事件用于排除某些专业，如 ['is'] 表示信安不该抽到 ACM 集训 */
@@ -117,6 +124,14 @@ export interface ActionConfig {
   unlockCondition?: Condition
   /** 必定获得的属性收益（不需要检定的小事） */
   effects?: Partial<Record<StatKey, number>>
+  /**
+   * 假期也能用（ADR 0018）。
+   *
+   * 假期不再安排活动，唯一例外是「求生类」行动 —— 没钱了不该因为放寒假就没法借。
+   * 目前只有 `loan` 打开这个开关。新增行动时**默认不要开**：
+   * 假期的语义是「你不在学校」，能做的事应该通过事件表达。
+   */
+  vacationOk?: boolean
   /**
    * 需要检定的行动。两种形态二选一：
    * - `difficulty` + `onSuccess`：成败二元（实习、进实验室）
@@ -168,7 +183,7 @@ export interface EndingConfig {
   cardId?: string
 }
 
-/** 一个专业的 16 行课程表，第 i 行对应第 i 回合 */
+/** 一个专业的课程表，第 i 行对应第 i 回合（ADR 0019 之后共 15 行） */
 export interface CourseRow {
   turn: number
   courses: string[]

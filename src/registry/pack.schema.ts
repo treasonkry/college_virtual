@@ -41,11 +41,17 @@ export const EventSchema = z
     description: z.string().min(1),
     line: z.string().optional(),
     step: z.number().int().positive().optional(),
-    gateTurn: z.number().int().min(1).max(16).optional(),
+    gateTurn: z.number().int().min(1).max(15).optional(),
     termType: termType.optional(),
     turnRange: z.tuple([z.number().int(), z.number().int()]),
     priority: z.enum(['main', 'flavor']),
     weight: z.number().positive(),
+    weightFlag: z
+      .object({
+        flag: z.string().min(1),
+        mult: z.number().positive(),
+      })
+      .optional(),
     repeatable: z.boolean().optional(),
     cooldown: z.number().int().min(0).optional(),
     excludeMajors: z.array(z.string()).optional(),
@@ -103,9 +109,11 @@ export const ActionSchema = z.object({
   name: z.string().min(1),
   energy: z.number(),
   money: z.number().optional(),
-  unlockTurn: z.number().int().min(1).max(16),
+  unlockTurn: z.number().int().min(1).max(15),
   unlockCondition: ConditionSchema.optional(),
   effects: StatRecord.optional(),
+  /** 假期也能用（ADR 0018）。只有求生类行动该打开 */
+  vacationOk: z.boolean().optional(),
   check: CheckSchema.optional(),
   addFlags: z.record(z.string(), z.number()).optional(),
   tags: z.array(z.string()).optional(),
@@ -134,7 +142,7 @@ export const MetaSchema = z.object({
 
 export const CoursesSchema = z.object({
   schemaVersion: z.literal(1),
-  rows: z.array(z.object({ turn: z.number().int().min(1).max(16), courses: z.array(z.string()) })),
+  rows: z.array(z.object({ turn: z.number().int().min(1).max(15), courses: z.array(z.string()) })),
 })
 
 export const GlossarySchema = z.object({
@@ -160,7 +168,7 @@ export const MilestonesSchema = z.object({
   schemaVersion: z.literal(1),
   turns: z.array(
     z.object({
-      turn: z.number().int().min(1).max(16),
+      turn: z.number().int().min(1).max(15),
       grade: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
       term: termType,
       label: z.string(),

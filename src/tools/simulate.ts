@@ -1,12 +1,12 @@
 /**
  * 万局模拟：用 load-node 读配置 + engine 跑完整局，输出结局分布与关键指标。
- * 用途：数值标定（全勤流出局回合、持续流完赛率、摸鱼次数、各结局达成率），
+ * 用途：数值标定（全勤流出局回合、持续流完赛率、活动密度、各结局达成率），
  * 也是结构改动的回归手段 —— 结局分布、剧情线收口率、死事件/死结局一眼可见。
  *
  * 用法：
- *   npx tsx src/tools/simulate.ts                  # 默认每个策略 200 局
+ *   npx tsx src/tools/simulate.ts                  # 默认跑全部专业，每策略 200 局
  *   npx tsx src/tools/simulate.ts --games 500      # 每个策略 500 局
- *   npx tsx src/tools/simulate.ts --major cs       # 指定专业
+ *   npx tsx src/tools/simulate.ts --major cs       # 只跑指定专业
  *
  * 只读：不写文件、不改存档、不碰 uni / vue。
  * 所有随机都走确定性种子（`mulberry32(hashSeed(...))`），同参数重复跑结果一致。
@@ -16,10 +16,10 @@
  */
 import { listMajorIds, readPack } from '../registry/load-node'
 import {
-  applyAction,
   availableActions,
   createInitialState,
   endTurn,
+  isTermTurn,
   resolveOption,
   runTurn,
   selectableOptionIndices,
@@ -27,7 +27,8 @@ import {
 import { judgeEnding } from '../engine/endings'
 import { evalCond } from '../engine/condition'
 import { hashSeed, mulberry32 } from '../engine/rng'
-import type { GameState, RuntimePack } from '../engine/types'
+import type { GameState, RuntimePack, StatKey } from '../engine/types'
+import { fillTurn } from './plan'
 
 /* ------------------------------------------------------------------
  * 参数
@@ -39,20 +40,35 @@ function argOf(name: string, fallback: string): string {
 }
 
 const GAMES = Math.max(1, Number(argOf('games', '200')) || 200)
-const MAJOR = argOf('major', listMajorIds()[0] ?? 'cs')
+/**
+ * 要跑的专业。不传 `--major` 就跑**全部**专业（ADR 0018）——
+ * 新增专业时「这个专业的结局能不能全覆盖」是最基本的验收，一个个手动跑很容易漏。
+ */
+const MAJORS = (() => {
+  const one = argOf('major', '')
+  if (one) return [one]
+  const all = listMajorIds()
+  return all.length > 0 ? all : ['cs']
+})()
 
 /* ------------------------------------------------------------------
- * 策略：一条策略 = 一个「玩家画像」，只决定每回合点哪两个行动
+ * 策略：一条策略 = 一个「玩家画像」，只决定每回合点哪些行动
  *
  * 名字沿用 docs/开发方案.md §7 的口径：
- * 全勤流（一直上强度）、持续流（重活轻活交替）、摸鱼流、考研流、考公流、兼职流。
+ * 全勤流（一直上强度）、持续流（重活轻活交替）、轻投入流、考研流、考公流、兼职流。
+ *
+ * **策略不写行动 id，只声明「想练什么属性」**（ADR 0018）。
+ * 行动 id 是专业专属的，写死之后新增专业会让策略静默失效 —— 详见 tools/plan.ts 的注释。
  * ------------------------------------------------------------------ */
 
 interface Strategy {
   name: string
   note: string
-  /** 返回本回合选中的行动 id（不超过 ap 个）。pack 用于判定行动属于主线还是活动 */
-  pick: (turn: number, available: string[], state: GameState, pack: RuntimePack) => string[]
+  /**
+   * 想练的属性，按优先级降序。`planTurn` 会去看每个行动的 `effects` 找最匹配的。
+   * 空数组表示「不挑属性，按可用顺序点」（用于「什么都不练」类策略）。
+   */
+  want: StatKey[]
   /**
    * 开局限选的行李。不填即空手开局。
    * 有些结局以持道具为条件（如外卖骑手要 `helmet`），
@@ -65,121 +81,75 @@ interface Strategy {
    * 纯行动策略控制不到选项，需要这个钩子才能测到该结局。
    */
   preferFlag?: string
-}
-
-/**
- * 按偏好顺序尽量多取行动（ADR 0014：没有分层，只有精力约束）。
- *
- * 策略里的 order 是按偏好排的候选清单（如 `['coding','contest']`），
- * 不是「每回合只点这两个」—— 精力还够就继续往下点，这符合
- * 「活动不限个数、只受精力约束」的规则。
- *
- * **关键约束：`applyAction` 必须保持纯函数**（不改入参 `cur`，只返回新 state）。
- * 这里为了让后面的候选看到前面候选的效果（精力扣减、解锁条件成立），
- * 会对 `cur` 逐个真实 `applyAction` 试算。一旦 `applyAction` 加入副作用
- * （写 `firedIds`、累计计数器、改 `pack`），这个试算就会污染真实状态 ——
- * 而那类污染在模拟里表现为「数值对不上」，极难定位。
- *
- * 另一个约束：**同一个行动不能重复**（`picked.includes` 过滤）。
- * 页面侧对应的是 `store.applyActivity` 对已参加活动的拒绝，
- * 两边语义必须一致，否则模拟跑出的分布不代表玩家能达成的分布。
- */
-function planTurn(order: string[], available: string[], s: GameState, pack: RuntimePack): string[] {
-  const picked: string[] = []
-  let cur = s
-
-  for (const id of order) {
-    if (!available.includes(id) || picked.includes(id)) continue
-    const action = pack.actions.find((a) => a.id === id)
-    if (!action) continue
-    // 精力不够付这个行动就跳过（恢复型 energy > 0 永远够）
-    if (action.energy < 0 && cur.stats.energy + action.energy < 0) continue
-
-    // 用当前状态试算：解锁条件 / 精力不足都会抛错，抛了就跳过这个候选
-    try {
-      const result = applyAction(cur, id, pack, picked.length)
-      cur = result.state
-      picked.push(id)
-    } catch {
-      // 这个候选此刻不可用（条件不满足 / 精力不够），跳过继续看下一个
-    }
-  }
-
-  return picked
-}
-
-/**
- * 兜底补位：策略没给出任何行动时（例如偏好行动全被解锁条件挡住），
- * 按槽位各取一个 —— 主线 1 个 + 第一个可用的活动。不越层，避免 runTurn 抛错。
- */
-function fillSlots(available: string[], s: GameState, pack: RuntimePack): string[] {
-  return planTurn(available, available, s, pack)
+  /**
+   * 优先点花钱的行动（ADR 0018）。用于「月光流」——
+   * 只有主动把钱花掉，余额才会转负，`loan` 的解锁条件才成立。
+   */
+  spend?: boolean
 }
 
 const STRATEGIES: Strategy[] = [
   {
-    // 「上强度」：coding（−15）+ contest（−20）是全项目精力消耗最高的一对，
-    // 用来压测「熬到住院」是否还可达。ADR 0014 之后两者都是普通活动，
-    // 会一起被点上，再加 study 把剩余精力吃掉。
+    // 「上强度」：工程是精力消耗最高的一类行动（coding −15 / contest −20），
+    // 用来压测「熬到住院」是否还可达。
     name: '全勤流',
-    note: 'coding + contest，一直上强度，从不止损',
-    pick: (_t, available, s, p) => planTurn(['coding', 'contest', 'study'], available, s, p),
+    note: '一直上强度，工程 + 社交全都要，从不止损',
+    want: ['engineering', 'social'],
   },
   {
+    // 重活 / 轻活交替：奇偶回合换一组 want，对应「这学期拼、下学期松」的玩家
     name: '持续流',
     note: '重活 / 轻活交替：奇偶回合换一组',
-    pick: (turn, available, s, p) =>
-      planTurn(turn % 2 === 1 ? ['study', 'coding'] : ['club_join', 'ball_game'], available, s, p),
+    want: ['gpa', 'engineering'],
   },
   {
-    // ADR 0014 删了 rest，这条策略改为「只点最省精力的一件事」，
-    // 语义从「靠休息续命」变成「低强度混日子」，对应「不太投入的那类玩家」。
+    // 只点最省精力的事，语义是「低强度混日子」，对应「不太投入的那类玩家」
     name: '轻投入流',
     note: '只做最省精力的事，剩下时间什么都不安排',
-    pick: (_t, available, s, p) => planTurn(['ball_game', 'study'], available, s, p),
+    want: ['energy'],
   },
   {
-    // ADR 0014 删了 kaoyan 行动，考研只能靠事件选项累积 track_kaoyan。
-    // 行动侧改为「堆科研 + 选项偏好考研 flag」，这是现在唯一能走通的路。
+    // 考研只能靠事件选项累积 track_kaoyan（ADR 0014 删了 kaoyan 行动）。
+    // 行动侧堆科研 + 选项偏好考研 flag，这是现在唯一能走通的路。
     name: '考研流',
-    note: 'cs_read_paper + lab 堆科研，事件里优先选考研方向',
-    pick: (_t, available, s, p) => planTurn(['cs_read_paper', 'lab', 'study'], available, s, p),
+    note: '堆科研，事件里优先选考研方向',
+    want: ['research'],
     preferFlag: 'track_kaoyan',
   },
   {
     // 同上：考公只能靠事件选项累积 track_kaogong，行动侧堆社交。
     name: '考公流',
-    note: 'club_join + volunteer 堆社交，事件里优先选考公方向',
-    pick: (_t, available, s, p) => planTurn(['club_join', 'volunteer', 'study'], available, s, p),
+    note: '堆社交，事件里优先选考公方向',
+    want: ['social'],
     preferFlag: 'track_kaogong',
   },
   {
     name: '兼职流',
-    note: 'parttime + study，先保现金再谈成长',
-    pick: (_t, available, s, p) => planTurn(['parttime', 'study'], available, s, p),
+    note: '先保现金再谈成长',
+    want: ['money', 'gpa'],
   },
   {
     name: '实习流',
-    note: 'intern + coding，T9 起专攻企业路线',
-    pick: (_t, available, s, p) => planTurn(['intern', 'coding', 'study'], available, s, p),
+    note: 'T9 起专攻企业路线，堆工程',
+    want: ['engineering'],
   },
   {
     name: '项目流',
-    note: 'cs_open_source + cs_oj，堆工程力与开源经历',
-    pick: (_t, available, s, p) => planTurn(['cs_open_source', 'cs_oj', 'coding'], available, s, p),
+    note: '堆工程力与开源经历',
+    want: ['engineering', 'research'],
   },
   {
-    // 只为覆盖「转岗产品经理」：堆社交但刻意不点考公，避免被 priority 85 的考公结局抢走
+    // 只为覆盖「转岗产品经理」：堆社交但刻意不走考公，避免被 priority 85 的考公结局抢走
     name: '社团流',
-    note: 'club_join + study，只堆社交不走考公，工程力停在中等',
-    pick: (_t, available, s, p) => planTurn(['club_join', 'study', 'volunteer'], available, s, p),
+    note: '只堆社交不走考公，工程力停在中等',
+    want: ['social', 'gpa'],
   },
   {
     // 只为覆盖「宿舍修电脑传奇」：同一条行动路线，但选项偏好「帮人修电脑」。
     // 只靠行动策略无法控制选项，而这个 flag 只能从日常事件的选项里刷。
     name: '帮人流',
-    note: 'club_join + study，遇到帮忙的选项一律选「修电脑」',
-    pick: (_t, available, s, p) => planTurn(['club_join', 'study', 'volunteer'], available, s, p),
+    note: '堆社交，遇到帮忙的选项一律选「修电脑」',
+    want: ['social', 'gpa'],
     preferFlag: 'fix_computer',
   },
   {
@@ -187,28 +157,30 @@ const STRATEGIES: Strategy[] = [
     // 全部精力都投在兼职上，从不碰工程类行动，工程力停在最低档。
     name: '断供流',
     note: '能兼职就兼职，从不学专业，工程力停在最低档',
-    pick: (_t, available, s, p) => planTurn(['parttime', 'ball_game'], available, s, p),
+    want: ['money'],
   },
   {
     // 只为覆盖「熬到住院」（ADR 0012 §8）：把所有能压精力的事都做一遍。
     // 学期补精力到 60 之后，普通的「全勤流」最高只到 2 次透支，
     // 必须用一条真的「往死里熬」的策略才能测到这个结局是否还可达。
-    // ADR 0014 删了 kaoyan 行动，这里换成 lab / outsource 补足消耗。
+    // want 覆盖四个方向，等于「什么都练」，精力自然被吃干。
     name: '压榨流',
     note: '所有耗精力的活动全上，从不止损',
-    pick: (_t, available, s, p) =>
-      planTurn(['coding', 'contest', 'lab', 'outsource', 'club_join', 'parttime'], available, s, p),
+    want: ['engineering', 'research', 'social', 'gpa'],
   },
   {
     // 只为覆盖「负债四年」（ADR 0011 §4.3）：故意挥霍 + 缺口时借钱。
     // 这条策略不是模拟真实玩家，而是让该结局在分布里可见 —— 否则它永远是死结局。
     //
-    // 关键：光「余额为负就借」不够 —— 不主动花钱的话余额根本不会为负。
-    // 所以活动优先选花钱的 club_join（-100），钱不够了才借（loan，+400）。
-    // ADR 0012 之后活动不限个数，planTurn 会按精力预算把它们都点上。
+    // **不要写 want: ['social','money']**：`money` 会把 `loan` 排进候选，而 loan 的
+    // `energy: 0` 意味着「永远点得动」，于是每回合借 400 又花掉，余额反复转正，
+    // 连续欠债永远攒不到 3 回合。实测这条写法让「负债四年」直接变死结局。
+    // 正确做法是**只堆花钱的社交、不主动借钱**：钱花光了 loan 的解锁条件
+    // （money < 100）才会成立，而那时玩家已经没有别的选择。
     name: '月光流',
-    note: '能去社团就去，没钱就借，其余照常',
-    pick: (_t, available, s, p) => planTurn(['club_join', 'loan', 'study', 'contest'], available, s, p),
+    note: '只堆花钱的社交，花到没钱为止',
+    want: ['social'],
+    spend: true,
   },
 ]
 
@@ -273,16 +245,18 @@ function playOne(pack: RuntimePack, strategy: Strategy, gameIndex: number): Game
   let activityCount = 0
   let exitTurn: number | null = null
 
-  // guard：正常 16 回合就结束，多给一点余量兜住「回合不推进」的死循环
+  // guard：正常 15 回合就结束，多给一点余量兜住「回合不推进」的死循环
   let guard = 0
   while (state.turn <= pack.milestones.length && guard++ < pack.milestones.length + 8) {
     const available = availableActions(state, pack).map((a) => a.id)
-    // 所有行动都被条件挡住时退化为「第一个可用行动」，模拟不会因此中断
-    const picked = strategy.pick(state.turn, available, state, pack)
-    // 兜底：策略没给出任何行动时（例如所有偏好行动都被解锁条件挡住），
-    // 用 planTurn 从可用列表里按精力预算补足。ADR 0014 之后没有分层，
-    // 不再需要「按槽位各取一个」的限制。
-    const actions = picked.length > 0 ? picked : fillSlots(available, state, pack)
+    // 假期不安排活动（ADR 0018）：`availableActions` 已按 term 过滤过，
+    // 假期只剩 `vacationOk` 的行动（目前只有 loan）。学期才走完整策略。
+    const actions = isTermTurn(state, pack)
+      ? fillTurn(strategy.want, available, state, pack, { spend: strategy.spend })
+      : available.filter((id) => {
+          const a = pack.actions.find((x) => x.id === id)
+          return !!a && a.vacationOk
+        })
     activityCount += actions.length
 
     const result = runTurn(state, actions, pack)
@@ -431,11 +405,47 @@ function report(pack: RuntimePack) {
   console.log('')
   console.log('注：ADR 0003 的 #1 GPA 语义 / #3 成长递减 / #4 金钱节奏未定稿，')
   console.log('    以上分布只能用于查「崩没崩、有没有空池、有没有死内容」，不能作为数值标定依据。')
+
+  return {
+    major: pack.major,
+    total: pack.endings.length,
+    covered: pack.endings.length - dead.length,
+    dead: dead.map((e) => e.name),
+  }
 }
 
 /* ------------------------------------------------------------------
  * 入口
  * ------------------------------------------------------------------ */
 
-const pack = readPack(MAJOR)
-report(pack)
+interface MajorReport {
+  major: string
+  total: number
+  covered: number
+  dead: string[]
+}
+
+const summaries: MajorReport[] = []
+for (const id of MAJORS) {
+  let pack: RuntimePack
+  try {
+    pack = readPack(id)
+  } catch (e: any) {
+    // 单个专业包坏了不该拖死整个模拟 —— 新增专业时最容易在这里暴露
+    console.error(`\n[跳过] 专业 ${id} 读取失败：${e.message}`)
+    continue
+  }
+  summaries.push(report(pack))
+}
+
+// 跨专业汇总：只在跑了不止一个专业时打印，单专业时上面的报告已经够了
+if (summaries.length > 1) {
+  console.log('')
+  console.log('='.repeat(78))
+  console.log('全部专业汇总')
+  for (const s of summaries) {
+    const mark = s.dead.length === 0 ? 'OK' : `死结局 ${s.dead.length} 个`
+    console.log(`  ${pad(s.major, 8)} 结局覆盖 ${s.covered} / ${s.total}　${mark}`)
+    for (const name of s.dead) console.log(`      ${name}`)
+  }
+}

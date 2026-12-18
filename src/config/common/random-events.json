@@ -203,7 +203,7 @@
       "title": "床铺空了",
       "description": "下铺的床单收走了，桌上只剩一个空的纸箱。室友说他办完手续了，「打算明年再考一次」。",
       "termType": "term",
-      "turnRange": [9, 16],
+      "turnRange": [9, 15],
       "priority": "flavor",
       "weight": 2,
       "repeatable": true,
@@ -343,7 +343,7 @@
       "title": "同学拉你合伙",
       "description": "高中同学说想做个校园小生意，他负责拉人，你负责把东西做出来。「做成了五五分。」",
       "termType": "summer",
-      "turnRange": [4, 16],
+      "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
@@ -399,7 +399,7 @@
       "title": "一个人的家",
       "description": "家里人都上班去了，房子空得能听见冰箱的声音。一个假期，全由你自己安排。",
       "termType": "summer",
-      "turnRange": [4, 16],
+      "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 2,
       "repeatable": true,
@@ -427,7 +427,7 @@
       "title": "家里出了事",
       "description": "你爸打电话来，声音不对。说奶奶住院了，不算特别严重，但得有人照看一阵。",
       "termType": "summer",
-      "turnRange": [6, 16],
+      "turnRange": [6, 15],
       "priority": "flavor",
       "weight": 2,
       "repeatable": true,
@@ -643,6 +643,174 @@
           "text": "留一半，另一半给她",
           "feedback": "她把那一半又塞回你口袋，说不用。",
           "effects": { "money": 300, "social": 2, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_internship_shadow",
+      "title": "跟着去上了一天班",
+      "description": "亲戚说带你看看他单位在做什么。早上七点半出门，晚上八点才回来，中间开了三个会。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "全程跟着看，把流程记下来",
+          "feedback": "第一次知道一个需求从提出到上线要过多少道手。",
+          "effects": { "engineering": 4, "social": 2, "energy": -6 }
+        },
+        {
+          "text": "找机会和带他的人聊几句",
+          "feedback": "对方讲了这行真实的一天，比招聘启事可信。",
+          "effects": { "social": 4, "research": 1, "energy": -4 }
+        },
+        {
+          "text": "看完就回家，觉得这活太熬人",
+          "feedback": "你在回来的车上想了很久，也没想清楚要不要做这行。",
+          "effects": { "gpa": -0.05, "energy": 4 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_read_classics",
+      "title": "三本一直想读的书",
+      "description": "书架上有三本从高中就想读的书，一直没翻开。假期还剩两周。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "一本一本读完，做点笔记",
+          "feedback": "读完第二本时你发现自己能连着坐三个小时了。",
+          "effects": { "research": 4, "energy": 4 }
+        },
+        {
+          "text": "只翻自己感兴趣的章节",
+          "feedback": "跳着读完了，记住了几个说法。",
+          "effects": { "research": 2, "energy": 6 }
+        },
+        {
+          "text": "翻了两页就放下了",
+          "feedback": "手机比书有意思，你自己也知道。",
+          "effects": { "energy": 8, "research": -1 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_family_business",
+      "title": "家里的小店过年最忙",
+      "description": "你妈说这几天客人多，让你去店里搭把手。一天站下来，比上一天课累得多。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "整个假期都在店里帮忙",
+          "feedback": "结账、搬货、应付催单，你妈说这下知道钱怎么来的了。",
+          "effects": { "money": 800, "social": 2, "gpa": -0.05, "energy": -10 }
+        },
+        {
+          "text": "忙的那几天去，其余时间自己安排",
+          "feedback": "最忙的初一到初三站了三天，剩下的时间还是自己的。",
+          "effects": { "money": 300, "social": 1, "energy": -4 }
+        },
+        {
+          "text": "说这假期想复习，帮不上",
+          "feedback": "你妈说没事，但那天晚上店里关得很晚。",
+          "effects": { "research": 2, "social": -2 }
+        }
+      ]
+    },
+    {
+      "id": "rand_winter_exam_retake",
+      "title": "有门课要补考",
+      "description": "成绩出来那天你盯着屏幕看了很久。补考在开学第二周，题目不会比期末简单。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 4,
+      "options": [
+        {
+          "text": "整个假期把这本书从头过一遍",
+          "feedback": "补考过了，而且这次是真的懂了。",
+          "effects": { "gpa": 0.15, "research": 2, "energy": -12 }
+        },
+        {
+          "text": "只刷往年题，先把分拿到",
+          "feedback": "过了，但合上书还是说不清原理。",
+          "effects": { "gpa": 0.08, "energy": -6 }
+        },
+        {
+          "text": "先不管，开学再说",
+          "feedback": "假期过得挺轻松，开学那两周很煎熬。",
+          "effects": { "gpa": -0.1, "energy": 6 }
+        }
+      ]
+    },
+    {
+      "id": "rand_summer_competition_camp",
+      "title": "两周的集训营",
+      "description": "学校组织的暑期集训，封闭两周，每天从早到晚做题。报名费不高，但要占掉半个假期。",
+      "termType": "summer",
+      "turnRange": [4, 15],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "去，全程跟下来",
+          "feedback": "两周下来做题速度快了一倍，也认识了几个人。",
+          "effects": { "engineering": 6, "social": 2, "energy": -14 }
+        },
+        {
+          "text": "去，但只参加前半段",
+          "feedback": "基础部分跟上了，后面的难题没碰。",
+          "effects": { "engineering": 3, "energy": -6 }
+        },
+        {
+          "text": "不去，假期想自己安排",
+          "feedback": "你在家按自己的节奏学，进度慢但没断。",
+          "effects": { "research": 2, "energy": 6 }
+        }
+      ]
+    },
+    {
+      "id": "rand_summer_volunteer_teach",
+      "title": "支教两周",
+      "description": "学院组织去县里的中学支教，两周时间，包吃住。要求自己准备课件。",
+      "termType": "summer",
+      "turnRange": [4, 15],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 4,
+      "options": [
+        {
+          "text": "去，认真备了两周的课",
+          "feedback": "最后一节课有学生问你以后还会不会来。",
+          "effects": { "social": 5, "research": 2, "energy": -10 }
+        },
+        {
+          "text": "去，但主要是帮忙维持秩序",
+          "feedback": "没讲几节课，但和当地老师聊了不少。",
+          "effects": { "social": 3, "energy": -5 }
+        },
+        {
+          "text": "不去，觉得这两周不如自己学",
+          "feedback": "你把时间用在了别的地方，也说不上值不值。",
+          "effects": { "engineering": 2, "social": -2 }
         }
       ]
     }

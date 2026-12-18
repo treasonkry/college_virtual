@@ -45,8 +45,9 @@
       "priority": 85,
       "condition": {
         "all": [
-          { "flag": "track_kaogong", "min": 3 },
-          { "stat": "social", "op": ">=", "value": 70 }
+          { "flag": "track_kaogong", "min": 2 },
+          { "stat": "social", "op": ">=", "value": 70 },
+          { "not": { "flag": "moonlight_id_exposed", "min": 1 } }
         ]
       },
       "cardId": "card_civil_service"

@@ -3,7 +3,7 @@
     <view class="head">
       <view class="title">行李打包</view>
       <view v-if="majorName" class="major-name">{{ majorName }}</view>
-      <view class="hint">只能带 4 件。带什么，决定你这四年能少踩几个坑。</view>
+      <view class="hint">最多带 4 件，也可以一件不带。带什么，决定你这四年能少踩几个坑。</view>
     </view>
 
     <view v-for="group in groups" :key="group.kind" class="group">
@@ -23,20 +23,27 @@
     </view>
 
     <view class="bar">
-      <text class="count">已选 {{ picked.length }} / {{ MAX_PICK }}</text>
+      <text class="count">{{ picked.length === 0 ? '不带行李开局' : `已选 ${picked.length} / ${MAX_PICK}` }}</text>
       <text v-if="error" class="error">{{ error }}</text>
     </view>
 
-    <button class="primary" :disabled="picked.length !== MAX_PICK" @click="confirm">装好，出发</button>
+    <!--
+      按钮始终可点：「一件不带」是合法且有意味的选择（更难、更纯粹）。
+      原实现要求恰好选满 4 件才放行，等于告诉玩家「这个选择不存在」。
+    -->
+    <button class="primary" @click="confirm">装好，出发</button>
     <button class="ghost" @click="toHome">回到封面</button>
   </view>
 </template>
 
 <script setup lang="ts">
 /**
- * 开局限选：12 件里挑 4 件。
+ * 开局选行李：10 件里**最多**挑 4 件，也可以一件不带。
  * 选择写在 GameState.items，供事件选项的 requireItem 与 { item } 条件使用；
  * 引擎侧只认 id 数组，不关心行李的展示分组。
+ *
+ * 「最多」不是「必须」：原实现要求恰好选满 4 件才放行，把上限写成了下限。
+ * 引擎一直支持空手（createInitialState 的 items 默认 []），只是页面把约束写反了。
  */
 import { computed, onMounted, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
@@ -115,7 +122,8 @@ function toggle(id: string) {
 }
 
 function confirm() {
-  if (picked.value.length !== MAX_PICK) return
+  // 只挡超限，不挡空手：0~4 件都能开局（引擎侧 createInitialState 的 items 默认就是 []）
+  if (picked.value.length > MAX_PICK) return
   if (!seed.value) {
     error.value = '没有拿到种子，请回到封面重新开始'
     return
@@ -275,12 +283,6 @@ function toHome() {
 }
 .primary::after {
   border: none;
-}
-.primary[disabled] {
-  background: #e6dcc8;
-  color: var(--faint);
-  border-color: var(--faint);
-  box-shadow: none;
 }
 .ghost {
   width: 100%;

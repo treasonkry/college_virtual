@@ -117,7 +117,7 @@
       "title": "食堂排队",
       "description": "队伍排得很长，前面两个人在聊保研名额和今年的就业形势，声音不算小。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 4,
       "repeatable": true,
@@ -151,7 +151,7 @@
       "title": "图书馆四楼",
       "description": "早上八点半，四楼的座位已经坐得差不多。你在剩下的位置里挑了一个靠窗的。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
@@ -185,7 +185,7 @@
       "title": "熄灯之后",
       "description": "十一点半熄灯，上铺还在刷手机，屏幕的光映在天花板上。明天早八，你还醒着。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 4,
       "options": [
@@ -217,7 +217,7 @@
       "title": "早八的教室",
       "description": "八点的课，教室里坐了三分之一。老师照常点名，念到你名字时停了半秒才划过去。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 4,
       "options": [
@@ -249,7 +249,7 @@
       "title": "室友卡住了",
       "description": "室友一份作业卡了一晚上，回头问你能不能看看。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 3,
       "options": [
@@ -281,7 +281,7 @@
       "title": "课程分组",
       "description": "一门课要求三人一组做期末作业，老师在讲台上说：自由组队，下课把名单交上来。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 3,
       "options": [
@@ -313,7 +313,7 @@
       "title": "操场夜跑",
       "description": "操场的灯开着，跑道上稀稀拉拉几个人。你本来只想走两圈。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 3,
       "options": [
@@ -345,7 +345,7 @@
       "title": "奖学金公示",
       "description": "楼道里的公告栏贴了公示名单，A4 纸压了两颗图钉。有人站着看完才走。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 3,
       "options": [
@@ -520,12 +520,6 @@
           "text": "和邻座聊起来",
           "feedback": "聊了一路，互相加了个微信。",
           "effects": { "social": 2 }
-        },
-        {
-          "text": "翻出行测真题，做了一套",
-          "requireItem": "exam_book",
-          "feedback": "三个小时做完一套，正确率比想象中高。",
-          "effects": { "research": 2, "social": 1, "energy": -4 }
         }
       ]
     },
@@ -534,7 +528,7 @@
       "title": "暑假工",
       "description": "奶茶店在招暑期工，一天一百二，站八个小时。同学说，还不如在家学点东西。",
       "termType": "summer",
-      "turnRange": [4, 16],
+      "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 3,
       "options": [
@@ -566,7 +560,7 @@
       "title": "一个人的项目",
       "description": "你想把一件自己的事做完：整理一份能给人看的作品，或者别的什么。暑假还有两个月。",
       "termType": "summer",
-      "turnRange": [4, 16],
+      "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 3,
       "options": [
@@ -592,7 +586,7 @@
       "title": "同学约着出去玩",
       "description": "几个人攒了个短途旅行，AA 下来八百多。你正好也没什么安排。",
       "termType": "summer",
-      "turnRange": [4, 16],
+      "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 3,
       "options": [
@@ -624,7 +618,7 @@
       "title": "开学前的最后一周",
       "description": "暑假最后一周。下学期的课表已经出来，几门硬课的教材还没买。",
       "termType": "summer",
-      "turnRange": [4, 16],
+      "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 3,
       "options": [
@@ -650,7 +644,7 @@
       "title": "暑假的下午",
       "description": "蝉叫声很大，风扇转得很慢，一个下午长得没有边。",
       "termType": "summer",
-      "turnRange": [4, 16],
+      "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 2,
       "repeatable": true,
@@ -678,7 +672,7 @@
       "title": "钱包不见了",
       "description": "回宿舍摸口袋，钱包不在。翻了三遍书包，又想了一遍今天走过的路，还是没印象。",
       "termType": "term",
-      "turnRange": [1, 16],
+      "turnRange": [1, 15],
       "priority": "flavor",
       "weight": 2,
       "repeatable": true,
@@ -726,6 +720,158 @@
           "text": "说自己这周太忙",
           "feedback": "老师点点头，说下次吧。",
           "effects": { "energy": 2, "social": -1 }
+        }
+      ]
+    },
+    {
+      "id": "moonlight_step1",
+      "title": "白月光",
+      "description": "一段很普通的路上，你看见她。食堂窗口、回家的站台、暑假空着的楼道，都有可能。她侧过脸，光落在眼睛上。那一眼很短，你知道自己会记住。",
+      "line": "moonlight",
+      "step": 1,
+      "turnRange": [1, 7],
+      "priority": "main",
+      "weight": 5,
+      "options": [
+        {
+          "text": "要到联系方式，约她再见面",
+          "feedback": "号码存进了通讯录。接下来几天，你开会都会走神。",
+          "effects": { "social": 4, "energy": -6, "money": -40, "gpa": -0.05 },
+          "addFlags": { "moonlight_met": 1, "moonlight": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "只打了个招呼，各自走开",
+          "feedback": "她点了下头。你记住了她的名字，别的什么都没问。",
+          "effects": { "social": 2, "research": 1, "energy": -3 },
+          "addFlags": { "moonlight_met": 1, "moonlight": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "没有上前，把那一眼放下",
+          "feedback": "你低下头走过。那张脸还在，只是你决定不再找它。",
+          "effects": { "energy": 4, "social": -2 },
+          "addFlags": { "moonlight_met": 1 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "moonlight_step2",
+      "title": "暑假还见得到她",
+      "description": "别人都离校了，她还在。消息隔几小时来一条。你开始用整段下午等一个回复。",
+      "line": "moonlight",
+      "step": 2,
+      "termType": "summer",
+      "turnRange": [8, 8],
+      "priority": "main",
+      "weight": 10,
+      "condition": { "flag": "moonlight", "min": 1 },
+      "options": [
+        {
+          "text": "把关系认真下去",
+          "feedback": "你们把暑假过成了两个人的日程。课表上的事被推到了后面。",
+          "effects": { "social": 3, "gpa": -0.1, "money": -200 },
+          "addFlags": { "moonlight_together": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "保持联系，时间仍留给自己的事",
+          "feedback": "消息还在回，图书馆的座位也还在。两边都没断。",
+          "effects": { "social": 1, "research": 2, "money": -50 },
+          "addFlags": { "moonlight_steady": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "说清楚，到此为止",
+          "feedback": "话说开了。她说知道了。你把暑假剩下的时间还给了自己。",
+          "effects": { "research": 2, "social": -2 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "moonlight_step3",
+      "title": "这个冬天怎么过",
+      "description": "家里问你有没有对象。对话框里她的消息还停在昨天。毕业的城市，你们还没说定。",
+      "line": "moonlight",
+      "step": 3,
+      "termType": "winter",
+      "turnRange": [14, 14],
+      "priority": "main",
+      "weight": 10,
+      "condition": {
+        "any": [
+          { "flag": "moonlight_together", "min": 1 },
+          { "flag": "moonlight_steady", "min": 1 }
+        ]
+      },
+      "options": [
+        {
+          "text": "去她所在的城市",
+          "feedback": "车票买了。家里没再问，你也没再改口。",
+          "effects": { "social": 4, "money": -800, "research": -2, "gpa": -0.05 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "各自把眼前的事做好，还保持联系",
+          "feedback": "城市先不定。消息还是每天都有，只是短了。",
+          "effects": { "research": 3, "social": 1, "gpa": 0.05, "money": -100 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "把话说开，感谢这几年",
+          "feedback": "你们把该说的说完了。这个冬天忽然安静下来，你睡得比前几年都早。",
+          "effects": { "gpa": 0.1, "research": 2, "social": -1, "energy": 6 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "moonlight_side_job",
+      "title": "她说一起做个兼职",
+      "description": "她发来消息，说有个短期的活，要两个人，登记时填你的身份信息。做什么她也说不太清，只说当天结。你不太好意思直接回绝。",
+      "turnRange": [2, 10],
+      "priority": "flavor",
+      "weight": 4,
+      "condition": { "flag": "moonlight", "min": 1 },
+      "options": [
+        {
+          "text": "还是去",
+          "feedback": "干了两天，钱是当场给的。登记表上有你的名字和身份证号，具体业务到最后也没看懂。",
+          "effects": { "money": 800, "energy": -16 },
+          "addFlags": { "moonlight_id_job": 1 }
+        },
+        {
+          "text": "找了个理由推掉",
+          "feedback": "她回了个「好哦」。后面几天没再找你。",
+          "addFlags": { "moonlight_cool": 1 }
+        }
+      ]
+    },
+    {
+      "id": "moonlight_id_sms",
+      "title": "一条说不清的短信",
+      "description": "做行测的时候手机亮了。短信里是你的名字和那段兼职登记，对方说政审查到的话，要一笔费用才能从记录里撤下来。",
+      "turnRange": [11, 15],
+      "priority": "flavor",
+      "weight": 4,
+      "condition": {
+        "all": [
+          { "flag": "moonlight_id_job", "min": 1 },
+          { "flag": "track_kaogong", "min": 1 }
+        ]
+      },
+      "options": [
+        {
+          "text": "把钱打过去",
+          "feedback": "钱转出去以后，那段登记不再被人提起。你接着做题，正确率一时没回来。",
+          "effects": { "money": -2800, "gpa": 0.05 }
+        },
+        {
+          "text": "不理会",
+          "feedback": "短信留在那里。政审表上多了一行说不清的经历，这条路走不通了。",
+          "addFlags": { "moonlight_id_exposed": 1 }
         }
       ]
     }
