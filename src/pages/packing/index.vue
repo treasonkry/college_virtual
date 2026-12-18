@@ -217,6 +217,8 @@ function toHome() {
   border: 3rpx solid var(--stamp);
   border-radius: 4rpx;
   transform: rotate(-14deg);
+  /* 章砸下来：终态角度与上面的静态 transform 一致，播完不会跳一下 */
+  animation: stamp-down 240ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 .card.dim {
   opacity: 0.55;

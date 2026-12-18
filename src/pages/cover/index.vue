@@ -4,6 +4,8 @@
       <view class="eyebrow">{{ selected?.name ?? '专业加载失败' }}</view>
       <view class="title">四年生存模拟器</view>
       <view class="tagline">{{ selected?.tagline ?? '内容包不完整，先跑 npm run validate' }}</view>
+      <!-- 封面只放一个待机的主角：会晃、会眨眼，不参与任何结算 -->
+      <Protagonist class="hero-figure" mood="idle" size="md" />
     </view>
 
     <view v-if="catalog.length" class="majors">
@@ -40,6 +42,7 @@ import { computed, ref } from 'vue'
 import { useGameStore } from '../../stores/game'
 import { hasSave } from '../../platform/storage'
 import { listMajorCatalog } from '../../registry/load'
+import Protagonist from '../../components/Protagonist.vue'
 
 const store = useGameStore()
 const seed = ref('')
@@ -94,10 +97,18 @@ function toGallery() {
   background-size: 18rpx 18rpx;
 }
 .hero {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+/* 站在标题区右下角，微微歪着；绝对定位是为了不挤占标题与气泡的宽度 */
+.hero-figure {
+  position: absolute;
+  right: 0;
+  bottom: 28rpx;
+  transform: rotate(-3deg);
 }
 .eyebrow {
   align-self: flex-start;

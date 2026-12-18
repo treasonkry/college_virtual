@@ -8,19 +8,24 @@
       <scroll-view scroll-y class="panel-body">
         <!--
           只显示「现在在哪」，不显示「还剩几件」（ADR 0016）。
-          遮罩 0.92 不透明，页面头部的「第 N / 16 回合」被完全遮住，
+          遮罩不透明，页面头部的「第 N / 16 回合」被完全遮住，
           这行标签是玩家在事件期间的唯一位置感。
         -->
-        <view class="tag">第 {{ turn }} 回合 · {{ turnLabel }}</view>
+        <view class="tag-row">
+          <view class="tag">第 {{ turn }} 回合 · {{ turnLabel }}</view>
+          <!-- 主角放在标签右侧的空白里，不占选项的宽度 -->
+          <Protagonist class="tag-hero" :mood="mood" size="sm" />
+        </view>
         <view class="title">{{ title }}</view>
         <view class="desc">{{ description }}</view>
 
         <view class="options">
           <view
-            v-for="o in options"
+            v-for="(o, i) in options"
             :key="o.index"
             class="option"
             :class="{ picked: chosen === o.index, dim: chosen !== null && chosen !== o.index }"
+            :style="{ animationDelay: i * 50 + 'ms' }"
             @click="onChoose(o.index)"
           >
             <view class="option-text">{{ o.text }}</view>
@@ -31,7 +36,7 @@
 
         <!--
           结果做成独立节拍（ADR 0016）：它回答的是「我做的事造成了什么」，
-          不是「又一个选项」。所以用左侧竖线 + 白底，与上面的灰底选项卡区分开。
+          不是「又一个选项」。所以用左侧粗墨线，与上面的气泡选项区分开。
         -->
         <view v-if="feedback" class="result">
           <view class="result-label">结果</view>
@@ -52,15 +57,18 @@
  *
  * 为什么不用 uni.showModal：它只能放 2 个按钮，而事件普遍有 3~4 个选项。
  *
- * 为什么遮罩用高不透明度：弹层出现时背后是活动阶段的内容（精力条、行动列表），
+ * 为什么遮罩用不透明米纸：弹层出现时背后是活动阶段的内容（精力条、行动列表），
  * 若遮罩半透明会提前剧透「这学期有哪些活动可选」，破坏「先看事、再安排」的顺序。
  *
  * 为什么不显示「1/N」与「还有一件事」：ADR 0016 把事件改成惰性抽取，
  * 连代码都不知道本回合还有没有下一件。文案若还提示数量，就把随机过程又变回清单。
  *
- * 组件保持无状态：选项可见性（requireItem / condition）由页面算好传进来，
+ * 组件保持无状态：选项可见性（requireItem / condition）与主角表情都由页面算好传进来，
  * 这里只负责渲染与派发事件 —— 与 EventCard 的分工一致。
  */
+import Protagonist from './Protagonist.vue'
+import type { Mood } from './display'
+
 interface ModalOption {
   index: number
   text: string
@@ -78,6 +86,8 @@ const props = defineProps<{
   chosen: number | null
   /** 选完后的反馈文案 */
   feedback: string
+  /** 主角表情：选之前是待机，选完按结算方向换 */
+  mood: Mood
 }>()
 
 const emit = defineEmits<{
@@ -119,17 +129,29 @@ function onChoose(index: number) {
   box-shadow: 8rpx 8rpx 0 var(--ink);
   padding: 40rpx 32rpx 32rpx;
   box-sizing: border-box;
+  /* 每件新事件都重新进场：页面用 currentEvent.id 做 key，组件会被重建 */
+  animation: panel-in 300ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
 .panel-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
+.tag-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
 .tag {
   font-size: 22rpx;
   font-weight: 700;
   color: var(--stamp);
   letter-spacing: 2rpx;
+}
+/* 主角盒自带尺寸，这里只补右侧留白，避免贴住滚动条 */
+.tag-hero {
+  margin-top: -12rpx;
+  margin-right: 4rpx;
 }
 .title {
   margin-top: 12rpx;
@@ -157,6 +179,10 @@ function onChoose(index: number) {
   margin-bottom: 16rpx;
   border: var(--line);
   box-shadow: 4rpx 4rpx 0 var(--ink);
+  /* 逐个错开进场；延迟由模板按下标给。
+     fill 用 backwards 而不是 both：动画结束后要交还给 .dim 的 opacity 0.45，
+     用 both 会把已经选过的选项也留在全不透明的状态。 */
+  animation: option-in 260ms ease backwards;
 }
 .option.picked {
   border-color: var(--stamp);
@@ -183,8 +209,8 @@ function onChoose(index: number) {
   display: inline-block;
 }
 /*
-  结果块：白底 + 左侧竖线，与灰底选项卡区分开。
-  选完选项后它是整屏唯一的白底区域，玩家的视线自然落到「我做的事造成了什么」上。
+  结果块：白底 + 左侧粗墨线，与气泡选项区分开。
+  选完选项后它是唯一新出现的块，滑进来把视线引到「我做的事造成了什么」上。
 */
 .result {
   margin-top: 8rpx;
@@ -193,6 +219,7 @@ function onChoose(index: number) {
   border-left-width: 8rpx;
   background: var(--card);
   border-radius: 0 8rpx 8rpx 0;
+  animation: slide-in 260ms ease both;
 }
 .result-label {
   font-size: 20rpx;

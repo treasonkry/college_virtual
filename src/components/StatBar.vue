@@ -158,10 +158,17 @@ function display(key: StatKey): string {
   margin-top: 6rpx;
 }
 .stat-num {
+  /* 行内元素不响应 transform，胀一下的动画要行内块才生效 */
+  display: inline-block;
   font-size: 32rpx;
   font-weight: 700;
   color: var(--ink);
   transition: color 0.3s ease;
+}
+/* 数字变化时胀一下再回原位，和旁边上飘的差值一起构成一次反馈 */
+.stat-num.flash-up,
+.stat-num.flash-down {
+  animation: num-pop 320ms ease;
 }
 .stat-num.flash-up {
   color: var(--board);
@@ -170,6 +177,8 @@ function display(key: StatKey): string {
   color: var(--stamp);
 }
 .delta {
+  /* 同上：行内元素上飘动画不生效 */
+  display: inline-block;
   margin-left: 8rpx;
   font-size: 22rpx;
   font-weight: 700;

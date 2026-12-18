@@ -10,8 +10,12 @@
     -->
     <template v-if="store.state && store.phase !== 'ended'">
       <view class="head">
-        <view class="head-turn">第 {{ store.state.turn }} / 16 回合</view>
-        <view class="head-label">{{ store.turnLabel }}</view>
+        <view class="head-text">
+          <view class="head-turn">第 {{ store.state.turn }} / 16 回合</view>
+          <view class="head-label">{{ store.turnLabel }}</view>
+        </view>
+        <!-- 活动阶段的小主角：精力状态是处境描述，不是收益预告 -->
+        <Protagonist v-if="store.phase === 'action'" class="head-hero" :mood="energyMood" size="sm" />
       </view>
 
       <StatBar :stats="store.pack?.stats ?? []" :values="store.state.stats" />
@@ -21,9 +25,11 @@
       阶段一：读事件、做选择（ADR 0012/0013）
       先让玩家看到「这学期发生了什么」，再让他安排「这学期投入什么」。
       事件以弹层呈现：弹层遮罩不透明，避免玩家提前看到背后的活动列表。
+      key 用事件 id：抽到下一件时组件重建，进场动画才会重新播一次。
     -->
     <view v-if="store.phase === 'option'">
       <EventModal
+        :key="store.currentEvent?.id ?? 'none'"
         :turn="store.state?.turn ?? 0"
         :turn-label="store.turnLabel"
         :title="store.currentEvent?.title ?? ''"
@@ -31,7 +37,8 @@
         :options="visibleOptions"
         :chosen="store.chosenOption"
         :feedback="feedback"
-        @choose="store.chooseOption"
+        :mood="eventMood"
+        @choose="choose"
         @next="next"
       />
     </view>
@@ -111,7 +118,10 @@ import ActionPanel from '../../components/ActionPanel.vue'
 import StatusCard from '../../components/StatusCard.vue'
 import TurnIntro from '../../components/TurnIntro.vue'
 import YearSummary from '../../components/YearSummary.vue'
-import { itemName } from '../../components/display'
+import Protagonist from '../../components/Protagonist.vue'
+import { itemName, moodFromStats } from '../../components/display'
+import type { Mood } from '../../components/display'
+import type { StatKey } from '../../engine/types'
 
 const store = useGameStore()
 /** 正在展示小结的学年（1/2/3）；null 表示不展示 */
@@ -181,6 +191,37 @@ const feedback = computed(() => {
   const event = store.currentEvent
   if (!event || store.chosenOption === null) return ''
   return event.options[store.chosenOption]?.feedback ?? ''
+})
+
+/**
+ * 选选项前的属性快照。
+ *
+ * 为什么在页面这里截：chooseOption 会立刻改写 state.stats，
+ * 等 watch 回调时已经拿不到「选之前」的值了。表情必须按真正落地的变化判断，
+ * 不能用配置里的 effects —— 倍率、上限、欠债惩罚都会改写实际结果。
+ */
+const beforeStats = ref<Partial<Record<StatKey, number>> | null>(null)
+
+function choose(index: number) {
+  if (store.state) beforeStats.value = { ...store.state.stats }
+  store.chooseOption(index)
+}
+
+/** 事件里的主角表情：选之前待机，选完按结算方向换一次 */
+const eventMood = computed<Mood>(() => {
+  if (store.chosenOption === null) return 'idle'
+  return moodFromStats(beforeStats.value, store.state?.stats)
+})
+
+/**
+ * 活动阶段的主角表情：疲惫（<40%）与透支（<20%）时低落。
+ * 这是处境描述，玩家自己会判断要不要继续熬，与 ADR 0010 不冲突。
+ */
+const energyMood = computed<Mood>(() => {
+  const max = energyDef.value?.max ?? 100
+  const energy = store.state?.stats.energy ?? 0
+  const ratio = max > 0 ? energy / max : 0
+  return ratio < 0.4 ? 'down' : 'idle'
 })
 
 /** 行动 id → 名称，用于结束时的汇总弹窗 */
@@ -337,13 +378,23 @@ onMounted(() => {
 }
 .head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 24rpx;
   padding: 12rpx 20rpx;
   background: var(--stamp);
   border: var(--line);
   box-shadow: var(--shadow);
   transform: rotate(-1deg);
+}
+.head-text {
+  min-width: 0;
+}
+/* 小主角站在丝带右侧，只在活动阶段出现；负边距让脑袋探出丝带一点 */
+.head-hero {
+  margin-top: -28rpx;
+  margin-bottom: -20rpx;
+  margin-right: -8rpx;
 }
 .head-turn {
   font-size: 40rpx;

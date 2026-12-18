@@ -160,6 +160,8 @@ function onToggle(id: string) {
   border: 3rpx solid var(--stamp);
   border-radius: 4rpx;
   transform: rotate(-16deg);
+  /* 章砸下来：终态角度与静态 transform 一致，播完不跳 */
+  animation: stamp-down-tilt 240ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 .name {
   font-size: 28rpx;

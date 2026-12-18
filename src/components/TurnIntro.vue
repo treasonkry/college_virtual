@@ -123,6 +123,8 @@ onBeforeUnmount(clearTimers)
   color: var(--ink);
   padding-bottom: 12rpx;
   border-bottom: 8rpx solid var(--ink);
+  /* 只放大不位移：开场只有 1 秒，位移会让「点击跳过」的目标看着在跑 */
+  animation: title-pop 260ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
 .sub {
   margin-top: 20rpx;
@@ -130,5 +132,6 @@ onBeforeUnmount(clearTimers)
   font-weight: 700;
   letter-spacing: 2rpx;
   color: var(--stamp);
+  animation: title-pop 260ms 80ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
 </style>

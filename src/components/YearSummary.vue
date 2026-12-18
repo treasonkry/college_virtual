@@ -156,6 +156,7 @@ const deltas = computed<Delta[]>(() => {
   box-shadow: 8rpx 8rpx 0 var(--ink);
   padding: 40rpx 32rpx 32rpx;
   box-sizing: border-box;
+  animation: panel-in 300ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
 }
 /* 内容区滚动，按钮固定在底部 —— 否则内容一多按钮就被挤出视口 */
 .panel-body {
