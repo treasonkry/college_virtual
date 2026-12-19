@@ -58,6 +58,13 @@ const emit = defineEmits<{ (e: 'close'): void }>()
   z-index: 50;
   animation: fade-in 420ms ease both;
 }
+/* Android 壳（Capacitor）边缘到边缘时的安全区，仅 H5 产物生效（ADR 0021） */
+/* #ifdef H5 */
+.mask {
+  padding-top: calc(96rpx + var(--safe-area-inset-top, env(safe-area-inset-top)));
+  padding-bottom: calc(40rpx + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px)));
+}
+/* #endif */
 @keyframes fade-in {
   from {
     opacity: 0;

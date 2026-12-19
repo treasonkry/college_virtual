@@ -317,3 +317,42 @@ Ctrl + C
 
 > 本文档中的命令已在本机（Windows / Node v22.22.2 / npm 10.9.7）核对；`npm run validate` 的实际输出为「通过：1 个专业，0 条提醒」。
 > 网页版与小程序端的界面效果本文未做实测，按终端提示操作即可。
+
+---
+
+## 附录：做安卓 APK（Android Studio，可选）
+
+安卓壳工程**不放在本仓库内**，而是与 `college_virtual` 同级的独立目录（默认 `D:\Desk\college_virtual_android`）。它用 Capacitor 8 把本仓库 `npm run build:h5` 的产物包进原生 WebView；本仓库不新增依赖，日常开发照旧。决策见 `docs/adr/0021-安卓端采用Capacitor套壳H5.md`。
+
+**需要装的东西**
+
+| 项 | 要求 |
+| --- | --- |
+| Android Studio | Otter 2025.2.1 或更高（更老的版本需把壳工程 Capacitor 降到 7.x） |
+| Gradle JDK | 21（Android Studio：Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK） |
+| Android SDK | Platform 36、Build-Tools 36.0.0 |
+| Node.js | 22.12 或更高 |
+
+**步骤**
+
+```bash
+# 1. 本仓库：生成 H5 产物（dist/build/h5）
+cd D:\Desk\college_virtual
+npm run build:h5
+
+# 2. 壳工程首次：安装 Capacitor 依赖并生成 android/ 工程
+cd D:\Desk\college_virtual_android
+npm install
+npm run add:android
+
+# 3. 以后改了源码要重新出包：先在本仓库 npm run build:h5，再到壳工程同步
+npm run sync
+
+# 4. Android Studio 打开 D:\Desk\college_virtual_android\android，点 Run 或 Build → Build APK(s)
+```
+
+- 以后改了源码，**双击壳工程根目录的 `build.bat`** 即可自动完成「本仓库 `npm run build:h5` + 壳工程 `npm run sync`」两步；也可以手动执行上面的命令。
+- `npm run sync` = 把 `../college_virtual/dist/build/h5` 拷进壳工程 `www/`，再 `cap sync android`；**不同步的话 APK 里还是旧页面**。
+- 产物：`D:\Desk\college_virtual_android\android\app\build\outputs\apk\debug\app-debug.apk`；安装：`adb install -r <apk>` 或传手机安装（需允许未知来源）。
+- 不要改壳工程 `capacitor.config.json` 里的 `appId` / `androidScheme` / `hostname`（改了等于换应用或丢本地存档）。
+- 本仓库只为 Android 壳加了 `/* #ifdef H5 */` 包住的安全区样式，小程序与普通 H5 不受影响。

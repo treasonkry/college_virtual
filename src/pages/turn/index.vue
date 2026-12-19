@@ -130,6 +130,54 @@
       做成分支要先改 phase 枚举、还要处理与兜底页的互斥。
     -->
     <GraduationCeremony v-if="ceremonyVisible" @close="toEnding" />
+
+    <!--
+      活动确认弹层（替代原生 uni.showModal）。
+      只显示「要付出的部分」：正数金钱属于收益，按 ADR 0010 不在选前展示，
+      与 ActionPanel 的 costText 口径保持一致。
+    -->
+    <ConfirmDialog
+      v-if="pendingAction"
+      eyebrow="活动确认"
+      :title="pendingActionTitle"
+      confirm-text="参加"
+      cancel-text="算了"
+      @cancel="cancelAction"
+      @confirm="confirmAction"
+    >
+      <view class="confirm-label">这次要付出</view>
+      <view v-if="pendingCosts.length" class="confirm-chips">
+        <view v-for="c in pendingCosts" :key="c.name" class="cost-chip">
+          <text class="chip-name">{{ c.name }}</text>
+          <text class="chip-num">{{ c.value }}</text>
+        </view>
+      </view>
+      <view class="confirm-hint">参加后立刻结算，这学期不能再参加同一项。</view>
+    </ConfirmDialog>
+
+    <!-- 结束本学期确认：展示已参加活动、结算记录与下一站，替代原生 uni.showModal -->
+    <ConfirmDialog
+      v-if="finishConfirmVisible"
+      eyebrow="学期总结"
+      title="这学期的安排"
+      confirm-text="结束本学期"
+      cancel-text="再看看"
+      @cancel="cancelFinish"
+      @confirm="confirmFinish"
+    >
+      <view class="confirm-section-name first">活动</view>
+      <view v-if="finishActivityNames.length" class="confirm-chips">
+        <view v-for="(name, i) in finishActivityNames" :key="i" class="activity-chip">{{ name }}</view>
+      </view>
+      <view v-else class="confirm-empty">这学期没有安排活动</view>
+
+      <view v-if="store.lines.length">
+        <view class="confirm-section-name">结算记录</view>
+        <view v-for="(line, i) in store.lines" :key="i" class="confirm-line">{{ line }}</view>
+      </view>
+
+      <view class="confirm-next">确认后{{ nextTurnLabel }}</view>
+    </ConfirmDialog>
   </view>
 </template>
 
@@ -144,11 +192,12 @@ import StatusCard from '../../components/StatusCard.vue'
 import TurnIntro from '../../components/TurnIntro.vue'
 import VacationEnd from '../../components/VacationEnd.vue'
 import GraduationCeremony from '../../components/GraduationCeremony.vue'
+import ConfirmDialog from '../../components/ConfirmDialog.vue'
 import YearSummary from '../../components/YearSummary.vue'
 import Protagonist from '../../components/Protagonist.vue'
-import { itemName, moodFromStats } from '../../components/display'
+import { itemName, localize, moodFromStats } from '../../components/display'
 import type { Mood } from '../../components/display'
-import type { StatKey } from '../../engine/types'
+import type { ActionConfig, StatKey } from '../../engine/types'
 
 const store = useGameStore()
 /** 正在展示小结的学年（1/2/3）；null 表示不展示 */
@@ -161,6 +210,11 @@ const introPending = ref(false)
 
 /** 毕业典礼是否在播（ADR 0019）。本轮只做描述，不带选项 */
 const ceremonyVisible = ref(false)
+
+/** 正在等待确认的活动；非空时渲染活动确认弹层（替代原生 showModal） */
+const pendingAction = ref<ActionConfig | null>(null)
+/** 结束本学期确认弹层开关 */
+const finishConfirmVisible = ref(false)
 
 /**
  * 本回合答过的事件标题（ADR 0018）。
@@ -289,17 +343,36 @@ const energyMood = computed<Mood>(() => {
   return ratio < 0.4 ? 'down' : 'idle'
 })
 
-/** 行动 id → 名称，用于结束时的汇总弹窗 */
+/** 行动 id → 名称，用于确认弹层与结束时汇总 */
 function nameOf(id: string): string {
   return store.pack?.actions.find((a) => a.id === id)?.name ?? id
 }
 
+/** 活动确认弹层的标题（经专业术语替换，与活动卡片显示一致） */
+const pendingActionTitle = computed(() =>
+  pendingAction.value ? localize(pendingAction.value.name, store.pack?.glossary ?? {}) : ''
+)
+
+/** 活动确认弹层的代价条目：只显示要付出的部分（ADR 0010） */
+const pendingCosts = computed<{ name: string; value: string }[]>(() => {
+  const a = pendingAction.value
+  if (!a) return []
+  const out = [{ name: '精力', value: a.energy === 0 ? '不变' : String(a.energy) }]
+  // 正数金钱属于收益，按 ADR 0010 不在选前展示（与 ActionPanel.costText 一致）
+  if (typeof a.money === 'number' && a.money < 0) out.push({ name: '金钱', value: String(a.money) })
+  return out
+})
+
+/** 结束确认弹层里的活动名称（按参加顺序，经专业术语替换） */
+const finishActivityNames = computed(() =>
+  store.turnActivities.map((id) => localize(nameOf(id), store.pack?.glossary ?? {}))
+)
+
 /**
- * 点一个活动：先弹窗确认，再结算。
+ * 点一个活动：打开自定义确认弹层，确认后才结算。
  *
  * ADR 0014 之后没有主线分支了 —— 所有行动都走同一条确认流程。
- * 为什么必须弹窗：活动不限个数，误触会连扣精力且**不可撤销**。
- * 文案单行：小程序里 uni.showModal 的 content 不支持换行，多行会挤成一行。
+ * 为什么必须确认：活动不限个数，误触会连扣精力且**不可撤销**。
  */
 function onPickAction(id: string) {
   const action = store.pack?.actions.find((a) => a.id === id)
@@ -312,47 +385,49 @@ function onPickAction(id: string) {
     return
   }
 
-  const costs: string[] = [`精力 ${action.energy > 0 ? '+' : ''}${action.energy}`]
-  if (typeof action.money === 'number' && action.money !== 0) {
-    costs.push(`金钱 ${action.money > 0 ? '+' : ''}${action.money}`)
-  }
-
-  uni.showModal({
-    title: action.name,
-    content: costs.join(' · '),
-    confirmText: '参加',
-    cancelText: '算了',
-    success: (res) => {
-      if (!res.confirm) return
-      const ok = store.applyActivity(id)
-      if (!ok && store.error) {
-        // 精力不够 / 未解锁：把原因直接告诉玩家，而不是让他猜为什么点了没反应
-        uni.showToast({ title: store.error, icon: 'none' })
-      }
-    },
-  })
+  pendingAction.value = action
 }
 
-/** 结束本学期：先弹汇总，确认后才推进 */
+/** 取消/关闭活动确认弹层，不产生任何副作用 */
+function cancelAction() {
+  pendingAction.value = null
+}
+
+/**
+ * 确认参加活动：先关弹层，再立刻结算。
+ * 精力不够 / 未解锁等失败原因仍然 toast 提示。
+ */
+function confirmAction() {
+  const action = pendingAction.value
+  pendingAction.value = null
+  if (!action) return
+  const ok = store.applyActivity(action.id)
+  if (!ok && store.error) {
+    // 精力不够 / 未解锁：把原因直接告诉玩家，而不是让他猜为什么点了没反应
+    uni.showToast({ title: store.error, icon: 'none' })
+  }
+}
+
+/** 结束本学期：打开自定义确认弹层（列出活动与结算记录），确认后才推进 */
 function finish() {
-  const acts = store.turnActivities.map((id) => nameOf(id)).join('、') || '（没安排）'
-  const detail = store.lines.length ? `｜${store.lines.join('｜')}` : ''
-  uni.showModal({
-    title: '这学期的安排',
-    content: `活动：${acts}${detail}`,
-    confirmText: '结束',
-    cancelText: '再看看',
-    success: (res) => {
-      if (!res.confirm) return
-      const before = store.state?.turn ?? 0
-      store.finishTurn()
-      if (store.phase === 'ended') {
-        finishGame()
-        return
-      }
-      afterAdvance(before)
-    },
-  })
+  finishConfirmVisible.value = true
+}
+
+/** 取消结束确认，不推进回合 */
+function cancelFinish() {
+  finishConfirmVisible.value = false
+}
+
+/** 确认结束本学期：推进回合并处理后事（结局 / 毕业典礼 / 下一回合事件与开场提示） */
+function confirmFinish() {
+  finishConfirmVisible.value = false
+  const before = store.state?.turn ?? 0
+  store.finishTurn()
+  if (store.phase === 'ended') {
+    finishGame()
+    return
+  }
+  afterAdvance(before)
 }
 
 /**
@@ -481,6 +556,12 @@ onMounted(() => {
   border-top: 4rpx solid var(--ink);
   z-index: 10;
 }
+/* Android 壳（Capacitor）边缘到边缘时的安全区，仅 H5 产物生效（ADR 0021） */
+/* #ifdef H5 */
+.action-bar {
+  padding-bottom: calc(16rpx + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px)));
+}
+/* #endif */
 .head {
   display: flex;
   align-items: center;
@@ -565,5 +646,86 @@ onMounted(() => {
   margin-top: 20rpx;
   font-size: 26rpx;
   color: var(--stamp);
+}
+/* 确认弹层的正文内容（插槽由页面提供，样式也放页面侧） */
+.confirm-label {
+  font-size: 22rpx;
+  letter-spacing: 2rpx;
+  color: var(--muted);
+  margin-bottom: 12rpx;
+}
+.confirm-chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+.cost-chip,
+.activity-chip {
+  display: flex;
+  align-items: center;
+  margin: 0 16rpx 12rpx 0;
+  padding: 6rpx 14rpx;
+  background: var(--paper);
+  border: 3rpx solid var(--ink);
+  border-radius: 4rpx;
+}
+.chip-name {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-right: 10rpx;
+}
+.chip-num {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: var(--stamp);
+}
+.activity-chip {
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.confirm-hint {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.confirm-section-name {
+  display: inline-block;
+  font-size: 24rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  color: var(--ink);
+  margin: 24rpx 0 12rpx;
+  padding: 0 4rpx;
+  background-image: linear-gradient(var(--ginkgo), var(--ginkgo));
+  background-size: 100% 10rpx;
+  background-position: 0 88%;
+  background-repeat: no-repeat;
+}
+.confirm-section-name.first {
+  margin-top: 0;
+}
+.confirm-empty {
+  padding: 18rpx 20rpx;
+  font-size: 26rpx;
+  color: var(--faint);
+  border: 3rpx dashed rgba(42, 36, 28, 0.28);
+  border-radius: 6rpx;
+  text-align: center;
+}
+.confirm-line {
+  margin-bottom: 10rpx;
+  padding: 8rpx 14rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--paper);
+  border-left: 8rpx solid var(--stamp);
+}
+.confirm-next {
+  margin-top: 24rpx;
+  font-size: 24rpx;
+  color: var(--muted);
 }
 </style>

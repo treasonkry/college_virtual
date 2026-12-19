@@ -128,6 +128,13 @@ function onChoose(index: number) {
   box-sizing: border-box;
   z-index: 20;
 }
+/* Android 壳（Capacitor）边缘到边缘时的安全区，仅 H5 产物生效（ADR 0021） */
+/* #ifdef H5 */
+.mask {
+  padding: calc(48rpx + var(--safe-area-inset-top, env(safe-area-inset-top))) 40rpx
+    calc(48rpx + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+}
+/* #endif */
 .panel {
   width: 100%;
   max-height: 100%;

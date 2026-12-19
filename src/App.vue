@@ -174,4 +174,21 @@ button.ghost:not([disabled]):active {
     transition-duration: 0.001ms !important;
   }
 }
+
+/*
+ * Android 壳（Capacitor）安全区适配，见 ADR 0021。
+ * 只在 H5 构建产物里生效：小程序构建会剔除本段，普通 H5 浏览器里
+ * --safe-area-inset-* 未定义时回退 env()，表现与之前一致。
+ * H5 导航栏自身已按 env(safe-area-inset-top) 预留高度（pageHead.css），
+ * 这里再认 Capacitor 注入的 CSS 变量兜底；选择器加权以覆盖内置样式。
+ */
+/* #ifdef H5 */
+uni-page-head .uni-page-head {
+  height: calc(44px + var(--safe-area-inset-top, env(safe-area-inset-top)));
+  padding-top: calc(7px + var(--safe-area-inset-top, env(safe-area-inset-top)));
+}
+uni-page-head .uni-page-head ~ .uni-placeholder {
+  height: calc(44px + var(--safe-area-inset-top, env(safe-area-inset-top)));
+}
+/* #endif */
 </style>
