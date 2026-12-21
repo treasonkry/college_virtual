@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "scope": "project",
+  "entries": [
+    {
+      "ref": {
+        "providerId": "skillhub",
+        "resourceId": "@user_87b8e34f/ai-logo-maker",
+        "displayName": "图标与AI Logo设计·品牌标识",
+        "version": "0.3.2"
+      },
+      "scope": "project",
+      "directoryName": "ai-logo-maker",
+      "skillFileRelativePath": "SKILL.md",
+      "installedVersion": "0.3.2",
+      "installedAt": 1797682537618,
+      "updatedAt": 1797682537760,
+      "contentBaseline": "f016be903d50a385c2b3d79991730eb50e1a38cf2159b8c450951b6de072eece"
+    }
+  ]
+}
