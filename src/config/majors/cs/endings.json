@@ -28,6 +28,19 @@
       "cardId": "card_job_paths"
     },
     {
+      "id": "ending_cs_abroad",
+      "name": "出国录取",
+      "priority": 91,
+      "condition": {
+        "all": [
+          { "flag": "abroad_offer", "min": 1 },
+          { "flag": "track_abroad", "min": 2 },
+          { "stat": "gpa", "op": ">=", "value": 3.0 }
+        ]
+      },
+      "cardId": "card_abroad"
+    },
+    {
       "id": "ending_cs_kaoyan",
       "name": "考研上岸",
       "priority": 90,

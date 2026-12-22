@@ -38,7 +38,7 @@
     {
       "id": "node_track_form",
       "title": "主攻路线锁定",
-      "description": "班群里发了张表：毕业去向登记，四栏——就业、保研、考研、考公。备注写着「下周五前交，先填意向，后续可改」。",
+      "description": "班群里发了张表：毕业去向登记，就业、保研、考研、考公都可以填，也有人在问能不能写出国。备注写着「下周五前交，先填意向，后续可改」。",
       "gateTurn": 11,
       "termType": "term",
       "turnRange": [11, 11],
@@ -46,8 +46,8 @@
       "weight": 10,
       "options": [
         {
-          "text": "把四栏的要求各查一遍",
-          "feedback": "查完发现保研和考研的准备是两套。",
+          "text": "把各栏的要求各查一遍",
+          "feedback": "查完发现保研、考研和出国的准备不是同一套。",
           "effects": { "research": 2, "energy": -3 }
         },
         {
@@ -66,11 +66,19 @@
             "any": [
               { "flag": "track_kaoyan", "min": 1 },
               { "flag": "intern_offer", "min": 1 },
-              { "flag": "track_kaogong", "min": 1 }
+              { "flag": "track_kaogong", "min": 1 },
+              { "flag": "track_abroad", "min": 1 }
             ]
           },
           "feedback": "意向栏不用再猜，你按这学期真正做过的事填了。",
           "effects": { "research": 1, "social": 1, "energy": -2 }
+        },
+        {
+          "text": "先问清楚出国要准备什么",
+          "condition": { "not": { "flag": "track_abroad", "min": 1 } },
+          "feedback": "老师说语言成绩、推荐信和文书都要提前准备。你把这几项记了下来。",
+          "effects": { "research": 1, "energy": -3 },
+          "addFlags": { "track_abroad": 1 }
         }
       ]
     },
@@ -326,6 +334,14 @@
           "feedback": "辅导员没再追问，只说秋招前再来一趟。",
           "effects": { "energy": 3, "research": -1 },
           "lineAction": "close"
+        },
+        {
+          "text": "说出要申请出国，先问语言和材料",
+          "condition": { "flag": "track_abroad", "min": 1 },
+          "feedback": "辅导员让你把语言成绩和推荐信的时间点排进这学期。",
+          "effects": { "research": 2, "energy": -3 },
+          "addFlags": { "track_abroad": 1 },
+          "lineAction": "advance"
         }
       ]
     },
@@ -371,6 +387,13 @@
           "text": "先把手上的事做完再想",
           "feedback": "课先修满，其他的慢慢来。",
           "effects": { "gpa": 0.1, "energy": 4, "social": -2 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "等国外学校的消息",
+          "condition": { "flag": "track_abroad", "min": 1 },
+          "feedback": "邮箱又刷新了一次。有结果也好，没结果也得把这几天过完。",
+          "effects": { "research": 1, "energy": -3 },
           "lineAction": "advance"
         }
       ]
@@ -868,6 +891,136 @@
           "text": "能跑就行，文档抄模板",
           "feedback": "勉强过了，答辩时被问住两个问题。",
           "effects": { "engineering": 1, "gpa": -0.05, "energy": 2 }
+        }
+      ]
+    },
+    {
+      "id": "cs_abroad_seed",
+      "title": "有人开始问出国",
+      "description": "班里有人在打听语言考试和国外学校的申请季。你还没想好要不要走这条路，但这件事已经进了耳朵。",
+      "turnRange": [3, 4],
+      "priority": "flavor",
+      "weight": 5,
+      "options": [
+        {
+          "text": "先记下出国，回头再查要求",
+          "feedback": "你把申请季和语言考试的名字记在备忘录里。眼下还早，但这条路算是立了个记号。",
+          "effects": { "research": 1, "energy": -2 },
+          "addFlags": { "track_abroad": 1 }
+        },
+        {
+          "text": "先把这学期的课顾好",
+          "feedback": "出国的事先放下。这学期的作业还摊在桌上。",
+          "effects": { "gpa": 0.03, "energy": -3 }
+        },
+        {
+          "text": "听听就过，不当回事",
+          "feedback": "话题很快转到别处。你没把它放在心上。",
+          "effects": { "energy": 2, "research": -1 }
+        }
+      ]
+    },
+    {
+      "id": "cs_abroad_step1",
+      "title": "语言成绩从哪来",
+      "description": "申请表上语言成绩是硬门槛。有人已经在刷题，有人还在问校内英语课够不够用。你得决定今年把时间花在哪。",
+      "line": "cs_abroad",
+      "step": 1,
+      "turnRange": [6, 10],
+      "priority": "main",
+      "weight": 8,
+      "options": [
+        {
+          "text": "报名语言考试，按真题刷一轮",
+          "feedback": "报名费交了。周末的时间先被单词和听力占住。",
+          "effects": { "money": -300, "research": 1, "social": 1, "energy": -4 },
+          "addFlags": { "track_abroad": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "先上校内英语课，把底子补上",
+          "feedback": "课不贵，进度也慢。至少读写没有再掉下去。",
+          "effects": { "research": 2, "energy": -5, "money": -80 },
+          "addFlags": { "track_abroad": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "今年先不出国",
+          "feedback": "你把语言资料收回抽屉。这条线从这里停住。",
+          "effects": { "energy": 3, "social": -1 },
+          "lineAction": "close"
+        },
+        {
+          "text": "把大一记下的计划翻出来",
+          "condition": { "flag": "track_abroad", "min": 1 },
+          "feedback": "备忘录还在。你按当时记下的考试季，把复习重新排了一遍。",
+          "effects": { "research": 1, "energy": -2 },
+          "addFlags": { "track_abroad": 1 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "cs_abroad_step2",
+      "title": "申请材料摊了一桌",
+      "description": "成绩单、推荐信、文书，少一样都交不出去。截止日期写在网页最上面，改一次就要再拖几天。",
+      "line": "cs_abroad",
+      "step": 2,
+      "turnRange": [11, 12],
+      "priority": "main",
+      "weight": 8,
+      "condition": { "flag": "track_abroad", "min": 1 },
+      "options": [
+        {
+          "text": "交申请费，把文书改到能交",
+          "feedback": "材料递出去了。邮箱开始隔几天亮一次。",
+          "effects": { "money": -300, "research": 2, "energy": -6 },
+          "addFlags": { "track_abroad": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "先补成绩单和推荐信",
+          "feedback": "办公室跑了两趟。材料齐了一半，申请还没交。",
+          "effects": { "gpa": 0.05, "social": 1, "energy": -4 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "材料费不够，先放下",
+          "feedback": "你把网页关掉。这轮申请没有递出去。",
+          "effects": { "energy": 2, "social": -1 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "cs_abroad_step3",
+      "title": "录取邮件还没来",
+      "description": "有人已经收到面试邀请，有人的申请还停在审核中。你刷新邮箱，页面转了一圈，还是原来那几封。",
+      "line": "cs_abroad",
+      "step": 3,
+      "turnRange": [13, 14],
+      "priority": "main",
+      "weight": 8,
+      "condition": { "flag": "track_abroad", "min": 1 },
+      "options": [
+        {
+          "text": "去面试，把录取结果等完",
+          "feedback": "面试结束一周后，录取通知到了。后面的手续还长，但这一步算是过了。",
+          "effects": { "social": 2, "energy": -4 },
+          "addFlags": { "abroad_offer": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "材料没齐，这轮先看着",
+          "feedback": "截止日期过了。你把没交上的那几份又看了一遍。",
+          "effects": { "research": 1, "energy": -2 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "家里希望先留在国内",
+          "feedback": "电话打完，申请页停在未提交。你没有再点进去。",
+          "effects": { "social": 1, "energy": -2 },
+          "lineAction": "advance"
         }
       ]
     }
