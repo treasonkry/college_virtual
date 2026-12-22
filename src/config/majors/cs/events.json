@@ -26,6 +26,12 @@
           "text": "问助教能不能缓一天",
           "feedback": "助教说要问任课老师，但口气不硬。",
           "effects": { "social": 2, "energy": -2 }
+        },
+        {
+          "text": "先交差，分数不够再补",
+          "feedback": "作业交上去了，成绩出来时有一门没过。",
+          "effects": { "gpa": -0.1, "energy": 4, "research": -1 },
+          "addFlags": { "fail_course": 1 }
         }
       ]
     },
@@ -52,7 +58,19 @@
         {
           "text": "先存下来，等想清楚再说",
           "feedback": "文件躺在手机里，暂时不用面对。",
-          "effects": { "energy": 2 }
+          "effects": { "energy": 2, "research": -1 }
+        },
+        {
+          "text": "按已经写下的意向把表填完",
+          "condition": {
+            "any": [
+              { "flag": "track_kaoyan", "min": 1 },
+              { "flag": "intern_offer", "min": 1 },
+              { "flag": "track_kaogong", "min": 1 }
+            ]
+          },
+          "feedback": "意向栏不用再猜，你按这学期真正做过的事填了。",
+          "effects": { "research": 1, "social": 1, "energy": -2 }
         }
       ]
     },
@@ -79,7 +97,13 @@
         {
           "text": "拍张照，回去再看",
           "feedback": "照片存下来，那天晚上一直没点开。",
-          "effects": { "research": 2 }
+          "effects": { "research": 2, "energy": -2 }
+        },
+        {
+          "text": "名单上有你的名字",
+          "condition": { "flag": "intern_offer", "min": 1 },
+          "feedback": "你在人群边上站了一会儿，把那一行又看了一遍。",
+          "effects": { "social": 2, "engineering": 1, "energy": -2 }
         }
       ]
     },
@@ -131,21 +155,22 @@
         {
           "text": "去找老师问评分标准",
           "feedback": "老师说过程分给得不少，你松了口气。",
-          "effects": { "social": 2, "gpa": 0.1 },
+          "effects": { "social": 2, "gpa": 0.1, "energy": -3 },
           "lineAction": "advance"
         },
         {
           "text": "考完先不管，去打球",
-          "feedback": "出了一身汗，暂时把成绩忘了。",
-          "effects": { "energy": 8, "social": 2 },
+          "feedback": "出了一身汗。成绩出来时，有一门亮了红灯。",
+          "effects": { "energy": 8, "social": 2, "gpa": -0.05 },
+          "addFlags": { "fail_course": 1 },
           "lineAction": "close"
         }
       ]
     },
     {
       "id": "cs_study_step2",
-      "title": "自己写一个调度器",
-      "description": "操作系统和编译原理排在同一周，实验要求自己写一个小的调度器。作业堆到看不完。",
+      "title": "调度器跑通了",
+      "description": "调度器终于能跑通，可另外两份作业还空着。截止日历上的红字比代码更刺眼。",
       "line": "cs_study",
       "step": 2,
       "termType": "term",
@@ -173,16 +198,17 @@
         },
         {
           "text": "这学期先求过，实验能抄就抄",
-          "feedback": "分数难看但都过了，往后不打算再较劲。",
+          "feedback": "有一门没过。补考通知随后就到了。",
           "effects": { "gpa": -0.1, "energy": 6 },
+          "addFlags": { "fail_course": 1 },
           "lineAction": "close"
         }
       ]
     },
     {
       "id": "cs_study_step3",
-      "title": "十二页讲稿",
-      "description": "答辩教室的投影仪有点偏色。你准备了十二页，评委翻到第五页就开始提问。",
+      "title": "答辩前一天晚上",
+      "description": "明天就要答辩。十二页讲稿改到第三稿，演示环境还在自己电脑上反复跑。宿舍灯灭了，你还对着屏幕改最后一页。",
       "line": "cs_study",
       "step": 3,
       "termType": "term",
@@ -191,21 +217,35 @@
       "weight": 10,
       "options": [
         {
-          "text": "把设计里的取舍讲清楚",
-          "feedback": "有位老师追问了三个问题，都答上来了。",
-          "effects": { "research": 3, "social": 2 },
+          "text": "把设计里的取舍再讲一遍",
+          "feedback": "对着空椅子练到后半夜，第二天提问时没有卡壳。",
+          "effects": { "research": 3, "social": 2, "energy": -3 },
           "lineAction": "advance"
         },
         {
-          "text": "把系统现场跑一遍",
-          "feedback": "演示很顺利，尖锐的问题被绕过去了。",
-          "effects": { "engineering": 3, "social": 2 },
+          "text": "把系统再完整跑一遍",
+          "feedback": "演示环境终于稳住，尖锐的问题打算现场再绕。",
+          "effects": { "engineering": 3, "social": 2, "energy": -3 },
           "lineAction": "advance"
         },
         {
-          "text": "老实说哪些地方没做完",
-          "feedback": "评委提了修改意见，分数不高但过了。",
-          "effects": { "research": 2, "gpa": 0.1 },
+          "text": "把没做完的地方先列出来",
+          "feedback": "心里有数了，分数可能不高，但至少不会被问懵。",
+          "effects": { "research": 2, "gpa": 0.1, "social": -2 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "按能不能落地把演示再收一遍",
+          "condition": { "stat": "engineering", "op": ">=", "value": 70 },
+          "feedback": "你把评委可能问的落地问题先过了一遍。",
+          "effects": { "engineering": 2, "energy": -4 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "把原理再从头顺一遍",
+          "condition": { "stat": "engineering", "op": "<", "value": 70 },
+          "feedback": "有几处自己也讲不利索，只好对着笔记补。",
+          "effects": { "research": 2, "energy": -4 },
           "lineAction": "advance"
         }
       ]
@@ -225,7 +265,14 @@
         {
           "text": "把项目写具体，投三家",
           "feedback": "简历改了三版，投出去两家有回音。",
-          "effects": { "social": 2, "engineering": 2 },
+          "effects": { "social": 2, "engineering": 2, "energy": -3 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "按已经能跑的项目直接投",
+          "condition": { "stat": "engineering", "op": ">=", "value": 50 },
+          "feedback": "简历不用再临时补项目，投出去的那几家回得也快一些。",
+          "effects": { "engineering": 2, "social": 2, "energy": -4 },
           "lineAction": "advance"
         },
         {
@@ -237,7 +284,7 @@
         {
           "text": "这轮先不投，时间挪去复习",
           "feedback": "把准备实习的时间换成了刷题。",
-          "effects": { "research": 3 },
+          "effects": { "research": 3, "social": -1 },
           "addFlags": { "track_kaoyan": 1 },
           "lineAction": "close"
         }
@@ -245,8 +292,8 @@
     },
     {
       "id": "cs_career_step2",
-      "title": "那张去向表怎么写",
-      "description": "学院要求这学期定下毕业去向：就业、保研、考研、考公。表格交上去还能改，但要写理由。",
+      "title": "表交上去之后",
+      "description": "去向表交上去的第二天，辅导员把你叫到办公室：写的方向和你这学期的投入对得上吗？旁边还坐着两个也被叫来的同学。",
       "line": "cs_career",
       "step": 2,
       "termType": "term",
@@ -255,37 +302,37 @@
       "weight": 10,
       "options": [
         {
-          "text": "写就业",
-          "feedback": "表格交上去，心里大概有了数。",
-          "effects": { "engineering": 3 },
+          "text": "说就业，把项目经历再讲一遍",
+          "feedback": "辅导员点点头，让你把简历再改一版。",
+          "effects": { "engineering": 3, "energy": -2 },
           "lineAction": "advance"
         },
         {
-          "text": "写考研 / 保研",
+          "text": "说考研或保研，成绩和复习计划一起报",
           "feedback": "图书馆六楼多了个固定座位。",
-          "effects": { "research": 3 },
-          "addFlags": { "track_kaoyan": 1 },
+          "effects": { "research": 3, "energy": -2 },
+          "addFlags": { "track_kaoyan": 1, "track_baoyan": 1 },
           "lineAction": "advance"
         },
         {
-          "text": "写考公 / 国企",
+          "text": "说考公或国企，先问清楚岗位限制",
           "feedback": "开始研究行测到底考什么。",
-          "effects": { "social": 3 },
+          "effects": { "social": 3, "energy": -2 },
           "addFlags": { "track_kaogong": 1 },
           "lineAction": "advance"
         },
         {
-          "text": "先空着，等秋招看看再说",
-          "feedback": "辅导员催了两次，你一直没交。",
-          "effects": { "energy": 3 },
+          "text": "说还没想好，先回去再看看",
+          "feedback": "辅导员没再追问，只说秋招前再来一趟。",
+          "effects": { "energy": 3, "research": -1 },
           "lineAction": "close"
         }
       ]
     },
     {
       "id": "cs_career_step3",
-      "title": "同一周里的三种结果",
-      "description": "同一个星期里，宿舍有人拿到 offer，有人保研上岸，也有人两手空空。所有结果一起落地。",
+      "title": "宿舍里的四种结果",
+      "description": "结果公布那周，宿舍四个人各走各的：一个签了，一个还在等复试，一个准备二战，还有一个什么都没定。晚饭桌上没人先提这件事。",
       "line": "cs_career",
       "step": 3,
       "termType": "term",
@@ -323,7 +370,7 @@
         {
           "text": "先把手上的事做完再想",
           "feedback": "课先修满，其他的慢慢来。",
-          "effects": { "gpa": 0.1, "energy": 4 },
+          "effects": { "gpa": 0.1, "energy": 4, "social": -2 },
           "lineAction": "advance"
         }
       ]
@@ -345,12 +392,12 @@
         {
           "text": "先放着，等做得更好再说",
           "feedback": "你把代码又读了一遍，改了命名。",
-          "effects": { "research": 2 }
+          "effects": { "research": 2, "energy": -2 }
         },
         {
           "text": "给室友演示一下",
           "feedback": "室友问能不能加个功能。",
-          "effects": { "social": 3, "engineering": 2 }
+          "effects": { "social": 3, "engineering": 2, "energy": -3 }
         }
       ]
     },
@@ -376,7 +423,7 @@
         {
           "text": "和队友对一遍思路",
           "feedback": "有个思路是别人提醒的。",
-          "effects": { "social": 3, "engineering": 2 }
+          "effects": { "social": 3, "engineering": 2, "energy": -3 }
         }
       ]
     },
@@ -436,7 +483,7 @@
         {
           "text": "开始准备考研",
           "feedback": "买了全套真题，从数学开始。",
-          "effects": { "research": 3 },
+          "effects": { "research": 3, "energy": -4 },
           "addFlags": { "track_kaoyan": 1 }
         },
         {
@@ -482,7 +529,7 @@
         {
           "text": "婉拒，把时间留给自己的计划",
           "feedback": "你说了实话，老师没为难你。",
-          "effects": { "energy": 5 }
+          "effects": { "energy": 5, "research": -1 }
         }
       ]
     },
@@ -503,12 +550,12 @@
         {
           "text": "谈价再决定",
           "feedback": "对方同意了，但要求加功能。",
-          "effects": { "money": 2200, "social": 2, "energy": -10 }
+          "effects": { "money": 1200, "social": 2, "energy": -10 }
         },
         {
           "text": "不接",
           "feedback": "你算了下时间，觉得不值。",
-          "effects": { "energy": 4 }
+          "effects": { "energy": 4, "social": -1 }
         }
       ]
     },
@@ -534,7 +581,7 @@
         {
           "text": "不去",
           "feedback": "你把时间用在了别的地方。",
-          "effects": { "energy": 4 }
+          "effects": { "energy": 4, "research": -1 }
         }
       ]
     },
@@ -562,7 +609,12 @@
         {
           "text": "先收藏",
           "feedback": "收藏夹又多了一条。",
-          "effects": { "energy": 3 }
+          "effects": { "energy": 3, "research": -1 }
+        },
+        {
+          "text": "买一套配套习题对着做",
+          "feedback": "题不便宜，错题倒是记得牢。",
+          "effects": { "money": -300, "research": 2, "engineering": 2, "energy": -4 }
         }
       ]
     },
@@ -614,7 +666,7 @@
         {
           "text": "拖到最后一天",
           "feedback": "最后还是手动弄完了。",
-          "effects": { "energy": 2 }
+          "effects": { "energy": 2, "social": -2 }
         }
       ]
     },
@@ -647,18 +699,25 @@
         {
           "text": "都不去，自己安排",
           "feedback": "你拿着两张表走开了，时间还是自己的。",
-          "effects": { "energy": 6 },
+          "effects": { "energy": 6, "social": -2 },
           "addFlags": { "lone_wolf": 1 },
           "lineAction": "advance"
+        },
+        {
+          "text": "两个都不去，也不填表",
+          "feedback": "表还回去了。这条线从这里就停了。",
+          "effects": { "energy": 4, "social": -2 },
+          "lineAction": "close"
         }
       ]
     },
     {
       "id": "cs_org_step2",
-      "title": "占掉的那部分时间",
-      "description": "这一年里，别人在宿舍打游戏的时候，你在做另一件事。值不值得，要到很久以后才知道。",
+      "title": "被占掉的那个晚上",
+      "description": "周三晚上本来说好一起去图书馆，群里突然@你：今晚必须把材料交上去。桌上的专业课作业还摊着。",
       "line": "cs_org",
       "step": 2,
+      "termType": "term",
       "turnRange": [9, 11],
       "priority": "main",
       "weight": 8,
@@ -688,14 +747,21 @@
         {
           "text": "开始推掉一部分",
           "feedback": "空出来的时间，你给自己留了。",
-          "effects": { "energy": 8 },
+          "effects": { "energy": 8, "social": -2 },
           "lineAction": "advance"
         },
         {
           "text": "退掉，专心上课",
           "feedback": "递了退出说明，学长说理解。",
-          "effects": { "gpa": 0.1, "energy": 4 },
+          "effects": { "gpa": 0.1, "energy": 4, "social": -2 },
           "lineAction": "close"
+        },
+        {
+          "text": "把值班表重新排一遍",
+          "condition": { "flag": "student_cadre", "min": 1 },
+          "feedback": "你把能推的会推掉，剩下的自己扛。",
+          "effects": { "social": 2, "energy": -4 },
+          "lineAction": "advance"
         }
       ]
     },
@@ -705,7 +771,8 @@
       "description": "大四的秋天，简历上多了一行，或者没有。当年那个摊位前的选择，现在变成了面试里的一个问题。",
       "line": "cs_org",
       "step": 3,
-      "turnRange": [12, 14],
+      "termType": "term",
+      "turnRange": [13, 13],
       "priority": "main",
       "weight": 8,
       "condition": {
@@ -728,13 +795,13 @@
         {
           "text": "把这段经历讲清楚",
           "feedback": "面试官问得比想象中细，你答得上来。",
-          "effects": { "social": 3, "research": 2 },
+          "effects": { "social": 3, "research": 2, "energy": -3 },
           "lineAction": "advance"
         },
         {
           "text": "轻描淡写带过",
           "feedback": "对方点点头，翻到了下一页。",
-          "effects": { "energy": 3 },
+          "effects": { "energy": 3, "research": -1 },
           "lineAction": "advance"
         }
       ]
@@ -746,7 +813,7 @@
       "termType": "term",
       "turnRange": [1, 15],
       "priority": "flavor",
-      "weight": 4,
+      "weight": 2,
       "repeatable": true,
       "cooldown": 2,
       "options": [
@@ -765,7 +832,14 @@
         {
           "text": "说这不是本专业的事",
           "feedback": "他愣了一下，抱着电脑走了。",
-          "effects": { "energy": 2 }
+          "effects": { "energy": 2, "social": -2 }
+        },
+        {
+          "text": "用自己的电脑把镜像给他拷一份",
+          "requireItem": "laptop",
+          "feedback": "你把能用的环境直接拷过去，他当晚就能开机。",
+          "effects": { "engineering": 2, "social": 2, "energy": -3 },
+          "addFlags": { "fix_computer": 1 }
         }
       ]
     },

@@ -7,7 +7,7 @@
       "title": "军训第七天",
       "description": "太阳晒得塑胶跑道发烫。你站到第三排，眼前忽然发白了一瞬，旁边的同学扶了你一把。教官还在前面喊口令。",
       "termType": "term",
-      "turnRange": [1, 2],
+      "turnRange": [1, 1],
       "priority": "flavor",
       "weight": 3,
       "repeatable": true,
@@ -55,6 +55,12 @@
           "text": "第二天找辅导员反映",
           "feedback": "辅导员把四个人叫去谈了话，气氛有点微妙。",
           "effects": { "social": 1, "gpa": -0.05 }
+        },
+        {
+          "text": "用电热水壶泡了碗面，等他们停下来",
+          "requireItem": "kettle",
+          "feedback": "热水一响，键盘声倒是停了一会儿。你吃完才睡着。",
+          "effects": { "energy": 3, "social": 1 }
         }
       ]
     },
@@ -166,7 +172,7 @@
         {
           "text": "婉拒，自己投",
           "feedback": "他有点意外，但没说什么。你保住了两个晚上。",
-          "effects": { "energy": 3 }
+          "effects": { "energy": 3, "social": -1 }
         }
       ]
     },
@@ -222,7 +228,7 @@
         {
           "text": "什么都没做",
           "feedback": "床铺空了很久，你习惯了从上铺往下看那片空白。",
-          "effects": { "energy": 3 }
+          "effects": { "energy": 3, "social": -3 }
         }
       ]
     },
@@ -313,7 +319,7 @@
     {
       "id": "rand_winter_holiday_job",
       "title": "寒假工",
-      "description": "楼下超市在招临时工，一天一百二，站八个小时。同学说这活儿没意思，但也确实能挣到钱。",
+      "description": "楼下超市在招临时工，按天给钱，站八个小时。同学说这活儿没意思，但也确实能挣到钱。",
       "termType": "winter",
       "turnRange": [2, 14],
       "priority": "flavor",
@@ -322,7 +328,7 @@
       "cooldown": 3,
       "options": [
         {
-          "text": "干满整个假期",
+          "text": "干了十天",
           "feedback": "手冻裂了两道口子，工资结了整整一沓。",
           "effects": { "money": 1200, "energy": -15 }
         },
@@ -334,7 +340,13 @@
         {
           "text": "什么都不干，好好休息",
           "feedback": "睡到自然醒，是这几年最松的一个假期。",
-          "effects": { "energy": 8 }
+          "effects": { "energy": 8, "social": -2 }
+        },
+        {
+          "text": "戴上头盔去跑同城外送",
+          "requireItem": "helmet",
+          "feedback": "头盔又派上了用场。钱到手了，路上碰见亲戚，你绕开了。",
+          "effects": { "money": 800, "energy": -12, "social": -2 }
         }
       ]
     },
@@ -362,7 +374,7 @@
         {
           "text": "不参与，假期想歇着",
           "feedback": "他后来找了别人，开学时听说做得还行。",
-          "effects": { "energy": 5 }
+          "effects": { "energy": 5, "social": -2 }
         }
       ]
     },
@@ -418,7 +430,7 @@
         {
           "text": "一个人出门到处走走",
           "feedback": "去了几个没去过的地方，跟陌生人说了几句话。",
-          "effects": { "energy": 3, "social": 1 }
+          "effects": { "energy": 3, "social": 1, "money": -30 }
         }
       ]
     },
@@ -475,6 +487,12 @@
           "text": "出去走一圈，顺便把情绪理一理",
           "feedback": "绕操场走了四圈，回来把事情重新排了个顺序。",
           "effects": { "energy": 6, "social": -1 }
+        },
+        {
+          "text": "戴上耳塞，把这一晚先睡过去",
+          "requireItem": "earplugs",
+          "feedback": "外面的声音远了，第二天至少能把课听完。",
+          "effects": { "energy": 8, "gpa": 0.03 }
         }
       ]
     },
@@ -497,7 +515,7 @@
         {
           "text": "先保证作息，别把身体熬坏",
           "feedback": "十一点睡，六点起，效率反而稳住了。",
-          "effects": { "energy": 8, "gpa": 0.05 }
+          "effects": { "energy": 8, "research": -1 }
         },
         {
           "text": "算了一下还剩多少时间，心里没底",
@@ -530,7 +548,12 @@
         {
           "text": "先不买，问问家里人的意思",
           "feedback": "你妈说「考不考都行，别太累」，你反而更犹豫了。",
-          "effects": { "energy": 4, "social": 1 }
+          "effects": { "energy": 4, "social": 1, "research": -1 }
+        },
+        {
+          "text": "再买一套解析，对着错题看",
+          "feedback": "解析比卷子还厚，钱花了，至少知道错在哪。",
+          "effects": { "money": -300, "research": 2, "energy": -3 }
         }
       ]
     },
@@ -688,12 +711,12 @@
         {
           "text": "一本一本读完，做点笔记",
           "feedback": "读完第二本时你发现自己能连着坐三个小时了。",
-          "effects": { "research": 4, "energy": 4 }
+          "effects": { "research": 4, "energy": 4, "money": -50 }
         },
         {
           "text": "只翻自己感兴趣的章节",
           "feedback": "跳着读完了，记住了几个说法。",
-          "effects": { "research": 2, "energy": 6 }
+          "effects": { "research": 2, "energy": 6, "social": -1 }
         },
         {
           "text": "翻了两页就放下了",
@@ -737,9 +760,10 @@
       "termType": "winter",
       "turnRange": [2, 14],
       "priority": "flavor",
-      "weight": 3,
+      "weight": 6,
       "repeatable": true,
       "cooldown": 4,
+      "condition": { "flag": "fail_course", "min": 1 },
       "options": [
         {
           "text": "整个假期把这本书从头过一遍",
@@ -753,8 +777,9 @@
         },
         {
           "text": "先不管，开学再说",
-          "feedback": "假期过得挺轻松，开学那两周很煎熬。",
-          "effects": { "gpa": -0.1, "energy": 6 }
+          "feedback": "假期过得挺轻松。补考成绩出来，这门课还是没过。",
+          "effects": { "gpa": -0.1, "energy": 6 },
+          "addFlags": { "makeup_fail": 1 }
         }
       ]
     },
@@ -782,7 +807,7 @@
         {
           "text": "不去，假期想自己安排",
           "feedback": "你在家按自己的节奏学，进度慢但没断。",
-          "effects": { "research": 2, "energy": 6 }
+          "effects": { "research": 2, "energy": 6, "social": -2 }
         }
       ]
     },

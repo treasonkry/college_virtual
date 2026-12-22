@@ -104,7 +104,8 @@
       "condition": {
         "all": [
           { "flag": "parttime_turns", "min": 8 },
-          { "stat": "engineering", "op": "<", "value": 40 }
+          { "stat": "engineering", "op": "<", "value": 40 },
+          { "stat": "gpa", "op": "<", "value": 2.8 }
         ]
       },
       "cardId": "card_rider"

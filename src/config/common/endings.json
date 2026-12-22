@@ -11,6 +11,19 @@
       "cardId": "card_burnout"
     },
     {
+      "id": "ending_jieye",
+      "name": "结业",
+      "abnormal": true,
+      "priority": 62,
+      "condition": {
+        "all": [
+          { "flag": "fail_course", "min": 2 },
+          { "flag": "makeup_fail", "min": 1 }
+        ]
+      },
+      "cardId": "card_jieye"
+    },
+    {
       "id": "ending_broke",
       "name": "账户见底",
       "abnormal": true,
@@ -33,7 +46,7 @@
     {
       "id": "ending_roommate_far",
       "name": "相安无事",
-      "priority": 9,
+      "priority": 32,
       "condition": {
         "any": [
           { "flag": "roommate_friction", "min": 1 },
@@ -46,14 +59,14 @@
       "id": "ending_family_pressure",
       "name": "家里的期待",
       "priority": 20,
-      "condition": { "all": [{ "flag": "family_pressure", "min": 3 }] },
+      "condition": { "all": [{ "flag": "family_pressure", "min": 2 }] },
       "cardId": "card_family_expectation"
     },
     {
       "id": "ending_family_close",
       "name": "被理解的那天",
       "priority": 18,
-      "condition": { "all": [{ "flag": "family_close", "min": 3 }] },
+      "condition": { "all": [{ "flag": "family_close", "min": 2 }] },
       "cardId": "card_family_expectation"
     },
     {
@@ -62,8 +75,8 @@
       "priority": 35,
       "condition": {
         "all": [
-          { "stat": "gpa", "op": ">=", "value": 3.4 },
-          { "stat": "engineering", "op": ">=", "value": 65 }
+          { "stat": "engineering", "op": ">=", "value": 65 },
+          { "stat": "gpa", "op": ">=", "value": 3.0 }
         ]
       },
       "cardId": "card_engineering_path"
@@ -72,7 +85,12 @@
       "id": "ending_debt",
       "name": "负债四年",
       "priority": 45,
-      "condition": { "all": [{ "flag": "loan_count", "min": 3 }] },
+      "condition": {
+        "any": [
+          { "flag": "loan_count", "min": 3 },
+          { "flag": "debt_turns", "min": 2 }
+        ]
+      },
       "cardId": "card_debt"
     },
     {

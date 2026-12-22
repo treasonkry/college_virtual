@@ -7,7 +7,7 @@
       "name": "图书馆自习",
       "energy": -12,
       "unlockTurn": 1,
-      "effects": { "gpa": 0.1 },
+      "effects": { "gpa": 0.05 },
       "tags": ["学习", "课程"]
     },
     {
@@ -33,15 +33,32 @@
       "name": "去打球",
       "energy": -8,
       "unlockTurn": 1,
-      "effects": { "energy": 5, "social": 3 },
-      "tags": ["恢复", "社交"]
+      "check": {
+        "stat": "social",
+        "tiers": [
+          {
+            "label": "打完挺轻松",
+            "baseChance": 0.75,
+            "perStat": 0,
+            "effects": { "social": 4 }
+          },
+          {
+            "label": "这周课落下了一点",
+            "baseChance": 0.25,
+            "perStat": 0,
+            "effects": { "social": 2, "gpa": -0.03 }
+          }
+        ]
+      },
+      "addFlags": { "ball_regular": 1 },
+      "tags": ["社交"]
     },
     {
       "id": "outsource",
       "name": "接点零活",
       "energy": -15,
       "unlockTurn": 3,
-      "effects": { "money": 500, "engineering": 3 },
+      "effects": { "money": 250, "engineering": 3 },
       "tags": ["赚钱", "工程"]
     },
     {
@@ -65,28 +82,28 @@
         "tiers": [
           {
             "label": "一等奖",
-            "baseChance": 0.04,
+            "baseChance": 0.08,
             "perStat": 0.005,
             "money": 600,
             "effects": { "engineering": 8, "research": 4 }
           },
           {
             "label": "二等奖",
-            "baseChance": 0.1,
+            "baseChance": 0.16,
             "perStat": 0.007,
             "money": 300,
             "effects": { "engineering": 5, "research": 3 }
           },
           {
             "label": "三等奖",
-            "baseChance": 0.26,
+            "baseChance": 0.36,
             "perStat": 0.005,
             "money": 100,
             "effects": { "engineering": 3, "research": 1 }
           },
           {
             "label": "未获奖",
-            "baseChance": 0.6,
+            "baseChance": 0.4,
             "perStat": -0.01
           }
         ]
@@ -109,9 +126,11 @@
     {
       "id": "parttime",
       "name": "兼职赚钱",
-      "energy": -10,
-      "money": 800,
+      "energy": -14,
+      "money": 300,
       "unlockTurn": 1,
+      "unlockCondition": { "stat": "energy", "op": ">=", "value": 40 },
+      "effects": { "gpa": -0.03 },
       "addFlags": { "parttime_turns": 1 },
       "tags": ["赚钱"]
     },

@@ -17,21 +17,21 @@
         {
           "text": "先帮着搬东西，边搬边聊",
           "feedback": "四个人很快混熟了，宿舍气氛不错。",
-          "effects": { "social": 3 },
+          "effects": { "social": 3, "energy": -3 },
           "addFlags": { "roommate_bro": 1 },
           "lineAction": "advance"
         },
         {
           "text": "先收拾自己的床铺，晚点再打招呼",
           "feedback": "你把自己的角落收拾得挺舒服。",
-          "effects": { "energy": 3 },
+          "effects": { "energy": 3, "social": -1 },
           "addFlags": { "roommate_quiet": 1 },
           "lineAction": "close"
         },
         {
           "text": "先把这学期要用的东西准备好",
           "feedback": "该带的都齐了，室友觉得你心里有数。",
-          "effects": { "engineering": 3 },
+          "effects": { "engineering": 3, "energy": -2 },
           "addFlags": { "roommate_bro": 1 },
           "lineAction": "advance"
         },
@@ -47,8 +47,8 @@
     },
     {
       "id": "dorm_step2",
-      "title": "宣讲会那天晚上",
-      "description": "下午的分流宣讲会说了两个小时，四六级、保研比例、就业去向全在里面。晚上熄灯，室友开了游戏，键盘声和语音声一起飘过来。明天早上八点有课。",
+      "title": "宣讲会之后的宿舍",
+      "description": "宣讲会散了，四个人回到宿舍还在吵：有人要转方向，有人说明年再看。熄灯后游戏声又响起来。明天早上八点有课。",
       "line": "dorm",
       "step": 2,
       "termType": "term",
@@ -66,15 +66,15 @@
         {
           "text": "戴上耳塞先睡",
           "feedback": "睡得还行，早八没迟到。",
-          "effects": { "energy": 8 },
+          "effects": { "energy": 8, "social": -1 },
           "addFlags": { "quiet_sleeper": 1 },
           "lineAction": "advance"
         },
         {
           "text": "提醒他们小声一点",
           "feedback": "他们压低了声音，气氛有点僵。",
-          "effects": { "social": 2 },
-          "addFlags": { "roommate_friction": 1 },
+          "effects": { "social": 2, "energy": -2 },
+          "addFlags": { "roommate_friction": 1, "roommate_bro": 1 },
           "lineAction": "advance"
         }
       ]
@@ -97,18 +97,12 @@
         {
           "text": "先问学长哪个方向课好过",
           "feedback": "学长讲了半天，最后说各有各的坑。",
-          "effects": { "social": 2 }
+          "effects": { "social": 2, "energy": -2 }
         },
         {
           "text": "报个四六级，剩下的下学期再说",
           "feedback": "名报上了，事情往前推了一步。",
-          "effects": { "gpa": 0.05, "social": 1 }
-        },
-        {
-          "text": "掏出那张社牛证，直接去问老师",
-          "requireItem": "social_card",
-          "feedback": "老师讲了十分钟，还留了办公室时间。",
-          "effects": { "social": 3, "research": 3 }
+          "effects": { "gpa": 0.05, "social": 1, "energy": -2 }
         }
       ]
     },
@@ -119,19 +113,19 @@
       "termType": "term",
       "turnRange": [1, 15],
       "priority": "flavor",
-      "weight": 4,
+      "weight": 2,
       "repeatable": true,
       "cooldown": 2,
       "options": [
         {
           "text": "凑近听两耳朵",
           "feedback": "听到了几个没听过的名词，回去查了查。",
-          "effects": { "research": 2 }
+          "effects": { "research": 2, "energy": -2 }
         },
         {
           "text": "刷会儿手机，什么都不想",
           "feedback": "脑子空了一会儿，人是放松的。",
-          "effects": { "energy": 3 }
+          "effects": { "energy": 3, "research": -1 }
         },
         {
           "text": "打完饭回宿舍把作业往前赶",
@@ -153,19 +147,25 @@
       "termType": "term",
       "turnRange": [1, 15],
       "priority": "flavor",
-      "weight": 3,
+      "weight": 2,
       "repeatable": true,
       "cooldown": 2,
       "options": [
         {
           "text": "把作业写了",
           "feedback": "一上午过得很快，作业清掉一科。",
-          "effects": { "research": 2 }
+          "effects": { "research": 2, "energy": -2 }
         },
         {
           "text": "翻两页闲书",
           "feedback": "什么都没学到，但心情不错。",
-          "effects": { "energy": 6 }
+          "effects": { "energy": 6, "gpa": -0.03 }
+        },
+        {
+          "text": "工程底子够的话，把卡住的模块重写一遍",
+          "condition": { "stat": "engineering", "op": ">=", "value": 40 },
+          "feedback": "重写比修补慢，但后面少踩坑。",
+          "effects": { "engineering": 4, "energy": -6 }
         },
         {
           "text": "打开电脑把项目往前推一点",
@@ -176,7 +176,7 @@
           "text": "用自己的电脑把环境装好，跑通整个项目",
           "requireItem": "laptop",
           "feedback": "风扇响得厉害，但整套流程在自己的电脑上跑通了。",
-          "effects": { "engineering": 4, "energy": -8 }
+          "effects": { "engineering": 6, "energy": -4 }
         }
       ]
     },
@@ -187,12 +187,12 @@
       "termType": "term",
       "turnRange": [1, 15],
       "priority": "flavor",
-      "weight": 4,
+      "weight": 2,
       "options": [
         {
           "text": "戴上耳机听会儿播客再睡",
           "feedback": "听到一半就睡着了，早上精神还行。",
-          "effects": { "energy": 4 }
+          "effects": { "energy": 4, "research": -1 }
         },
         {
           "text": "起来把白天没做完的再看一遍",
@@ -209,6 +209,12 @@
           "requireItem": "earplugs",
           "feedback": "什么声音都没听见，早八是这学期最清醒的一次。",
           "effects": { "energy": 10, "gpa": 0.05 }
+        },
+        {
+          "text": "用电热水壶泡了碗面再睡",
+          "requireItem": "kettle",
+          "feedback": "热水下去，人松了一点，第二天也没那么饿。",
+          "effects": { "energy": 4, "social": 2 }
         }
       ]
     },
@@ -219,7 +225,7 @@
       "termType": "term",
       "turnRange": [1, 15],
       "priority": "flavor",
-      "weight": 4,
+      "weight": 2,
       "options": [
         {
           "text": "认真记笔记，把上节没听懂的补上",
@@ -234,13 +240,13 @@
         {
           "text": "趴一会儿，反正点名过了",
           "feedback": "睡了二十分钟，醒来黑板全满了。",
-          "effects": { "energy": 5 }
+          "effects": { "energy": 5, "gpa": -0.05 }
         },
         {
-          "text": "提前起来洗个头，坐在前排",
-          "requireItem": "shampoo",
-          "feedback": "头发是干的，人也清醒，第一次把整节课听完。",
-          "effects": { "gpa": 0.05, "research": 2, "social": 2 }
+          "text": "老师点名让你回答",
+          "condition": { "stat": "gpa", "op": ">=", "value": 3.6 },
+          "feedback": "你站起来把推导讲完了，后排有人开始记你的名字。",
+          "effects": { "gpa": 0.03, "social": 2, "energy": -3 }
         }
       ]
     },
@@ -261,18 +267,18 @@
         {
           "text": "让他把卡住的地方发过来",
           "feedback": "你指出了那一步。",
-          "effects": { "social": 2, "engineering": 1 }
+          "effects": { "social": 2, "engineering": 1, "energy": -2 }
         },
         {
           "text": "说自己也在忙",
           "feedback": "他点点头，转头去搜论坛。",
-          "effects": { "energy": 3 }
+          "effects": { "energy": 3, "social": -2 }
         },
         {
           "text": "用自己的材料对照一遍",
           "requireItem": "laptop",
           "feedback": "对照之后找到了差在哪。",
-          "effects": { "social": 3, "engineering": 2, "energy": -4 }
+          "effects": { "social": 3, "engineering": 3, "energy": -3 }
         }
       ]
     },
@@ -288,7 +294,7 @@
         {
           "text": "找两个靠谱的人一起",
           "feedback": "分工当场就定下来了。",
-          "effects": { "social": 2, "engineering": 2 }
+          "effects": { "social": 2, "engineering": 2, "energy": -3 }
         },
         {
           "text": "自己一个人做，反而快",
@@ -298,13 +304,13 @@
         {
           "text": "等别人来拉你",
           "feedback": "最后剩的三个人凑成了一组。",
-          "effects": { "energy": 2 }
+          "effects": { "energy": 2, "social": -2 }
         },
         {
-          "text": "把三人的资料统一放到移动硬盘里归档",
-          "requireItem": "ssd",
-          "feedback": "交付前那一晚，谁改了哪一版都查得到。",
-          "effects": { "engineering": 3, "social": 2 }
+          "text": "先问清楚这门课往年怎么分组",
+          "condition": { "stat": "social", "op": ">=", "value": 30 },
+          "feedback": "问到了两组靠谱的人，名单交上去之前心里有数。",
+          "effects": { "social": 1, "engineering": 1, "energy": -2 }
         }
       ]
     },
@@ -325,7 +331,7 @@
         {
           "text": "边走边给家里打电话",
           "feedback": "你妈问你钱够不够，你说够。",
-          "effects": { "social": 2, "energy": 2 }
+          "effects": { "social": 2, "energy": 2, "money": -20 }
         },
         {
           "text": "还是在电话里说了实话，用备用金补上",
@@ -336,7 +342,7 @@
         {
           "text": "在跑道边坐着看别人跑",
           "feedback": "坐了一会儿，风有点凉。",
-          "effects": { "energy": 3 }
+          "effects": { "energy": 3, "social": -1 }
         }
       ]
     },
@@ -352,7 +358,7 @@
         {
           "text": "仔细看一遍评选标准",
           "feedback": "才发现成绩只占六成，其余看别处。",
-          "effects": { "research": 2, "social": 1 }
+          "effects": { "research": 2, "social": 1, "energy": -2 }
         },
         {
           "text": "在心里算了下自己差多少",
@@ -362,7 +368,12 @@
         {
           "text": "跟同学吐槽两句就走",
           "feedback": "吐槽完心里舒服了，日子照过。",
-          "effects": { "social": 3 }
+          "effects": { "social": 3, "energy": -2 }
+        },
+        {
+          "text": "报个校外辅导，把差的那截补上",
+          "feedback": "课不便宜，但至少知道自己差在哪几章。",
+          "effects": { "money": -300, "gpa": 0.08, "research": 2, "energy": -4 }
         }
       ]
     },
@@ -432,6 +443,21 @@
           "effects": { "social": 2 },
           "addFlags": { "family_pressure": 1 },
           "lineAction": "advance"
+        },
+        {
+          "text": "直接说这学期不想聊这个",
+          "feedback": "客厅静了一下。后面两年，家里很少再问前途。",
+          "effects": { "energy": 3, "social": -1 },
+          "addFlags": { "family_pressure": 1 },
+          "lineAction": "close"
+        },
+        {
+          "text": "把上次没说完的话接着讲",
+          "condition": { "flag": "family_close", "min": 1 },
+          "feedback": "他们记得你上次讲过的课，这次问得更具体。",
+          "effects": { "social": 2, "research": 1, "energy": -3 },
+          "addFlags": { "family_close": 1 },
+          "lineAction": "advance"
         }
       ]
     },
@@ -466,6 +492,32 @@
           "effects": { "social": 2, "energy": -1 },
           "addFlags": { "family_close": 1 },
           "lineAction": "advance"
+        },
+        {
+          "text": "这次换成你问他",
+          "condition": {
+            "all": [
+              { "flag": "family_close", "min": 2 },
+              { "not": { "flag": "family_pressure", "min": 2 } }
+            ]
+          },
+          "feedback": "他愣了一下，还是把年轻时没走成的路讲了。",
+          "effects": { "social": 3, "research": 1, "energy": -2 },
+          "addFlags": { "family_close": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "这次不打算解释了",
+          "condition": {
+            "all": [
+              { "flag": "family_pressure", "min": 2 },
+              { "not": { "flag": "family_close", "min": 2 } }
+            ]
+          },
+          "feedback": "你把茶推回去。他没再问，你也没再开口。",
+          "effects": { "energy": 2, "social": -2 },
+          "addFlags": { "family_pressure": 1 },
+          "lineAction": "advance"
         }
       ]
     },
@@ -493,7 +545,12 @@
         {
           "text": "推掉，假期想歇着",
           "feedback": "假期安静了不少。",
-          "effects": { "energy": 6 }
+          "effects": { "energy": 6, "research": -1 }
+        },
+        {
+          "text": "自己报一门线上课，把数学补上",
+          "feedback": "课要花钱，假期也短了一截。",
+          "effects": { "money": -300, "research": 2, "energy": -4 }
         }
       ]
     },
@@ -514,28 +571,28 @@
         {
           "text": "补一觉",
           "feedback": "睡醒正好到站。",
-          "effects": { "energy": 8 }
+          "effects": { "energy": 8, "social": -1 }
         },
         {
           "text": "和邻座聊起来",
           "feedback": "聊了一路，互相加了个微信。",
-          "effects": { "social": 2 }
+          "effects": { "social": 2, "energy": -2 }
         }
       ]
     },
     {
       "id": "vac_summer_gig",
       "title": "暑假工",
-      "description": "奶茶店在招暑期工，一天一百二，站八个小时。同学说，还不如在家学点东西。",
+      "description": "奶茶店在招暑期工，按天给钱，站八个小时。同学说，还不如在家学点东西。",
       "termType": "summer",
       "turnRange": [4, 15],
       "priority": "flavor",
       "weight": 3,
       "options": [
         {
-          "text": "干满一个月",
+          "text": "干了十天",
           "feedback": "手被烫了两回，钱是真的到手了。",
-          "effects": { "money": 3000, "energy": -20, "social": 2 }
+          "effects": { "money": 1500, "energy": -20, "social": 2 }
         },
         {
           "text": "只干一周试试",
@@ -545,13 +602,13 @@
         {
           "text": "不去，在家自学",
           "feedback": "把拖了很久的一门课补上了。",
-          "effects": { "research": 2, "engineering": 2 }
+          "effects": { "research": 2, "engineering": 2, "social": -2 }
         },
         {
           "text": "不站柜台，改成跑外送",
           "requireItem": "helmet",
-          "feedback": "头盔真派上了用场。骑行一天，比站在店里自由，钱也多些。",
-          "effects": { "money": 2200, "energy": -16, "social": 2 }
+          "feedback": "头盔真派上了用场。钱是多了一点，路上被同学看见，你没好意思打招呼。",
+          "effects": { "money": 1200, "energy": -16, "social": -2 }
         }
       ]
     },
@@ -577,7 +634,7 @@
         {
           "text": "只写了份想法文档",
           "feedback": "写得很详细，然后就放在那里了。",
-          "effects": { "research": 2 }
+          "effects": { "research": 2, "energy": -2 }
         }
       ]
     },
@@ -603,13 +660,7 @@
         {
           "text": "留在学校",
           "feedback": "校园空得能听见蝉。",
-          "effects": { "engineering": 2, "energy": 4 }
-        },
-        {
-          "text": "带上吉他，夜里在操场弹几首",
-          "requireItem": "guitar",
-          "feedback": "有人跟着唱，那一晚认识了一多半的人。",
-          "effects": { "social": 4, "energy": 3 }
+          "effects": { "engineering": 2, "energy": 4, "social": -2 }
         }
       ]
     },
@@ -630,7 +681,7 @@
         {
           "text": "把作息调回来",
           "feedback": "连续几天十一点睡，人是清醒的。",
-          "effects": { "energy": 8 }
+          "effects": { "energy": 8, "money": -50 }
         },
         {
           "text": "什么都不想，最后玩几天",
@@ -653,17 +704,17 @@
         {
           "text": "睡过去",
           "feedback": "醒来天已经黄了。",
-          "effects": { "energy": 8 }
+          "effects": { "energy": 8, "research": -1 }
         },
         {
           "text": "随手练点专业上的事",
           "feedback": "没什么用，但手没生。",
-          "effects": { "engineering": 2 }
+          "effects": { "engineering": 2, "energy": -2 }
         },
         {
           "text": "出门走走",
           "feedback": "走了很远，脑子空了下来。",
-          "effects": { "social": 2, "energy": 2 }
+          "effects": { "social": 2, "energy": 2, "money": -20 }
         }
       ]
     },
@@ -692,6 +743,12 @@
           "text": "算了，先补办",
           "feedback": "跑了两趟后勤，补卡花了五十，但心里踏实了。",
           "effects": { "money": -50, "energy": 2 }
+        },
+        {
+          "text": "先动用父母留下的备用金",
+          "requireItem": "parents_fund",
+          "feedback": "卡里的钱顶过了这几天，你没敢跟家里说钱包丢了。",
+          "effects": { "money": 200, "social": 1 }
         }
       ]
     },
@@ -714,12 +771,17 @@
         {
           "text": "去，但只待十分钟",
           "feedback": "问了两句就走，老师没说什么。",
-          "effects": { "research": 1, "social": 1 }
+          "effects": { "research": 1, "social": 1, "energy": -2 }
         },
         {
           "text": "说自己这周太忙",
           "feedback": "老师点点头，说下次吧。",
           "effects": { "energy": 2, "social": -1 }
+        },
+        {
+          "text": "按老师给的书单去买两本",
+          "feedback": "书不薄，钱花了，笔记倒是记了半本。",
+          "effects": { "money": -300, "research": 2, "energy": -2 }
         }
       ]
     },
@@ -731,27 +793,26 @@
       "step": 1,
       "turnRange": [1, 7],
       "priority": "main",
-      "weight": 5,
+      "weight": 12,
       "options": [
         {
           "text": "要到联系方式，约她再见面",
           "feedback": "号码存进了通讯录。接下来几天，你开会都会走神。",
           "effects": { "social": 4, "energy": -6, "money": -40, "gpa": -0.05 },
-          "addFlags": { "moonlight_met": 1, "moonlight": 1 },
+          "addFlags": { "moonlight": 1 },
           "lineAction": "advance"
         },
         {
           "text": "只打了个招呼，各自走开",
           "feedback": "她点了下头。你记住了她的名字，别的什么都没问。",
           "effects": { "social": 2, "research": 1, "energy": -3 },
-          "addFlags": { "moonlight_met": 1, "moonlight": 1 },
+          "addFlags": { "moonlight": 1 },
           "lineAction": "advance"
         },
         {
           "text": "没有上前，把那一眼放下",
           "feedback": "你低下头走过。那张脸还在，只是你决定不再找它。",
           "effects": { "energy": 4, "social": -2 },
-          "addFlags": { "moonlight_met": 1 },
           "lineAction": "close"
         }
       ]
@@ -822,7 +883,14 @@
         {
           "text": "把话说开，感谢这几年",
           "feedback": "你们把该说的说完了。这个冬天忽然安静下来，你睡得比前几年都早。",
-          "effects": { "gpa": 0.1, "research": 2, "social": -1, "energy": 6 },
+          "effects": { "gpa": 0.05, "research": 1, "social": -2 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "已经在看两个城市的房租",
+          "condition": { "flag": "moonlight_together", "min": 1 },
+          "feedback": "网页开了一晚上，数字对不上，你们还是把两个城市都标了出来。",
+          "effects": { "social": 2, "money": -200, "energy": -4 },
           "lineAction": "advance"
         }
       ]
@@ -839,13 +907,13 @@
         {
           "text": "还是去",
           "feedback": "干了两天，钱是当场给的。登记表上有你的名字和身份证号，具体业务到最后也没看懂。",
-          "effects": { "money": 800, "energy": -16 },
+          "effects": { "money": 800, "energy": -16, "social": -2 },
           "addFlags": { "moonlight_id_job": 1 }
         },
         {
           "text": "找了个理由推掉",
           "feedback": "她回了个「好哦」。后面几天没再找你。",
-          "addFlags": { "moonlight_cool": 1 }
+          "effects": { "energy": 4 }
         }
       ]
     },
@@ -871,7 +939,124 @@
         {
           "text": "不理会",
           "feedback": "短信留在那里。政审表上多了一行说不清的经历，这条路走不通了。",
+          "effects": { "social": -3, "gpa": -0.05 },
           "addFlags": { "moonlight_id_exposed": 1 }
+        }
+      ]
+    },
+    {
+      "id": "ball_meet_again",
+      "title": "球场上认识的人",
+      "description": "下课往宿舍走，迎面碰上上次一起打球的那个人。他扬了扬手里的球，问你这周还去不去。",
+      "termType": "term",
+      "turnRange": [3, 15],
+      "priority": "flavor",
+      "weight": 4,
+      "repeatable": true,
+      "cooldown": 3,
+      "condition": { "flag": "ball_regular", "min": 1 },
+      "options": [
+        {
+          "text": "跟他再打一场",
+          "feedback": "打完一起走回宿舍，又多认识了两个同场的人。",
+          "effects": { "social": 3, "energy": -6 }
+        },
+        {
+          "text": "站着聊了几句这周的课",
+          "feedback": "他说了哪门课的作业难，你也说了自己卡在哪。",
+          "effects": { "social": 2, "energy": -2 }
+        },
+        {
+          "text": "说这周去不了",
+          "feedback": "他点点头，自己往球场走了。",
+          "effects": { "social": -1 }
+        }
+      ]
+    },
+    {
+      "id": "ball_clear_head",
+      "title": "这几天脑子清楚一些",
+      "description": "连续几周去打球之后，晚上躺下能睡着。第二天上课，有一段内容你居然跟上了。",
+      "termType": "term",
+      "turnRange": [3, 15],
+      "priority": "flavor",
+      "weight": 5,
+      "condition": { "flag": "ball_regular", "min": 1 },
+      "options": [
+        {
+          "text": "趁这股劲把落下的一节补上",
+          "feedback": "补完那一节，前面没听懂的地方接上了。",
+          "effects": { "research": 2, "gpa": 0.02, "energy": -6 }
+        },
+        {
+          "text": "把这股劲用在把事情跟同学说清楚",
+          "feedback": "之前没好意思问的问题，这次问完了。",
+          "effects": { "social": 2, "energy": -3 }
+        },
+        {
+          "text": "今晚早点睡，先把状态留住",
+          "feedback": "睡够了，落下的那一节还在。",
+          "effects": { "energy": 4, "research": -1 }
+        }
+      ]
+    },
+    {
+      "id": "academic_warn",
+      "title": "学业预警谈话",
+      "description": "辅导员把你叫到办公室，桌上摊着成绩单。有一门课亮着红灯，她问你补考打算怎么准备。",
+      "termType": "term",
+      "turnRange": [5, 11],
+      "priority": "flavor",
+      "weight": 8,
+      "condition": { "flag": "fail_course", "min": 1 },
+      "options": [
+        {
+          "text": "把不会的章节列出来，约老师问一遍",
+          "feedback": "老师圈了三处最容易再错的地方。你把补考日期记在了第一页。",
+          "effects": { "research": 2, "social": 1, "energy": -4 }
+        },
+        {
+          "text": "先瞒着家里，回宿舍再说",
+          "feedback": "电话里你说一切都好。成绩单还夹在书里，你没敢翻开。",
+          "effects": { "energy": 3, "social": -2 }
+        },
+        {
+          "text": "问清楚补考和重修分别怎么算",
+          "feedback": "她把两种办法的时间点写给你。具体规则她说以学院通知为准。",
+          "effects": { "research": 1, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "academic_makeup",
+      "title": "补考那天早上",
+      "description": "补考试卷扣在桌上。监考老师拆封时，教室里只听见椅子轻轻挪动的声音。",
+      "termType": "winter",
+      "turnRange": [6, 14],
+      "priority": "flavor",
+      "weight": 10,
+      "condition": {
+        "all": [
+          { "flag": "fail_course", "min": 1 },
+          { "not": { "flag": "makeup_fail", "min": 1 } }
+        ]
+      },
+      "options": [
+        {
+          "text": "按错题把这门课重新过一遍",
+          "feedback": "补考过了。分数不好看，但红灯灭了。",
+          "effects": { "gpa": 0.08, "research": 1, "energy": -8 }
+        },
+        {
+          "text": "只押几道大题，能过就行",
+          "feedback": "勉强擦线。你把卷子塞进书包，没再对答案。",
+          "effects": { "gpa": 0.04, "energy": -4 }
+        },
+        {
+          "text": "觉得来不及，进考场再看",
+          "feedback": "有几道题是空白的。这门课还是没过。",
+          "effects": { "gpa": -0.08, "energy": 2, "social": -1 },
+          "addFlags": { "makeup_fail": 1 }
         }
       ]
     }
