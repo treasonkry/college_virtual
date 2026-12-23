@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "note": "电气工程专业专属行动，与 common/actions.json 合并使用。数值为建议值·待标定。effects 必须写对属性，simulate 按属性选行动。",
+  "actions": [
+    {
+      "id": "ee_circuit_lab",
+      "name": "做电路与电机实验",
+      "energy": -14,
+      "unlockTurn": 1,
+      "effects": { "engineering": 7, "gpa": 0.02 },
+      "tags": ["实验", "工程"]
+    },
+    {
+      "id": "ee_sim",
+      "name": "做电力系统仿真",
+      "energy": -13,
+      "unlockTurn": 5,
+      "effects": { "engineering": 5, "research": 2, "gpa": 0.03 },
+      "tags": ["仿真", "工程"]
+    },
+    {
+      "id": "ee_workshop",
+      "name": "去实训车间接线",
+      "energy": -12,
+      "unlockTurn": 3,
+      "effects": { "engineering": 6, "gpa": 0.02 },
+      "addFlags": { "ee_field_work": 1 },
+      "tags": ["实训", "工程"]
+    },
+    {
+      "id": "ee_read_std",
+      "name": "读规程与论文",
+      "energy": -14,
+      "unlockTurn": 5,
+      "effects": { "research": 7, "gpa": 0.03 },
+      "tags": ["学习", "科研"]
+    },
+    {
+      "id": "ee_homework",
+      "name": "做专业课习题",
+      "energy": -12,
+      "unlockTurn": 1,
+      "effects": { "gpa": 0.06, "engineering": 4 },
+      "tags": ["学习", "课程"]
+    }
+  ]
+}

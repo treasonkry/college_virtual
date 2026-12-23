@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "共享池：舍友线 2 步（T1 认领 gate，step2 由节点回合的后续事件位承接）+ 家庭线 3 步（T2 认领 gate，其余寒假回合）+ 中立节点事件 term_briefing_t5（T5 校方宣讲，不属任何剧情线）+ 8 个假期回合的调剂事件 + 8 个学期日常（daily_canteen / daily_library 可重复，其余 6 个一局一次）。数值全部为建议值·待标定。学期回合共 8 个且全部被 gate 认领：gate 事件必为第一件，后续事件按续抽概率逐件决定（ADR 0016，最多 4 件），正在演的剧情线下一幕优先占位。",
+  "note": "共享池：舍友线 2 步（T1 认领 gate，step2 由节点回合的后续事件位承接）+ 家庭线 3 步（T2 认领 gate，其余寒假回合）+ 全部 11 个节点回合的中立 gate 事件（ADR 0022：T3/T4/T5/T7/T9/T11/T12/T13/T15 均在本文件，专业包不再认领 gate）+ 8 个假期回合的调剂事件 + 8 个学期日常（daily_canteen / daily_library 可重复，其余 6 个一局一次）。数值全部为建议值·待标定。gate 事件必为第一件，后续事件按续抽概率逐件决定（ADR 0016，最多 4 件），正在演的剧情线下一幕优先占位。",
   "events": [
     {
       "id": "dorm_step1",
@@ -82,7 +82,7 @@
     {
       "id": "term_briefing_t5",
       "title": "四六级与专业分流宣讲",
-      "description": "阶梯教室里坐满了人。教务老师讲了四六级的报名节点，辅导员接着念分流方向：偏理论、偏系统、还是偏应用。会后走廊里全在互相问「你报哪个」。",
+      "description": "阶梯教室里坐满了人。教务老师讲了四六级的报名节点，辅导员接着念本专业接下来的方向说明。会后走廊里全在互相问「你报哪个」。",
       "gateTurn": 5,
       "termType": "term",
       "turnRange": [5, 5],
@@ -103,6 +103,294 @@
           "text": "报个四六级，剩下的下学期再说",
           "feedback": "名报上了，事情往前推了一步。",
           "effects": { "gpa": 0.05, "social": 1, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "node_core_final_t3",
+      "title": "核心课期末",
+      "description": "这学期最重的两门课挨在一起考。教室里有人提前交卷，有人还在最后一道大题上停着。出了考场，走廊里全是对答案的声音。",
+      "gateTurn": 3,
+      "termType": "term",
+      "turnRange": [3, 3],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把错题按类型整理一遍",
+          "feedback": "整理出两页纸，下次再遇到同类题心里有底。",
+          "effects": { "research": 2, "energy": -4 }
+        },
+        {
+          "text": "去问老师评分时看不看过程",
+          "feedback": "老师说步骤分不少，你松了口气。",
+          "effects": { "social": 2, "energy": -2 }
+        },
+        {
+          "text": "先不想了，回宿舍睡一觉",
+          "feedback": "睡醒后成绩还没出，心里反而更没底。",
+          "effects": { "energy": 6, "research": -1 }
+        }
+      ]
+    },
+    {
+      "id": "node_club_choice_t4",
+      "title": "社团与方向选择",
+      "description": "暑假前最后一周，主干道两侧又摆出摊位。有人拉你进学生组织，有人劝你把假期留给专业训练。时间只够认真做一件事。",
+      "gateTurn": 4,
+      "termType": "summer",
+      "turnRange": [4, 4],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "先去两个摊位都问清楚",
+          "feedback": "问完发现两边都要占掉不少晚上。",
+          "effects": { "social": 2, "energy": -3 }
+        },
+        {
+          "text": "选一个先报名，其余以后再说",
+          "feedback": "表交上去了，这个暑假算是有了着落。",
+          "effects": { "social": 3, "engineering": 1, "energy": -4 }
+        },
+        {
+          "text": "都不报，自己安排这个假期",
+          "feedback": "你把传单还了回去，时间还是自己的。",
+          "effects": { "energy": 4, "social": -1 }
+        }
+      ]
+    },
+    {
+      "id": "node_week15_deadline",
+      "title": "核心专业课压力测试",
+      "description": "教务系统的截止日历红了一片：实验报告、课程作业和小测全挤在第十五周。助教在群里补了一句，实验室开放到十一点。",
+      "gateTurn": 7,
+      "termType": "term",
+      "turnRange": [7, 7],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "按截止时间倒排一遍",
+          "feedback": "排完发现有一份能提前两天交。",
+          "effects": { "research": 2, "energy": -3 }
+        },
+        {
+          "text": "先去实验室占个位置",
+          "feedback": "晚上十点，实验室里还剩一半人。",
+          "effects": { "engineering": 3, "energy": -5 }
+        },
+        {
+          "text": "问助教能不能缓一天",
+          "feedback": "助教说要问任课老师，但口气不硬。",
+          "effects": { "social": 2, "energy": -2 }
+        },
+        {
+          "text": "先交差，分数不够再补",
+          "feedback": "作业交上去了，成绩出来时有一门没过。",
+          "effects": { "gpa": -0.1, "energy": 4, "research": -1 },
+          "addFlags": { "fail_course": 1 }
+        }
+      ]
+    },
+    {
+      "id": "node_intern_apply_t9",
+      "title": "暑期实习投递",
+      "description": "暑期实习的报名这周截止。要求里写着有相关实践经历优先。你的简历只有一页，能写上去的东西不多。",
+      "gateTurn": 9,
+      "termType": "term",
+      "turnRange": [9, 9],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把做过的事写具体，投几家",
+          "feedback": "简历改了三版，投出去有回音。",
+          "effects": { "social": 2, "engineering": 2, "energy": -3 }
+        },
+        {
+          "text": "先补一段能拿得出手的实践再投",
+          "feedback": "赶在截止前把材料补齐了。",
+          "effects": { "engineering": 3, "energy": -8 }
+        },
+        {
+          "text": "这轮先不投，把时间留给复习",
+          "feedback": "你把准备实习的晚上换成了看书。",
+          "effects": { "research": 3, "social": -1 },
+          "addFlags": { "track_kaoyan": 1 }
+        }
+      ]
+    },
+    {
+      "id": "node_track_form",
+      "title": "主攻路线锁定",
+      "description": "班群里发了张表：毕业去向登记，就业、保研、考研、考公都可以填，也有人在问能不能写出国。备注写着「下周五前交，先填意向，后续可改」。",
+      "gateTurn": 11,
+      "termType": "term",
+      "turnRange": [11, 11],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把各栏的要求各查一遍",
+          "feedback": "查完发现保研、考研和出国的准备不是同一套。",
+          "effects": { "research": 2, "energy": -3 }
+        },
+        {
+          "text": "问上一届的人当时怎么填",
+          "feedback": "学长说填错了也能改，别太紧张。",
+          "effects": { "social": 2, "energy": -2 }
+        },
+        {
+          "text": "先存下来，等想清楚再说",
+          "feedback": "文件躺在手机里，暂时不用面对。",
+          "effects": { "energy": 2, "research": -1 }
+        },
+        {
+          "text": "按已经写下的意向把表填完",
+          "condition": {
+            "any": [
+              { "flag": "track_kaoyan", "min": 1 },
+              { "flag": "intern_offer", "min": 1 },
+              { "flag": "track_kaogong", "min": 1 },
+              { "flag": "track_abroad", "min": 1 }
+            ]
+          },
+          "feedback": "意向栏不用再猜，你按这学期真正做过的事填了。",
+          "effects": { "research": 1, "social": 1, "energy": -2 }
+        },
+        {
+          "text": "先问清楚出国要准备什么",
+          "condition": { "not": { "flag": "track_abroad", "min": 1 } },
+          "feedback": "老师说语言成绩、推荐信和文书都要提前准备。你把这几项记了下来。",
+          "effects": { "research": 1, "energy": -3 },
+          "addFlags": { "track_abroad": 1 }
+        }
+      ]
+    },
+    {
+      "id": "node_summer_track_t12",
+      "title": "大三的暑假",
+      "description": "夏令营的通知、实习机会和复习计划同时摆在桌上。这个暑假只能认真选一个方向。",
+      "gateTurn": 12,
+      "termType": "summer",
+      "turnRange": [12, 12],
+      "priority": "main",
+      "weight": 10,
+      "condition": {
+        "stat": "gpa",
+        "op": ">=",
+        "value": 3.4
+      },
+      "options": [
+        {
+          "text": "准备材料，申请夏令营",
+          "feedback": "推荐信跑了两趟办公室，总算齐了。",
+          "effects": { "research": 4, "energy": -8 },
+          "addFlags": { "track_baoyan": 1 }
+        },
+        {
+          "text": "去单位实习两个月",
+          "feedback": "第一次看到真实的工作现场和交接流程。",
+          "effects": { "engineering": 4, "social": 2, "energy": -8 }
+        },
+        {
+          "text": "留在学校跟老师做课题",
+          "feedback": "每周组会，进度被推着走。",
+          "effects": { "research": 3, "engineering": 2, "energy": -6 }
+        }
+      ]
+    },
+    {
+      "id": "node_summer_crossroads_t12",
+      "title": "这个暑假没有安排",
+      "description": "夏令营的门槛写在前三学年的成绩上，你差了一截。身边有人已经离校实习，这个暑假要自己定。",
+      "gateTurn": 12,
+      "termType": "summer",
+      "turnRange": [12, 12],
+      "priority": "main",
+      "weight": 10,
+      "condition": {
+        "stat": "gpa",
+        "op": "<",
+        "value": 3.4
+      },
+      "options": [
+        {
+          "text": "把剩下的课重修一遍",
+          "feedback": "补考名单上没有你的名字了。",
+          "effects": { "gpa": 0.2, "energy": -10 }
+        },
+        {
+          "text": "开始准备考研",
+          "feedback": "买了全套真题，从基础科目开始。",
+          "effects": { "research": 3, "energy": -4 },
+          "addFlags": { "track_kaoyan": 1 }
+        },
+        {
+          "text": "投简历，先找实习",
+          "feedback": "面了三家，有一家让等消息。",
+          "effects": { "engineering": 3, "social": 2, "energy": -6 }
+        }
+      ]
+    },
+    {
+      "id": "node_result_board",
+      "title": "秋招与保研结果",
+      "description": "学院公告栏贴了保研名单，招聘群里一条条往上刷录用消息。你路过时，公告栏前站了三个人，谁都没说话。",
+      "gateTurn": 13,
+      "termType": "term",
+      "turnRange": [13, 13],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "挤进去看名单",
+          "feedback": "从上往下数到最后一个，才收住眼。",
+          "effects": { "social": 2, "energy": -3 }
+        },
+        {
+          "text": "先回宿舍把简历再改一遍",
+          "feedback": "改到第三版，比原来具体多了。",
+          "effects": { "engineering": 2, "energy": -4 }
+        },
+        {
+          "text": "拍张照，回去再看",
+          "feedback": "照片存下来，那天晚上一直没点开。",
+          "effects": { "research": 2, "energy": -2 }
+        },
+        {
+          "text": "名单上有你的名字",
+          "condition": { "flag": "intern_offer", "min": 1 },
+          "feedback": "你在人群边上站了一会儿，把那一行又看了一遍。",
+          "effects": { "social": 2, "engineering": 1, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "node_defense_schedule",
+      "title": "毕业设计答辩",
+      "description": "答辩安排贴在走廊：每人十五分钟，陈述八分钟、提问七分钟。你的场次是周四下午第二个。",
+      "gateTurn": 15,
+      "termType": "term",
+      "turnRange": [15, 15],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把讲稿压到八分钟",
+          "feedback": "删掉一半页，反而讲得更清楚。",
+          "effects": { "social": 2, "energy": -3 }
+        },
+        {
+          "text": "把要展示的内容再核对一遍",
+          "feedback": "又发现一处只有自己看得懂的标注。",
+          "effects": { "engineering": 2, "energy": -4 }
+        },
+        {
+          "text": "找同学当评委试讲一次",
+          "feedback": "被问到两个没准备的问题。",
+          "effects": { "research": 2, "social": 2, "energy": -4 }
         }
       ]
     },

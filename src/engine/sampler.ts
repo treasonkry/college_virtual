@@ -1,7 +1,7 @@
 /**
  * 事件抽样流水线（完整设计见 docs/adr/0003 #6，ADR 0016 改为惰性逐件抽取）：
  * 1 过滤（回合区间 / 假期类型 / 条件 / 未抽过 / 冷却 / 本回合已抽过）
- * 2 首件：节点闸门（gateTurn）必出 → 剧情线硬锁定（开线且未关闭的下一幕）→ 加权轮盘
+ * 2 首件：节点闸门（gateTurn）必出 → 开线 step1（起始回合）→ 剧情线硬锁定（开线且未关闭的下一幕）→ 加权轮盘
  * 3 后续件：先掷续抽概率（CONTINUE_RATE，最多 4 件），掷中才继续抽
  * 4 加权轮盘（情境修正 ×1.3 / ×1.2 / ×0.6），池深不足就自然结束
  * 5 兜底（首件整池为空 → 空白事件；后续为空 → 返回 null 表示本回合结束）
@@ -209,7 +209,17 @@ export function drawNextEvent(
     if (gate) return gate
   }
 
-  // 2. 剧情线锁：**任意位置都优先**，且不掷续抽骰。
+  // 2. 开线：未开演的 step1 若本回合是它的起始回合，优先于续幕和随机事件。
+  //    ADR 0022 把 gate 上收到 common 后，专业线 step1 不再占用 gateTurn。
+  //    若仍走加权轮盘，单回合窗口的开线事件会经常抽不到，整条线随之死掉。
+  const opening = cands.find((e) => {
+    if (!e.line || e.step !== 1) return false
+    if ((s.lineStep[e.line] ?? 0) !== 0) return false
+    return s.turn === e.turnRange[0]
+  })
+  if (opening) return opening
+
+  // 3. 剧情线锁：**任意位置都优先**，且不掷续抽骰。
   //
   //    这里必须无条件返回，不能放进「掷中才抽」的分支 —— 否则玩家选了 advance 却看不到下一幕，
   //    剧情线永远收不了口。实测过一次：只在 `drawn.length === 0` 时检查线锁，
@@ -222,7 +232,7 @@ export function drawNextEvent(
   })
   if (nextStep) return nextStep
 
-  // 3. 后续件：先掷「要不要再来一件」。
+  // 4. 后续件：先掷「要不要再来一件」。
   //    gate 回合保底 2 件 —— 节点回合只剩一条主线会与「节点」的定位矛盾，所以首件是 gate 时跳过掷骰。
   if (drawn.length > 0) {
     const gateGuarantee = drawn.length === 1 && drawn[0].gateTurn === s.turn

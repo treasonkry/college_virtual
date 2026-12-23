@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "note": "电气工程专业专属结局。id 必须带 ending_ee_ 前缀。条件只读 flag 与属性，阈值待标定。每个结局都挂 cardId。",
+  "endings": [
+    {
+      "id": "ending_ee_research",
+      "name": "保研直博",
+      "priority": 95,
+      "condition": {
+        "all": [
+          { "flag": "track_baoyan", "min": 1 },
+          { "stat": "gpa", "op": ">=", "value": 3.5 },
+          { "stat": "research", "op": ">=", "value": 50 }
+        ]
+      },
+      "cardId": "card_ee_baoyan"
+    },
+    {
+      "id": "ending_ee_grid",
+      "name": "进入电网或电气主业",
+      "priority": 92,
+      "condition": {
+        "all": [
+          { "flag": "intern_offer", "min": 1 },
+          { "stat": "engineering", "op": ">=", "value": 70 }
+        ]
+      },
+      "cardId": "card_ee_job_paths"
+    },
+    {
+      "id": "ending_ee_kaoyan",
+      "name": "考研上岸",
+      "priority": 90,
+      "condition": {
+        "all": [
+          { "flag": "track_kaoyan", "min": 3 },
+          { "stat": "research", "op": ">=", "value": 45 }
+        ]
+      },
+      "cardId": "card_ee_kaoyan"
+    },
+    {
+      "id": "ending_ee_kaogong",
+      "name": "考公上岸",
+      "priority": 85,
+      "condition": {
+        "all": [
+          { "flag": "track_kaogong", "min": 2 },
+          { "stat": "social", "op": ">=", "value": 70 },
+          { "not": { "flag": "moonlight_id_exposed", "min": 1 } }
+        ]
+      },
+      "cardId": "card_ee_civil"
+    },
+    {
+      "id": "ending_ee_field",
+      "name": "去了工程现场",
+      "priority": 80,
+      "condition": {
+        "all": [
+          { "flag": "ee_field_work", "min": 3 },
+          { "stat": "engineering", "op": ">=", "value": 72 }
+        ]
+      },
+      "cardId": "card_ee_field"
+    },
+    {
+      "id": "ending_ee_design",
+      "name": "进了设计或设备单位",
+      "priority": 78,
+      "condition": {
+        "all": [
+          { "flag": "ee_design_path", "min": 1 },
+          { "flag": "ee_lab_track", "min": 1 },
+          { "stat": "engineering", "op": ">=", "value": 60 },
+          { "stat": "gpa", "op": ">=", "value": 2.8 }
+        ]
+      },
+      "cardId": "card_ee_design"
+    },
+    {
+      "id": "ending_ee_parttime",
+      "name": "先靠兼职把四年撑过去",
+      "priority": 68,
+      "condition": {
+        "all": [
+          { "flag": "parttime_turns", "min": 8 },
+          { "stat": "engineering", "op": "<", "value": 40 },
+          { "stat": "gpa", "op": "<", "value": 2.8 }
+        ]
+      },
+      "cardId": "card_ee_field"
+    },
+    {
+      "id": "ending_ee_baoyan_fail",
+      "name": "保研未果",
+      "fallback": true,
+      "priority": 40,
+      "condition": { "all": [{ "flag": "track_baoyan", "min": 1 }] },
+      "cardId": "card_ee_baoyan"
+    }
+  ]
+}

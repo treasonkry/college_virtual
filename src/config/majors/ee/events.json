@@ -1,0 +1,534 @@
+{
+  "schemaVersion": 1,
+  "note": "电气工程专业专属事件。节点回合由 common 中立事件承接（ADR 0022），本包不写 gateTurn。两条剧情线：ee_lab（实验与课设）、ee_career（实习与去向）。step1 的 turnRange 起点即开线回合。阈值与收益为建议值·待标定。",
+  "events": [
+    {
+      "id": "ee_lab_step1",
+      "title": "电路实验第一次独立接线",
+      "description": "实验台上的电源、电阻箱和示波器都摆好了。老师说今天不许再问同桌每一步，接错了自己查。你对着图纸，手心有点汗。",
+      "line": "ee_lab",
+      "step": 1,
+      "termType": "term",
+      "turnRange": [3, 3],
+      "priority": "main",
+      "weight": 20,
+      "options": [
+        {
+          "text": "按图一步步接，接完再通电",
+          "feedback": "波形出来了，虽然毛刺不少，但确实是你自己接的。",
+          "effects": { "engineering": 3, "gpa": 0.08, "energy": -6 },
+          "addFlags": { "ee_lab_track": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "先问老师这张图最容易错在哪",
+          "feedback": "老师指了接地和量程，你少走了一段弯路。",
+          "effects": { "social": 2, "research": 2, "gpa": 0.05, "energy": -3 },
+          "addFlags": { "ee_lab_track": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "让同桌先接，自己在旁边看",
+          "feedback": "实验过了，报告却写不利索。这条线从这里停住。",
+          "effects": { "energy": 4, "engineering": -1 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "ee_lab_step2",
+      "title": "电机实验的嗡嗡声",
+      "description": "电机拖动实验排到晚上。转速表跳得厉害，同组有人想直接改参数交差。你知道报告下周就要交。",
+      "line": "ee_lab",
+      "step": 2,
+      "termType": "term",
+      "turnRange": [7, 7],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把接线重新核对一遍再测",
+          "feedback": "有一根线松了。重新测完，曲线终于能看。",
+          "effects": { "engineering": 4, "gpa": 0.08, "energy": -10 },
+          "addFlags": { "ee_lab_track": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "先把原理和公式对齐再动手",
+          "feedback": "测得慢，但报告里的解释写得清楚。",
+          "effects": { "research": 3, "gpa": 0.08, "energy": -6 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "先交差，数据不够再补",
+          "feedback": "报告交了，成绩出来时这门课亮了红灯。这条线停了。",
+          "effects": { "gpa": -0.1, "energy": 4 },
+          "addFlags": { "fail_course": 1 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "ee_lab_step3",
+      "title": "课设图纸摊了一桌",
+      "description": "毕业设计前的课程设计要交一次系统图和说明书。有人已经开始答辩预演，你的图纸还有两处对不上。",
+      "line": "ee_lab",
+      "step": 3,
+      "termType": "term",
+      "turnRange": [15, 15],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "把一次接线和二次回路对一遍",
+          "feedback": "改完两处标注，说明书终于能顺着讲。",
+          "effects": { "engineering": 3, "research": 2, "gpa": 0.06, "energy": -5 },
+          "addFlags": { "ee_lab_track": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "找同学互审图纸",
+          "feedback": "对方看出一个你自己漏掉的编号错误。",
+          "effects": { "social": 2, "engineering": 2, "energy": -4 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "先把能讲清楚的部分写完",
+          "feedback": "没做完的地方你列了出来，至少答辩时不会被问懵。",
+          "effects": { "research": 2, "gpa": 0.05, "energy": -3 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "ee_career_step1",
+      "title": "实习单位开始报名",
+      "description": "学院通知暑期可以报电网、电厂或设备厂的认识实习。名额有限，表格这周五截止。你还没想好要不要把暑假交出去。",
+      "line": "ee_career",
+      "step": 1,
+      "termType": "term",
+      "turnRange": [9, 9],
+      "priority": "main",
+      "weight": 20,
+      "options": [
+        {
+          "text": "报电网或电厂，先去现场看看",
+          "feedback": "表交上去了。你开始查安全帽和实习日记要写什么。",
+          "effects": { "engineering": 2, "social": 2, "energy": -3 },
+          "addFlags": { "ee_grid_intent": 1, "ee_field_work": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "报设备厂或设计相关岗位",
+          "feedback": "你把作品和实验记录列进了报名材料。",
+          "effects": { "engineering": 3, "energy": -4 },
+          "addFlags": { "ee_lab_track": 1, "ee_design_path": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "这轮先不报，把时间留给复习",
+          "feedback": "你把实习通知折起来。这条线从这里停住。",
+          "effects": { "research": 3, "social": -1 },
+          "addFlags": { "track_kaoyan": 1 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "ee_career_step2",
+      "title": "去向表上的电气选项",
+      "description": "辅导员把电气学院的去向说明又发了一遍：主网、电厂、设备厂、设计院、考研、考公都可以写。旁边有人已经在改第二稿。",
+      "line": "ee_career",
+      "step": 2,
+      "termType": "term",
+      "turnRange": [11, 11],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "写就业，把实习现场的事写具体",
+          "feedback": "你删掉空话，留下做过的接线和记录。",
+          "effects": { "engineering": 3, "energy": -2 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "写考研或保研，把复习计划附上",
+          "feedback": "专业课目录你又对了一遍。",
+          "effects": { "research": 3, "energy": -2 },
+          "addFlags": { "track_kaoyan": 1, "track_baoyan": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "写考公或事业单位，先看专业限制",
+          "feedback": "职位表比传言细得多。",
+          "effects": { "social": 3, "energy": -2 },
+          "addFlags": { "track_kaogong": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "还没想好，先空着",
+          "feedback": "表交了，意向栏是空的。这条线停了。",
+          "effects": { "energy": 3, "research": -1 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "ee_career_step3",
+      "title": "宣讲会后的走廊",
+      "description": "一家电网企业和一家设备厂同一周来宣讲。有人拿了两份材料，有人只关心户口和值班。你站在海报前，还没决定先问哪边。",
+      "line": "ee_career",
+      "step": 3,
+      "termType": "term",
+      "turnRange": [13, 13],
+      "priority": "main",
+      "weight": 10,
+      "options": [
+        {
+          "text": "去问清楚值班、培训和岗位方向",
+          "feedback": "对方讲了轮岗，也讲了前两年并不轻松。",
+          "effects": { "social": 3, "engineering": 1, "energy": -3 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "把简历再改一版再投",
+          "feedback": "实验和实习终于写成了能看懂的条目。",
+          "effects": { "engineering": 2, "social": 1, "energy": -4 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "先听完，回去再决定",
+          "feedback": "材料拿了一袋，当晚一份都没打开。",
+          "effects": { "energy": 2, "research": 1 },
+          "lineAction": "advance"
+        }
+      ]
+    },
+    {
+      "id": "ee_lab_safety",
+      "title": "实验室安全交底",
+      "description": "第一次进高压实验室前，老师把接地、放电和监护又讲了一遍。有人觉得啰嗦，有人已经在本子上记。",
+      "termType": "term",
+      "turnRange": [1, 7],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "把步骤记下来，按规程做",
+          "feedback": "后面几次实验你都先看接地。",
+          "effects": { "engineering": 2, "research": 1, "gpa": 0.04, "energy": -3 }
+        },
+        {
+          "text": "听过就算，反正有老师看着",
+          "feedback": "你记住了结论，细节很快忘了。",
+          "effects": { "energy": 2, "engineering": -1 }
+        }
+      ]
+    },
+    {
+      "id": "ee_scope_debug",
+      "title": "示波器又不同步了",
+      "description": "波形在屏幕上乱跳。同组的人说是仪器坏了，你怀疑是触发没调好。下一组已经在门口等。",
+      "termType": "term",
+      "turnRange": [3, 11],
+      "priority": "flavor",
+      "weight": 3,
+      "repeatable": true,
+      "cooldown": 3,
+      "options": [
+        {
+          "text": "从探头和触发重新查",
+          "feedback": "调了两处，波形稳住了。",
+          "effects": { "engineering": 3, "gpa": 0.03, "energy": -5 }
+        },
+        {
+          "text": "先换一台仪器试试",
+          "feedback": "换完还是跳，问题原来在接线上。",
+          "effects": { "engineering": 2, "social": 1, "energy": -4 }
+        },
+        {
+          "text": "先拍照交差，回去再看",
+          "feedback": "照片糊了，报告只能估着写。",
+          "effects": { "energy": 2, "gpa": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "ee_power_cut_lab",
+      "title": "实验楼突然跳闸",
+      "description": "做到一半，整层楼的灯灭了。走廊里有人喊别合闸，老师让所有人先离开台位。",
+      "termType": "term",
+      "turnRange": [5, 13],
+      "priority": "flavor",
+      "weight": 3,
+      "options": [
+        {
+          "text": "按老师说的先断电、再离开",
+          "feedback": "后来查明是隔壁组过载。你把这件事记进了实验记录。",
+          "effects": { "engineering": 2, "energy": -2 }
+        },
+        {
+          "text": "趁乱把数据先存下来",
+          "feedback": "数据保住了，老师提醒你不该在跳闸时还留在台位。",
+          "effects": { "research": 1, "social": -1, "energy": -3 }
+        }
+      ]
+    },
+    {
+      "id": "ee_relay_preview",
+      "title": "继电保护课前的图纸",
+      "description": "老师提前发了一张保护配置图，说上课要提问。图上的符号你只认得一半。",
+      "termType": "term",
+      "turnRange": [9, 13],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "对照课本把符号认完",
+          "feedback": "第二天提问时你答上来一处。",
+          "effects": { "research": 3, "gpa": 0.05, "energy": -5 }
+        },
+        {
+          "text": "找同学一起对图",
+          "feedback": "两个人互相补，比一个人快。",
+          "effects": { "social": 2, "research": 2, "energy": -4 }
+        },
+        {
+          "text": "先放着，上课再说",
+          "feedback": "课上被点到，你只说出了图名。",
+          "effects": { "energy": 3, "gpa": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "ee_senior_talk",
+      "title": "学长讲主网和设备厂",
+      "description": "晚自习后，一个毕业的学长回来。有人问电网稳不稳，有人问设备厂累不累。他说两边都不是传言里那样。",
+      "termType": "term",
+      "turnRange": [7, 13],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "留下问清楚前两年干什么",
+          "feedback": "你记下了值班、培训和现场的差别。",
+          "effects": { "social": 2, "research": 1, "energy": -2 },
+          "addFlags": { "ee_grid_intent": 1 }
+        },
+        {
+          "text": "听完就走，先顾眼前的课",
+          "feedback": "传言还在，你决定以后再查招聘公告。",
+          "effects": { "gpa": 0.03, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "ee_vac_substation",
+      "title": "暑假参观变电站",
+      "description": "学院组织自愿参观。要坐很久的车，还要穿长袖长裤。有人已经报名，有人觉得不如在家休息。",
+      "termType": "summer",
+      "turnRange": [4, 12],
+      "priority": "flavor",
+      "weight": 5,
+      "options": [
+        {
+          "text": "报名去，把看到的一次设备记下来",
+          "feedback": "现场比课本吵，也比课本具体。",
+          "effects": { "engineering": 3, "energy": -8 },
+          "addFlags": { "ee_field_work": 1 }
+        },
+        {
+          "text": "不去，把电机学再看一遍",
+          "feedback": "书看完一章，现场什么样还是只能想象。",
+          "effects": { "research": 2, "gpa": -0.02, "energy": -4 }
+        },
+        {
+          "text": "留在家里帮工，先挣一点生活费",
+          "feedback": "钱多了一点，这个暑假几乎没碰专业书。",
+          "effects": { "money": 600, "gpa": -0.04, "energy": -8 }
+        }
+      ]
+    },
+    {
+      "id": "ee_vac_winter_draw",
+      "title": "寒假里的一张系统图",
+      "description": "老师布置了假期作业：补全一张简单的一次系统图。家里桌子小，图纸只能摊在地上。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "按规程把图画完",
+          "feedback": "画到第三遍才对齐编号。",
+          "effects": { "engineering": 3, "research": 1, "energy": -6 }
+        },
+        {
+          "text": "先拍照问同学编号怎么写",
+          "feedback": "对方回得很慢，但指出了你漏的接地。",
+          "effects": { "social": 2, "engineering": 1, "energy": -3 }
+        },
+        {
+          "text": "拖到开学前一晚",
+          "feedback": "图画完了，自己也知道有几处经不起问。",
+          "effects": { "gpa": -0.04, "energy": 2, "research": -1 }
+        }
+      ]
+    },
+    {
+      "id": "ee_vac_workshop",
+      "title": "实训周还没结束",
+      "description": "金工和电工实训叠在一起。手上有茧，安全帽的带子勒得慌。有人已经在数还剩几天。",
+      "termType": "summer",
+      "turnRange": [4, 8],
+      "priority": "flavor",
+      "weight": 5,
+      "options": [
+        {
+          "text": "把要求的接线做完再走",
+          "feedback": "老师抽查时你的端子是紧的。",
+          "effects": { "engineering": 3, "energy": -7 },
+          "addFlags": { "ee_field_work": 1 }
+        },
+        {
+          "text": "帮同组把工具清点完",
+          "feedback": "收工晚了一点，组里少挨了一次批评。",
+          "effects": { "social": 3, "energy": -4 }
+        },
+        {
+          "text": "能过就行，提前回宿舍",
+          "feedback": "你走了，返工名单上有你的名字。",
+          "effects": { "energy": 3, "engineering": -1, "gpa": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "ee_family_lineman",
+      "title": "亲戚又问是不是当电工",
+      "description": "饭桌上有人笑着说：学电气以后不就能帮家里换线路？你妈看了你一眼，没接话。",
+      "termType": "winter",
+      "turnRange": [2, 14],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "把电路、电机和电力系统分开讲",
+          "feedback": "对方听懂了一半，至少不再只说换灯泡。",
+          "effects": { "social": 2, "research": 1, "energy": -3 }
+        },
+        {
+          "text": "笑一笑，把话题岔开",
+          "feedback": "饭吃完了，这个问题还在。",
+          "effects": { "energy": 2, "social": -1 }
+        },
+        {
+          "text": "说自己也还在学，不敢乱接家里的线",
+          "feedback": "家里反而觉得你知道边界。",
+          "effects": { "social": 1, "engineering": 1, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "ee_contest_prep",
+      "title": "电子设计竞赛组队",
+      "description": "学院海报写着电子设计竞赛报名。有人已经找好队友，缺一个会焊接和调试的人。",
+      "termType": "term",
+      "turnRange": [5, 11],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "加入，先把焊接和调试练起来",
+          "feedback": "第一块板子焊歪了，第二块能亮。",
+          "effects": { "engineering": 3, "social": 2, "energy": -8 }
+        },
+        {
+          "text": "只帮忙测波形，不正式参赛",
+          "feedback": "你摸清了流程，也没把整学期押上去。",
+          "effects": { "engineering": 2, "energy": -4 }
+        },
+        {
+          "text": "这届先不参加",
+          "feedback": "海报还在，你把时间留给了实验课。",
+          "effects": { "energy": 3, "research": 1 }
+        }
+      ]
+    },
+    {
+      "id": "ee_sim_homework",
+      "title": "仿真作业对不上手算",
+      "description": "电力系统仿真跑出来的潮流和你手算差了一截。截止日期是明天中午。",
+      "termType": "term",
+      "turnRange": [7, 13],
+      "priority": "flavor",
+      "weight": 4,
+      "options": [
+        {
+          "text": "从参数和基准值重新查",
+          "feedback": "原来是单位没统一。改完之后对上了。",
+          "effects": { "research": 2, "engineering": 2, "gpa": 0.04, "energy": -6 }
+        },
+        {
+          "text": "找同学对一下模型",
+          "feedback": "对方的接线和你差一个节点。",
+          "effects": { "social": 2, "engineering": 1, "energy": -4 }
+        },
+        {
+          "text": "先交仿真截图，说明里含糊过去",
+          "feedback": "作业交了，老师批注让你重做。",
+          "effects": { "gpa": -0.04, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "ee_intern_diary",
+      "title": "实习日记还空着两天",
+      "description": "认识实习要求每天记设备和安全注意事项。你前两天只写了天气和午饭。",
+      "termType": "summer",
+      "turnRange": [8, 12],
+      "priority": "flavor",
+      "weight": 4,
+      "condition": { "flag": "ee_grid_intent", "min": 1 },
+      "options": [
+        {
+          "text": "把当天看到的设备和规程补上",
+          "feedback": "日记终于不像流水账。",
+          "effects": { "engineering": 2, "research": 1, "energy": -4 },
+          "addFlags": { "ee_field_work": 1 }
+        },
+        {
+          "text": "问带队老师怎样才算写清楚",
+          "feedback": "老师说少写感想，多写你核对过的步骤。",
+          "effects": { "social": 2, "energy": -2 }
+        }
+      ]
+    },
+    {
+      "id": "ee_grad_model",
+      "title": "毕设要不要做实物",
+      "description": "导师问你毕业设计走仿真还是做一块简单的控制板。实物更直观，也更容易在联调时卡住。",
+      "termType": "term",
+      "turnRange": [13, 15],
+      "priority": "flavor",
+      "weight": 5,
+      "options": [
+        {
+          "text": "做实物，先把最小系统跑通",
+          "feedback": "板子亮了，后面还有保护和显示要补。",
+          "effects": { "engineering": 4, "energy": -8 },
+          "addFlags": { "ee_lab_track": 1, "ee_design_path": 1 }
+        },
+        {
+          "text": "先做仿真，把模型和曲线写清楚",
+          "feedback": "曲线能讲，答辩时少了一块可以上手的东西。",
+          "effects": { "research": 3, "energy": -5 }
+        },
+        {
+          "text": "先问往届哪种更容易讲清楚",
+          "feedback": "学长说关键是你能不能把取舍讲明白。",
+          "effects": { "social": 2, "research": 1, "energy": -2 }
+        }
+      ]
+    }
+  ]
+}

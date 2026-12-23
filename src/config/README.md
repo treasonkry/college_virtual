@@ -88,7 +88,9 @@
 
 ## 新增一个专业
 
-1. 复制 `majors/cs/` 改名成新 id（如 `is`），清空事件与结局；
+节点回合已由 `common/events.json` 的中立事件认领（ADR 0022）。专业包不要再写 `gateTurn`，也不要复制 `node_*` 事件。
+
+1. 复制 `majors/cs/` 改名成新 id（如 `ee`），清空事件与结局；
 2. 先写 `courses.json`（15 行课程表，最能体现专业差异）；
 3. 写 `actions.json` 3~5 个专属行动；
 4. 写 `events.json` 约 20 个（含 1~2 条剧情线，每条 3 步且收口）；

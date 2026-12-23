@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "ee",
+  "name": "电气工程及其自动化",
+  "tagline": "很多人以为就是当电工、进电网，四年其实绕着电路、电机和系统转",
+  "description": "课程从电路和电磁场走到电机、电力电子与电力系统。大三分岔通常是去现场和单位、继续读书，或准备考试。",
+  "statsLabelOverride": {
+    "engineering": "工程实践",
+    "research": "科研学术力"
+  }
+}
