@@ -145,6 +145,16 @@
       "addFlags": { "loan_count": 1 },
       "vacationOk": true,
       "tags": ["求生"]
+    },
+    {
+      "id": "startup_work",
+      "name": "打理小项目",
+      "energy": -14,
+      "unlockTurn": 7,
+      "unlockCondition": { "flag": "startup_in", "min": 1 },
+      "effects": { "money": 200, "engineering": 3, "social": 2 },
+      "addFlags": { "startup_effort": 1 },
+      "tags": ["赚钱", "创业"]
     }
   ]
 }

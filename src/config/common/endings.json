@@ -94,6 +94,35 @@
       "cardId": "card_debt"
     },
     {
+      "id": "ending_startup_run",
+      "name": "毕业还在经营",
+      "priority": 36,
+      "condition": {
+        "all": [
+          { "flag": "startup_in", "min": 1 },
+          { "flag": "startup_success", "min": 1 }
+        ]
+      },
+      "cardId": "card_startup"
+    },
+    {
+      "id": "ending_startup_tried",
+      "name": "试过一次就算数",
+      "priority": 34,
+      "condition": {
+        "any": [
+          { "flag": "startup_fail", "min": 1 },
+          {
+            "all": [
+              { "flag": "startup_in", "min": 1 },
+              { "flag": "startup_effort", "min": 1 }
+            ]
+          }
+        ]
+      },
+      "cardId": "card_startup"
+    },
+    {
       "id": "ending_grad_normal",
       "name": "顺利毕业",
       "fallback": true,

@@ -1347,6 +1347,124 @@
           "addFlags": { "makeup_fail": 1 }
         }
       ]
+    },
+    {
+      "id": "startup_step1",
+      "title": "同学递来的合伙单",
+      "description": "寒假回家前的最后一晚，高中同学发来长语音：他寒假在家跑了趟市场，发现校园里有个小生意可以做。他出一半本钱，说「你负责把东西做出来，做完五五分」。",
+      "line": "startup",
+      "step": 1,
+      "termType": "winter",
+      "turnRange": [6, 6],
+      "priority": "main",
+      "weight": 12,
+      "options": [
+        {
+          "text": "接下合伙单，开学就开始",
+          "feedback": "你在回家的车上把方案改了三遍。爸妈问起，你说「算是练手」。",
+          "effects": { "social": 3, "money": -200, "energy": -4, "gpa": -0.05 },
+          "addFlags": { "startup_in": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "只答应帮一半，本钱不投",
+          "feedback": "他嘟囔了两句，还是把需求清单发了过来。你只出时间，不出钱。",
+          "effects": { "engineering": 2, "social": 1, "energy": -3 },
+          "addFlags": { "startup_in": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "婉拒，寒假先陪家里",
+          "feedback": "他找别人搭伙去了。开学听说做起来了，你心里过了一遍，没说什么。",
+          "effects": { "energy": 5, "social": -1 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "startup_step2",
+      "title": "项目上线这周",
+      "description": "暑假过半，东西总算做出来了。第一批用户是他拉来的熟人，反馈里三条说好、两条说不行，还有一条在问什么时候收钱。",
+      "line": "startup",
+      "step": 2,
+      "termType": "summer",
+      "turnRange": [8, 8],
+      "priority": "main",
+      "weight": 10,
+      "condition": { "flag": "startup_in", "min": 1 },
+      "options": [
+        {
+          "text": "整个暑假押上去，把问题改完",
+          "feedback": "七月剩下的日子都在改。上线那天他发朋友圈，配文是「第一版」。",
+          "effects": { "engineering": 4, "social": 2, "money": -300, "energy": -10 },
+          "addFlags": { "startup_allin": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "每天抽两小时，小步慢慢来",
+          "feedback": "进度不快，但每周都有点新东西。他催过两次，后来也不催了。",
+          "effects": { "engineering": 2, "social": 1, "money": 100, "energy": -6 },
+          "addFlags": { "startup_side": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "收手止损，把本钱要回来",
+          "feedback": "他沉默了一会儿，说「行，那到这」。本钱退回来了，群里没再说过这件事。",
+          "effects": { "money": 100, "energy": 4, "social": -1 },
+          "lineAction": "close"
+        }
+      ]
+    },
+    {
+      "id": "startup_step3",
+      "title": "毕业前算笔账",
+      "description": "大四寒假，他把四年的账目发给你：收了多少、垫了多少、还剩几个老客户。最后一句是「下学期你还在吗」。",
+      "line": "startup",
+      "step": 3,
+      "termType": "winter",
+      "turnRange": [14, 14],
+      "priority": "main",
+      "weight": 10,
+      "condition": { "flag": "startup_in", "min": 1 },
+      "options": [
+        {
+          "text": "继续做，毕业以后当成正事",
+          "feedback": "你回了个「在」。客户名单导出来那天，你第一次觉得自己有个东西是自己的。",
+          "effects": { "social": 3, "engineering": 2, "money": 300, "energy": -6 },
+          "addFlags": { "startup_success": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "交还给他，把这段经历写进简历",
+          "feedback": "他接过去了。简历上那两行你改了又改：做了什么、做到了多少。",
+          "effects": { "engineering": 2, "social": 1, "money": 100 },
+          "addFlags": { "startup_fail": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "现在就停，回学校安心找去向",
+          "feedback": "账算清了，谁也不欠谁。你把这段写进自我介绍的开头，后面接的是在找什么工作。",
+          "effects": { "research": 1, "social": 2, "gpa": 0.02, "energy": -2 },
+          "addFlags": { "startup_fail": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "把账接过来，自己接着做",
+          "condition": { "flag": "startup_allin", "min": 1 },
+          "feedback": "他松了口气。这摊事从「我们做的」变成「你做的」，收益和风险都归你。",
+          "effects": { "social": 2, "engineering": 3, "money": 200, "energy": -8 },
+          "addFlags": { "startup_success": 1 },
+          "lineAction": "advance"
+        },
+        {
+          "text": "还是当副业，把时间留给春招",
+          "condition": { "flag": "startup_side", "min": 1 },
+          "feedback": "他把账号接了过去，说「随时回来」。你把这段经历填进了简历的项目栏。",
+          "effects": { "engineering": 1, "social": 1, "money": 100 },
+          "addFlags": { "startup_fail": 1 },
+          "lineAction": "advance"
+        }
+      ]
     }
   ]
 }
